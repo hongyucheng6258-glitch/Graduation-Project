@@ -31,6 +31,9 @@
           </el-table-column>
         </el-table>
       </el-tab-pane>
+      <el-tab-pane v-if="faqEnabled" name="faq" label="FAQ 管理" lazy>
+        <FaqManager />
+      </el-tab-pane>
       <el-tab-pane name="prompts" label="提示词版本">
         <div class="agent-header">
           <el-select v-model="scene" style="max-width: 220px" @change="load">
@@ -86,10 +89,11 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
 import { publicKnowledgeFile } from '../../api/assistant'
+import FaqManager from './FaqManager.vue'
 
 const root = '/ai/agent'
 const states = { QUEUED: '等待索引', INDEXING: '索引中', READY: '已发布', FAILED: '索引失败' }
-const props = defineProps({ ragEnabled: Boolean })
+const props = defineProps({ ragEnabled: Boolean, faqEnabled: Boolean })
 const tab = ref(props.ragEnabled ? 'knowledge' : 'prompts')
 const scene = ref('campus_agent')
 const draft = ref('')
@@ -140,7 +144,7 @@ async function load() {
   try {
     if (tab.value === 'knowledge') documents.value = await request.get(`${root}/knowledge`)
     else if (tab.value === 'prompts') versions.value = await request.get(`${root}/prompts/${scene.value}`)
-    else runs.value = await request.get(`${root}/runs`)
+    else if (tab.value === 'runs') runs.value = await request.get(`${root}/runs`)
   } finally {
     busy.value = false
   }

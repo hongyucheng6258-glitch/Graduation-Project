@@ -33,6 +33,7 @@
     <template v-for="(m, i) in messages" :key="i">
       <AssistantBubble :role="m.role" :content="m.content" :streaming="m.streaming"
         :render-markdown="renderMarkdown" :nickname="userStore.userInfo?.nickname || '我'" :user-avatar="userStore.userInfo?.avatar" />
+      <div v-if="m.source === 'faq'" class="faq-badge">标准答案 · FAQ</div>
       <AssistantCard v-if="m.guideUnavailable">
         <div class="guide-fallback-links" aria-label="继续使用校园服务">
           <RouterLink to="/activity/publish">发布活动</RouterLink>
@@ -417,6 +418,7 @@ async function send() {
         : await aiApi.aiGuideAsk(q)
       if (!isCurrent()) return
       msg.content = (typeof answer === 'string' ? answer : answer.answer) || '暂时没有查到相关内容'
+      msg.source = typeof answer === 'string' ? '' : answer?.source
       msg.citations = answer?.citations
       msg.idleItems = answer?.idleItems
       msg.idleSearch = answer?.idleSearch
@@ -643,4 +645,13 @@ function scrollBottom() {
 .s-more { color: var(--ink-3); cursor: pointer; }
 .s-more:hover { color: var(--ink); }
 .action-note { display: grid; gap: 5px; margin: 10px 0; font-size: 13px; color: var(--ink-2); }
+.faq-badge {
+  display: inline-flex;
+  margin: -4px 0 10px 46px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--success) 14%, transparent);
+  color: var(--success);
+  font-size: 12px;
+}
 </style>

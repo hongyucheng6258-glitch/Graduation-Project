@@ -28,12 +28,14 @@ public class AgentController {
     private final CampusPublishDrafts campusDrafts;
     private final boolean enabled;
     private final boolean ragEnabled;
+    private final boolean faqEnabled;
 
     public AgentController(IAgentService agent, ActivitySignupActions actions, ActivityPublishDrafts activityDrafts,
                            IdlePublishDrafts idleDrafts,
                            IdleAppointmentActions idleAppointments, CampusPublishDrafts campusDrafts,
                            @Value("${campus.agent.enabled:false}") boolean enabled,
-                           @Value("${campus.agent.rag.enabled:false}") boolean ragEnabled) {
+                           @Value("${campus.agent.rag.enabled:false}") boolean ragEnabled,
+                           @Value("${campus.faq.enabled:false}") boolean faqEnabled) {
         this.agent = agent;
         this.actions = actions;
         this.activityDrafts = activityDrafts;
@@ -42,11 +44,12 @@ public class AgentController {
         this.campusDrafts = campusDrafts;
         this.enabled = enabled;
         this.ragEnabled = ragEnabled;
+        this.faqEnabled = faqEnabled;
     }
 
     @GetMapping("/capabilities")
     public Result<Capabilities> capabilities() {
-        return Result.ok(new Capabilities(enabled, ragEnabled));
+        return Result.ok(new Capabilities(enabled, ragEnabled, faqEnabled));
     }
 
     @PostMapping("/ask")
@@ -109,5 +112,5 @@ public class AgentController {
     public record ActionInput(@Size(max = 255) String remark) {}
 
     public record Question(@NotBlank @Size(max = 2000) String question, Long sessionId) {}
-    public record Capabilities(boolean enabled, boolean ragEnabled) {}
+    public record Capabilities(boolean enabled, boolean ragEnabled, boolean faqEnabled) {}
 }

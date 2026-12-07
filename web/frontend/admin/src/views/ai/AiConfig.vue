@@ -88,7 +88,7 @@
         <el-button type="primary" @click="savePrompt">保存</el-button>
       </template>
     </el-dialog>
-    <AgentWorkspace v-if="agentEnabled" :rag-enabled="ragEnabled" />
+    <AgentWorkspace v-if="agentEnabled" :rag-enabled="ragEnabled" :faq-enabled="faqEnabled" />
   </div>
 </template>
 
@@ -108,11 +108,13 @@ const loading = ref(false)
 const configReady = ref(false)
 const agentEnabled = ref(false)
 const ragEnabled = ref(false)
+const faqEnabled = ref(false)
 onMounted(async () => {
   try {
     const features = await request.get('/ai/agent/capabilities', { silent: true })
     agentEnabled.value = features.enabled
     ragEnabled.value = features.ragEnabled
+    faqEnabled.value = Boolean(features.faqEnabled)
   } catch { /* 旧版后端无需加载向导面板 */ }
 })
 const saving = ref(false)

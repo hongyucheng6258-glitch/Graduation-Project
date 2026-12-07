@@ -38,6 +38,7 @@ services:
       - ./web/backend/src/main/resources/db/2026-11-14-friendships.sql:/migrations/19-friendships.sql:ro
       - ./web/backend/src/main/resources/db/2026-11-14-social-closure.sql:/migrations/20-social-closure.sql:ro
       - ./web/backend/src/main/resources/db/2026-11-16-practice-template.sql:/migrations/21-practice-template.sql:ro
+      - ./web/backend/src/main/resources/db/2026-12-07-faq.sql:/migrations/22-faq.sql:ro
       - ./docker/mysql/run-migrations.sh:/usr/local/bin/campus-migrate:ro
     command: ["/bin/sh", "/usr/local/bin/campus-migrate"]
 
@@ -55,6 +56,14 @@ services:
       CAMPUS_AGENT_RAG_COLLECTION: campus_bge_small_onnx_v1
       CAMPUS_AGENT_RAG_CHUNK_CHARS: "400"
       CAMPUS_AGENT_RAG_QUERY_CHARS: "400"
+      # FAQ 直出：FAQ 独立集合，与知识库共用 embedding 模型
+      CAMPUS_FAQ_ENABLED: "${CAMPUS_FAQ_ENABLED:-true}"
+      CAMPUS_FAQ_COLLECTION: "${CAMPUS_FAQ_COLLECTION:-campus_faq_bge_small_onnx_v1}"
+      CAMPUS_FAQ_MIN_SCORE: "${CAMPUS_FAQ_MIN_SCORE:-0.85}"
+      CAMPUS_FAQ_MARGIN: "${CAMPUS_FAQ_MARGIN:-0.03}"
+      CAMPUS_FAQ_EMBEDDING_URL: http://embedding:11434
+      CAMPUS_FAQ_EMBEDDING_MODEL: bge-small-zh-v1.5-onnx
+      CAMPUS_FAQ_QDRANT_URL: http://qdrant:6333
     depends_on:
       agent-migrate:
         condition: service_completed_successfully

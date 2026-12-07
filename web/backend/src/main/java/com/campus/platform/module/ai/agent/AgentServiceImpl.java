@@ -21,6 +21,7 @@ import com.campus.platform.module.ai.mapper.AgentRunMapper;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.ai.gateway.AiConfigHolder;
+import com.campus.platform.module.ai.faq.IFaqService;
 import com.campus.platform.module.ai.rag.IKnowledgeService;
 import com.campus.platform.module.idle.service.IIdleService;
 import com.campus.platform.module.idle.vo.IdleGuideCard;
@@ -39,6 +40,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -57,6 +59,9 @@ public class AgentServiceImpl implements IAgentService {
     private static final Pattern SHORT_ACTIVITY_NAMES = Pattern.compile(
             "读书会|读书分享会|分享会|学习交流会|交流会|研讨会|座谈会|说明会|见面会|宣讲会|运动会|晚会|辩论赛");
     private static final Pattern GENERIC_ACTIVITY = Pattern.compile("(?:校园)?活动|讲座|比赛|竞赛|工作坊|沙龙");
+    /** 明确的写操作请求不做 FAQ 直出，避免"帮我报名活动"被当成政策问答。 */
+    private static final Pattern ACTION_REQUEST = Pattern.compile(
+            "(?:帮我|替我|给我|我要|我想|可以帮我|能不能帮我).{0,8}(?:报名|预约|发布|发起|取消|删除|确认|签到|提交)");
     private static final String INSTRUCTIONS = """
             你是梧桐校园向导，用简体中文回答。
             查询当前活动、活动详情或学生自己的报名情况时，先调用可用的校园工具，再根据结果回答。
@@ -117,6 +122,8 @@ public class AgentServiceImpl implements IAgentService {
     private IIdleService idle;
     @Resource
     private CampusResourceTools resources;
+    @Resource
+    private ObjectProvider<IFaqService> faq;
     private Map<String, AgentTool> tools;
 
     public AgentServiceImpl(AgentModelClient model, ObjectMapper json, AgentQuota quota, AgentConversation conversation,
@@ -140,12 +147,18 @@ public class AgentServiceImpl implements IAgentService {
 
     @Override
     public Reply ask(Long userId, String question, Long sessionId) {
-        quota.check(userId, question);
+        quota.validate(userId, question);
         long start = System.nanoTime();
         var prompt = prompts.active("campus_agent", "");
         var state = new RunState();
         Reply reply = null;
         try {
+            var matched = faqMatch(question);
+            if (matched.isPresent()) {
+                reply = answerFromFaq(userId, question, sessionId, prompt, matched.get(), state);
+                return reply;
+            }
+            quota.charge(userId);
             reply = run(userId, question, sessionId, prompt, state);
             return reply;
         } finally {
@@ -258,6 +271,30 @@ public class AgentServiceImpl implements IAgentService {
         return SHORT_ACTIVITY_NAMES.matcher(title).matches() ? title : null;
     }
 
+    private Optional<IFaqService.Match> faqMatch(String question) {
+        var service = faq.getIfAvailable();
+        if (service == null || question == null) {
+            return Optional.empty();
+        }
+        if (ACTION_REQUEST.matcher(question.strip()).find()) {
+            return Optional.empty();
+        }
+        return service.match(question);
+    }
+
+    /** FAQ 命中：不调用模型，直接保存会话并返回标准答案。 */
+    private Reply answerFromFaq(Long userId, String question, Long sessionId, IAgentPromptService.Snapshot prompt,
+                                IFaqService.Match match, RunState state) {
+        state.toolsUsed.add("faq:" + match.faqId());
+        var stored = new AgentMessageAttachments.Stored(List.of(), List.of(), List.of(), false,
+                List.of(), List.of(), List.of(), List.of(), List.of());
+        long id = conversation.save(userId, sessionId, question, match.answer(), "", stored);
+        faq.getObject().recordHit(match.faqId());
+        return new Reply(match.answer(), List.copyOf(state.toolsUsed), id, List.of(), prompt.id(),
+                List.of(), List.of(), false, List.of(), List.of(), List.of(), List.of(), List.of(),
+                "faq", new IAgentService.FaqHit(match.faqId(), match.question(), match.score()));
+    }
+
     private Reply finish(Long userId, Long sessionId, String question, IAgentPromptService.Snapshot prompt,
                          RunState state, long deadline, String requiredResourceKind, String answer) {
         state.evidence.forEach(source -> knowledge.getObject().verifyVersion(userId, source.id(), source.version()));
@@ -284,7 +321,8 @@ public class AgentServiceImpl implements IAgentService {
         long id = conversation.save(userId, sessionId, question, answer, references(state), stored);
         return new Reply(answer, List.copyOf(state.toolsUsed), id, List.copyOf(state.citations), prompt.id(),
                 List.copyOf(state.actions), idleItems, state.searchedIdle, List.copyOf(state.idleDrafts),
-                List.copyOf(state.idleAppointments), resourceCards, List.copyOf(state.activityDrafts), List.copyOf(state.campusDrafts));
+                List.copyOf(state.idleAppointments), resourceCards, List.copyOf(state.activityDrafts), List.copyOf(state.campusDrafts),
+                "agent", null);
     }
 
     private JsonNode executeTool(Long userId, String name, String arguments, RunState state, long deadline) {

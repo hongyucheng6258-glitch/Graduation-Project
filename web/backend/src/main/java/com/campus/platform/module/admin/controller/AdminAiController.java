@@ -29,10 +29,12 @@ public class AdminAiController {
     private boolean agentEnabled;
     @Value("${campus.agent.rag.enabled:false}")
     private boolean ragEnabled;
+    @Value("${campus.faq.enabled:false}")
+    private boolean faqEnabled;
 
     @GetMapping("/agent/capabilities")
     public Result<Map<String, Boolean>> agentCapabilities() {
-        return Result.ok(Map.of("enabled", agentEnabled, "ragEnabled", ragEnabled));
+        return Result.ok(Map.of("enabled", agentEnabled, "ragEnabled", ragEnabled, "faqEnabled", faqEnabled));
     }
 
     @GetMapping("/config")
