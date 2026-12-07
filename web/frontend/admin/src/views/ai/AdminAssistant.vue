@@ -173,8 +173,8 @@ const reviewsByItem = computed(() => {
 })
 const reviewsWithoutEvidence = computed(() => reviews.value.filter(card => !lastEvidenceTurn.value.has(recordKey(card.kind, card.itemId))))
 const scrollToBottom = () => assistantShell.value?.scrollToBottom()
-const clock = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'short', timeStyle: 'medium' })
-const formatTime = value => clock.format(new Date(value))
+// 与管理端其余页面统一：YYYY-MM-DD HH:mm:ss
+const formatTime = value => (value ? formatActivityTime(value) : '')
 const recordStatus = record => record.kind === 'report'
   ? (record.status === 0 ? '待处理' : '已处理')
   : (['待审核', '已通过', '已驳回'][record.status] || '状态待确认')

@@ -56,6 +56,11 @@ public interface IActivityService {
 
     PageResult<ActivityVO> list(String keyword, String category, int pageNum, int pageSize);
 
+    /**
+     * 往期活动列表（已结束且审核通过），用于学生端"往期回顾"。
+     */
+    PageResult<ActivityVO> listPast(String keyword, String category, int pageNum, int pageSize);
+
     PageResult<ActivityVO> list(String keyword, String category, int pageNum, int pageSize, LocalDateTime startInclusive, LocalDateTime endExclusive);
 
     ActivityDetailVO detail(Long id, Long currentUid);

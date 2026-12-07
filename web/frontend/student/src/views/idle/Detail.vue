@@ -4,20 +4,20 @@
     <div v-if="item" class="layout">
       <article class="detail-main">
         <div class="gallery">
-          <el-carousel v-if="detailImages.length" height="clamp(220px, 38vw, 340px)" :arrow="detailImages.length > 1 ? 'hover' : 'never'">
+          <el-carousel v-if="detailImages.length" height="100%" :arrow="detailImages.length > 1 ? 'hover' : 'never'" class="gallery-carousel">
             <span v-if="isSchematic" class="schematic-flag">示意图</span>
             <el-carousel-item v-for="img in detailImages" :key="img">
-              <el-image :src="img" fit="contain" style="width:100%;height:100%" :preview-src-list="detailImages" lazy @error="onImgError($event, img)" />
+              <el-image :src="img" fit="cover" style="width:100%;height:100%" :preview-src-list="detailImages" lazy @error="onImgError($event, img)" />
             </el-carousel-item>
           </el-carousel>
-          <el-empty v-else description="暂无图片" :image-size="80" />
+          <WtEventArt v-else :item="item" aria-hidden="true" />
         </div>
         <div class="info">
           <h1>{{ item.title }}</h1>
           <div class="meta">
             <el-tag v-if="item.category">{{ item.category }}</el-tag>
             <el-tag :type="statusType">{{ statusText }}</el-tag>
-            <span class="views">👁 {{ item.viewCount }} 次浏览</span>
+            <span class="views">👁 {{ viewUnit(item.viewCount) }}</span>
           </div>
           <div class="expect">期望换物：<b>{{ item.expectItem || '待商量' }}</b></div>
           <div class="desc">{{ item.description }}</div>
@@ -59,6 +59,30 @@
         </div>
       </aside>
     </div>
+
+    <!-- 同分类推荐：复用列表卡片，补齐页尾动线 -->
+    <section v-if="related.length" class="related" aria-labelledby="related-title">
+      <div class="related-head">
+        <h2 id="related-title">同类闲置</h2>
+        <RouterLink class="text-btn" :to="{ path: '/idle', query: { category: item.category } }">查看全部 →</RouterLink>
+      </div>
+      <div class="grid photo-feed related-grid">
+        <RouterLink v-for="r in related" :key="r.id" class="photo-feed__link" :to="`/idle/detail/${r.id}`">
+          <ItemCard feed :cover="firstContentImage(r, 'idle', r.category)" :title="r.title"
+                    module="idle" :category="r.category">
+            <template #badge>
+              <span class="badge-tag" :class="['tag-brand','tag-warning','tag-neutral','tag-error'][r.status] || 'tag-neutral'">{{ ['在架','已预约','已完成','已下架'][r.status] || '在架' }}</span>
+            </template>
+            <template #footer>
+              <div class="card-footer">
+                <span v-if="r.category">{{ r.category }}</span>
+                <span class="expect">期望换：{{ r.expectItem || '待商量' }}</span>
+              </div>
+            </template>
+          </ItemCard>
+        </RouterLink>
+      </div>
+    </section>
 
     <!-- 预约弹窗 -->
     <el-dialog v-model="appointVisible" title="发起预约" width="440px">
@@ -119,9 +143,12 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
+import ItemCard from '../../components/ItemCard.vue'
+import WtEventArt from '../../components/wt/WtEventArt.vue'
+import { viewUnit } from '../../constants/copy'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { idleDetail, appoint, offlineIdle, reviewAppoint } from '../../api/idle'
+import { idleDetail, listIdle, appoint, offlineIdle, reviewAppoint } from '../../api/idle'
 import { submitReport } from '../../api/report'
 import { favoriteStatus, favorite, unfavorite } from '../../api/favorite'
 import { useUserStore } from '../../store/user'
@@ -135,6 +162,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const id = Number(route.params.id)
 const item = ref(null)
+const related = ref([])
 const loading = ref(false)
 const detailImages = computed(() => {
   if (!item.value) return []
@@ -166,8 +194,22 @@ async function load() {
     if (userStore.isLoggedIn) {
       favorited.value = await favoriteStatus('idle', id)
     }
+    loadRelated()
   } finally {
     loading.value = false
+  }
+}
+
+/** 同分类推荐：取 4 条、排除当前物品、最多展示 3 条；失败静默不影响主流程 */
+async function loadRelated() {
+  related.value = []
+  const current = item.value
+  if (!current) return
+  try {
+    const res = await listIdle({ category: current.category || undefined, pageNum: 1, pageSize: 8 })
+    related.value = (res.list || []).filter(r => r.id !== current.id && r.status === 0).slice(0, 3)
+  } catch {
+    related.value = []
   }
 }
 
@@ -288,6 +330,22 @@ onMounted(load)
 .gallery {
   background: var(--surface-2);
   border-radius: 8px;
+  overflow: hidden;
+}
+.gallery :deep(.event-art) { aspect-ratio: 4 / 3; }
+@media (max-width: 820px) {
+  .gallery :deep(.event-art) { aspect-ratio: 1 / 1; }
+}
+.related { margin-top: 32px; }
+.related-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.related-head h2 { margin: 0; font-size: 18px; color: var(--ink); }
+.related-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 820px) { .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .related-grid { grid-template-columns: minmax(0, 1fr); } }
+/* 主图改为比例容器：竖图/横图都撑满卡片，不再出现两侧灰边 */
+.gallery :deep(.el-carousel__container) { aspect-ratio: 4 / 3; height: auto !important; }
+@media (max-width: 820px) {
+  .gallery :deep(.el-carousel__container) { aspect-ratio: 1 / 1; }
 }
 .info h1 {
   margin: 0 0 12px;

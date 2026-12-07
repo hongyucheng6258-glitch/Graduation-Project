@@ -45,16 +45,37 @@ request.interceptors.response.use(
   },
   (error) => {
     const biz = error.response?.data
-    const message = biz?.message || error.message || '网络异常'
-    if (!error.config?.silent) {
-      ElMessage.error(message)
+    const message = friendlyMessage(error)
+    if (message && !error.config?.silent) {
+      // grouping：同文案只保留一条，避免一次首屏失败弹出多条相同提示
+      // offset：下移到 64px header 之下，避免遮挡顶部导航
+      ElMessage({ message, type: 'error', grouping: true, duration: 3000, showClose: true, offset: 84 })
     }
     handleResponseAction(biz?.code, error.response?.status, error.config)
     error.code = biz?.code ?? error.response?.status ?? error.code ?? -1
-    error.message = message
+    error.message = message || '请求失败'
     return Promise.reject(error)
   }
 )
+
+/**
+ * 把技术错误翻译成用户能行动的中文：
+ * - 后端业务文案优先；401 交给登录失效流程，不弹提示
+ * - 其余按 HTTP 状态给出"发生了什么 + 能做什么"
+ */
+function friendlyMessage(error) {
+  const biz = error.response?.data
+  if (biz?.message) return biz.message
+  if (!error.response) return '网络连接中断，请检查网络后重试'
+  const status = error.response.status
+  if (status === 401) return null
+  if (status === 403) return '没有权限执行这个操作'
+  if (status === 404) return '内容不存在或已被删除'
+  if (status === 409) return '操作冲突，请刷新后重试'
+  if (status === 429) return '操作太频繁，请稍后再试'
+  if (status >= 500) return '服务暂时不可用，请稍后重试'
+  return '操作没有完成，请稍后重试'
+}
 
 function handleResponseAction(code, status, config) {
   const action = responseAction(code, status)

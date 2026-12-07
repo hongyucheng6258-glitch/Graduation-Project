@@ -9,8 +9,14 @@
       photo-to="/campus-3d"
       :primary="{ label: '发现校园活动', to: '/activity' }"
       :secondary="{ label: '找 AI 帮忙', to: '/ai/chat' }"
-    />
-
+    >
+      <template #actions>
+        <RouterLink class="btn hero-3d" to="/campus-3d">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+          探索 3D 校园
+        </RouterLink>
+      </template>
+    </WtHero>
 
     <section class="quick-section">
       <div class="quick-heading"><h2>快捷校园</h2><span>常用服务，一步抵达</span></div>
@@ -69,7 +75,10 @@
           </button>
         </article>
       </div>
-      <div v-else class="home-state">该分类暂无活动</div>
+      <div v-else class="home-state">
+        <p>这个分类还没有活动</p>
+        <RouterLink class="text-link" to="/activity/publish">发布一个活动 →</RouterLink>
+      </div>
     </section>
 
     <section class="home-section feature">
@@ -116,8 +125,9 @@
         <h2>今天的难题，<br />一起解。</h2>
         <p>学习搭子、互助问答、代码纠错与错题复习，形成完整的学习闭环。</p>
         <RouterLink class="review-link" to="/ai/wrong">
-          <template v-if="wrongCount != null"><b>{{ wrongCount }}</b> 道错题待复习</template>
-          <template v-else>{{ userStore.isLoggedIn ? '查看待复习错题' : '登录后查看错题' }}</template>
+          <!-- 有待复习错题时才亮数字；为 0 时不展示"巨大的 0"，改成普通入口文案 -->
+          <template v-if="wrongCount > 0"><b>{{ wrongCount }}</b> 道错题待复习</template>
+          <template v-else>{{ userStore.isLoggedIn ? '查看错题本' : '登录后查看错题' }}</template>
         </RouterLink>
         <div class="feature-actions">
           <RouterLink class="btn primary" to="/partner">找到学习搭子</RouterLink>
@@ -372,6 +382,9 @@ onMounted(async () => {
 </script>
 
 <style scoped>
+/* 3D 校园入口：放在主按钮旁，图标与文字对齐 */
+.hero-3d { gap: 6px; }
+.hero-3d svg { width: 15px; height: 15px; }
 .quick-section { margin-top: 24px; }
 .quick-heading, .section-title, .card-meta, .ai-title, .lost-row {
   display: flex;

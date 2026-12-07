@@ -14,9 +14,9 @@
     <el-button :disabled="loading" @click="load">刷新</el-button>
   </div>
   <div v-if="focusedId" v-loading="loading">
-    <AdminRecordCard v-if="list[0]" :id="focusedId" :title="list[0].reasonType || '举报工单'"
+    <AdminRecordCard v-if="list[0]" :id="focusedId" :title="reasonName(list[0].reasonType) === '—' ? '举报工单' : `${reasonName(list[0].reasonType)}举报`"
       :status="list[0].status === 0 ? '待处理' : '已处理'" :tone="list[0].status === 0 ? 'warning' : 'success'"
-      :fields="[['举报对象', `${typeName(list[0].targetType)} #${list[0].targetId}`], ['举报人 ID', list[0].reporterId],
+      :fields="[['举报对象', [typeName(list[0].targetType), list[0].targetTitle || `#${list[0].targetId}`].join(' · ')], ['举报人', list[0].reporterName || list[0].reporterId || '—'],
         ['举报时间', formatTime(list[0].createTime) || '—'], ...(list[0].handleResult ? [['处置结果', list[0].handleResult]] : [])]"
       :description="list[0].reason || ''">
       <template v-if="list[0].status === 0" #actions>
@@ -27,16 +27,23 @@
   </div>
   <el-table v-else class="admin-list-table" :data="list" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无举报'">
     <el-table-column prop="id" label="ID" width="60" />
-    <el-table-column prop="reporterId" label="举报人ID" width="90" />
-    <el-table-column label="被举报对象" width="110">
-      <template #default="{ row }">#{{ row.targetId }}</template>
+    <el-table-column label="举报人" width="120" show-overflow-tooltip>
+      <template #default="{ row }">{{ row.reporterName || row.reporterId || '—' }}</template>
+    </el-table-column>
+    <el-table-column label="被举报对象" min-width="200" show-overflow-tooltip>
+      <template #default="{ row }">
+        <span v-if="row.targetTitle">{{ row.targetTitle }}</span>
+        <span v-else class="muted">#{{ row.targetId }}</span>
+      </template>
     </el-table-column>
     <el-table-column label="对象类型" width="100">
       <template #default="{ row }">
         <el-tag size="small" round type="info">{{ typeName(row.targetType) }}</el-tag>
       </template>
     </el-table-column>
-    <el-table-column prop="reasonType" label="举报类型" width="100" />
+    <el-table-column label="举报类型" width="110">
+      <template #default="{ row }">{{ reasonName(row.reasonType) }}</template>
+    </el-table-column>
     <el-table-column prop="reason" label="举报原因" min-width="180" show-overflow-tooltip />
     <el-table-column label="状态" width="90">
       <template #default="{ row }">
@@ -48,7 +55,9 @@
     <el-table-column label="举报时间" width="164">
       <template #default="{ row }">{{ formatTime(row.createTime) || '—' }}</template>
     </el-table-column>
-    <el-table-column prop="handleResult" label="处置结果" min-width="140" show-overflow-tooltip />
+    <el-table-column label="处置结果" min-width="140" show-overflow-tooltip>
+      <template #default="{ row }">{{ row.handleResult || '—' }}</template>
+    </el-table-column>
     <el-table-column label="操作" width="74">
       <template #default="{ row }">
         <el-button v-if="row.status === 0" link type="primary" @click="openHandle(row)">处置</el-button>
@@ -146,6 +155,15 @@ const handleForm = reactive({ action: 'offline', handleResult: '' })
 
 const typeName = (t) => ({ idle: '闲置', activity: '活动', lostfound: '失物', post: '动态', comment: '评论', chat_message: '聊天消息', user: '用户' }[t] || t)
 
+// 举报类型来源不统一：种子数据用英文代码（other），学生端用中文（违规/欺诈/广告）或代码（abuse/illegal）。
+// 显示层统一翻译，未知值原样显示，避免把后端枚举直接暴露给运营人员。
+const REASON_LABEL = {
+  spam: '广告引流', abuse: '言语辱骂', fraud: '虚假欺诈', porn: '色情低俗',
+  privacy: '侵犯隐私', illegal: '违规内容', harass: '骚扰冒充', other: '其他',
+  欺诈: '虚假欺诈', 违规: '违规内容', 广告: '广告骚扰', 聊天消息违规: '聊天消息违规'
+}
+const reasonName = (value) => REASON_LABEL[value] || value || '—'
+
 function changeStatus(value) {
   const view = value === 0 ? 'pending' : value === 1 ? 'handled' : undefined
   router.replace({ query: { ...route.query, view, page: undefined } })
@@ -217,6 +235,7 @@ watch([status, focusedId, pageNum], () => {
 </script>
 
 <style scoped>
+.muted { color: var(--ink-3); font-size: 12px; }
 .chat-evidence { min-height: 40px; margin-bottom: 16px; padding: 12px; border: 1px solid var(--line); overflow-wrap: anywhere; white-space: pre-wrap; }
 .chat-evidence img { display: block; max-width: 100%; max-height: 220px; margin-top: 8px; }
 </style>

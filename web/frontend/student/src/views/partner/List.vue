@@ -167,9 +167,11 @@ load()
 .subject {
   display: inline-block;
   padding: 2px 7px;
+  border: 1px solid var(--brand-line);
   border-radius: 6px;
-  background: var(--purple-soft);
-  color: var(--purple-strong);
+  /* 学科标签用品牌蓝：紫色在本产品里代表"身份徽章"，避免语义冲突 */
+  background: var(--brand-soft);
+  color: var(--brand-strong);
   font-size: var(--fs-xs);
   font-weight: 600;
 }

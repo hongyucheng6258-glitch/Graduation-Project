@@ -416,7 +416,7 @@ onBeforeUnmount(() => {
 .scene-intro, .scene-state { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; justify-content: center; padding: 0 9%; }
 .scene-intro { align-items: flex-start; background: linear-gradient(90deg, rgba(232,243,253,.95), rgba(232,243,253,.52) 54%, rgba(232,243,253,0)); color: #16395d; }
 .scene-kicker { color: var(--brand); font-weight: 700; font-size: 12px; }
-.scene-intro h1 { margin: 8px 0 10px; font-size: clamp(30px, 4vw, 48px); line-height: 1.25; letter-spacing: -1.5px; }
+.scene-intro h1 { margin: 8px 0 10px; font-family: var(--font-display); font-weight: 600; font-size: clamp(30px, 4vw, 48px); line-height: 1.25; letter-spacing: -1px; }
 .scene-intro p { margin: 0 0 21px; color: #5f7898; font-size: 14px; }
 .scene-state { align-items: center; text-align: center; background: rgba(234,244,253,.96); color: #16395d; }
 .scene-state p { margin: 8px 0 17px; color: var(--ink-3); font-size: 13px; }

@@ -198,6 +198,7 @@ async function loadDashboard() {
       const p = palette.value
       return {
         tooltip: { trigger: 'axis', valueFormatter: value => `${value} 人` },
+        legend: { show: false },
         xAxis: { type: 'category', data: trend.dates, axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.ink2 } },
         yAxis: { type: 'value', name: '人', minInterval: 1, axisLabel: { color: p.ink2 }, splitLine: { lineStyle: { color: p.line } } },
         series: [
@@ -215,10 +216,16 @@ async function loadDashboard() {
       const p = palette.value
       return {
         tooltip: {},
+        legend: { show: false },
         xAxis: { type: 'category', data: moduleData.map((d) => d.name), axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.ink2 } },
         yAxis: { type: 'value', axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.ink2 }, splitLine: { lineStyle: { color: p.line } } },
-        series: [{ type: 'bar', data: moduleData.map((d) => d.value), color: seriesColors.value[0], barWidth: 34, itemStyle: { borderRadius: [6, 6, 0, 0] } }],
-        grid: { left: 35, right: 15, bottom: 25, top: 15 }
+        series: [{
+          type: 'bar', data: moduleData.map((d) => d.value), color: seriesColors.value[0], barWidth: 34,
+          itemStyle: { borderRadius: [6, 6, 0, 0] },
+          // 柱顶直接标数值，免得读者对着 y 轴估算
+          label: { show: true, position: 'top', color: p.ink2, fontSize: 11 }
+        }],
+        grid: { left: 35, right: 15, bottom: 25, top: 24 }
       }
     })
   } catch (e) { errors.value.push('模块发布量') }
@@ -226,11 +233,17 @@ async function loadDashboard() {
   // 双饼图
   try {
     const pie = await statsPie()
+    const lostTotal = (pie.lostStatus || []).reduce((sum, d) => sum + (Number(d.value) || 0), 0)
     renderChart(pieRef.value, () => {
       const p = palette.value
       return {
         tooltip: { trigger: 'item' },
         legend: { bottom: 0, textStyle: { color: p.ink2 } },
+        // 环心放总数，否则圆环中间是一块空白
+        graphic: [
+          { type: 'text', left: 'center', top: '38%', style: { text: String(lostTotal), fill: p.ink, fontSize: 22, fontWeight: 700, textAlign: 'center' } },
+          { type: 'text', left: 'center', top: '48%', style: { text: '条失物信息', fill: p.ink2, fontSize: 12, textAlign: 'center' } }
+        ],
         series: [
           {
             name: '失物状态', type: 'pie', radius: ['46%', '74%'], center: ['50%', '43%'],
@@ -409,7 +422,7 @@ function rebuildCharts() {
   min-width: 42px;
   text-align: center;
   background: var(--peach);
-  color: var(--accent-strong);
+  color: var(--on-accent-soft);
 }
 .audit-row > div { flex: 1; min-width: 0; }
 .audit-row b { display: block; font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

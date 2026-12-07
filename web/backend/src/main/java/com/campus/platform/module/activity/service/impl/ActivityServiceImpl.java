@@ -179,6 +179,21 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         return list(keyword, category, pageNum, pageSize, null, null);
     }
 
+    /** 往期回顾：已结束且审核通过的活动，按开始时间倒序 */
+    @Override
+    public PageResult<ActivityVO> listPast(String keyword, String category, int pageNum, int pageSize) {
+        Page<Activity> page = activityMapper.selectPage(new Page<>(pageNum, pageSize),
+                new LambdaQueryWrapper<Activity>()
+                        .eq(Activity::getAuditStatus, Constants.AUDIT_PASS)
+                        .eq(Activity::getStatus, Constants.ACTIVITY_ENDED)
+                        .and(StrUtil.isNotBlank(keyword), w -> w
+                                .like(Activity::getTitle, keyword)
+                                .or().like(Activity::getDescription, keyword))
+                        .eq(StrUtil.isNotBlank(category), Activity::getCategory, category)
+                        .orderByDesc(Activity::getStartTime));
+        return toPage(page);
+    }
+
     @Override
     public PageResult<ActivityVO> list(String keyword, String category, int pageNum, int pageSize,
                                       LocalDateTime startInclusive, LocalDateTime endExclusive) {

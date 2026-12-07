@@ -26,6 +26,10 @@
         <template #append><el-button @click="search">搜索</el-button></template>
       </el-input>
     </div>
+    <div class="scope-tabs" role="tablist" aria-label="活动范围">
+      <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'current' }" :aria-selected="scope === 'current'" @click="switchScope('current')">进行中</button>
+      <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'past' }" :aria-selected="scope === 'past'" @click="switchScope('past')">往期回顾</button>
+    </div>
 
     <div class="result-heading">
       <h2>{{ category || '活动列表' }}</h2>
@@ -72,12 +76,13 @@
         </div>
       </RouterLink>
     </div>
-    <EmptyBox v-if="!loadError && !loading && !list.length" description="暂无活动" />
+    <EmptyBox v-if="!loadError && !loading && !list.length" :description="scope === 'past' ? '还没有往期活动' : (keyword || category ? '没有找到符合条件的活动' : '还没有进行中的活动')" />
     <el-pagination
       v-model:current-page="pageNum"
       :total="total"
       :page-size="12"
       layout="prev, pager, next"
+      hide-on-single-page
       @current-change="load"
       class="page-bar"
     />
@@ -132,6 +137,7 @@ const categories = ['学习交流', '体育运动', '文艺娱乐', '志愿服�
 const keyword = ref('')
 const category = ref('')
 const list = ref([])
+const scope = ref('current')
 const pageNum = ref(1)
 const total = ref(0)
 const loading = ref(false)
@@ -179,12 +185,20 @@ function search() {
   load()
 }
 
+/** 进行中 / 往期回顾切换 */
+function switchScope(next) {
+  if (scope.value === next) return
+  scope.value = next
+  pageNum.value = 1
+  load()
+}
+
 async function load() {
   const sequence = ++loadSequence
   loading.value = true
   loadError.value = ''
   try {
-    const res = await listActivity({ keyword: keyword.value || undefined, category: category.value || undefined, pageNum: pageNum.value, pageSize: 12 })
+    const res = await listActivity({ keyword: keyword.value || undefined, category: category.value || undefined, scope: scope.value, pageNum: pageNum.value, pageSize: 12 })
     if (sequence !== loadSequence) return
     list.value = res.list
     total.value = res.total
@@ -242,6 +256,20 @@ watch(
   gap: 10px 16px;
 }
 .activity-search { width: min(100%, 270px); }
+.scope-tabs { display: inline-flex; gap: 4px; margin-top: 14px; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+.scope-tab {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--fs-xs);
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.scope-tab:hover { color: var(--ink); }
+.scope-tab.active { background: var(--surface); color: var(--ink); font-weight: 650; box-shadow: var(--shadow-sm); }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
   padding: 6px 13px;

@@ -24,8 +24,8 @@
           <p v-if="q.content" class="content">{{ q.content }}</p>
           <div class="q-card__top">
             <span v-if="q.category" class="cat">{{ q.category }}</span>
-            <span v-if="q.status === 1" class="solved">已采纳</span>
-            <span v-else class="pending">{{ q.answerCount ? '待采纳' : '待回答' }}</span>
+            <span v-if="q.status === 1" class="solved">{{ QA_STATUS[1] }}</span>
+            <span v-else class="pending">{{ q.answerCount ? QA_PENDING_ADOPT : QA_STATUS[0] }}</span>
           </div>
           <div class="meta">
             <span v-if="q.publisherNickname" class="author">
@@ -33,7 +33,7 @@
               {{ q.publisherNickname }}
             </span>
             <span v-if="q.createTime">{{ fromNow(q.createTime) }}</span>
-            <span v-if="q.viewCount != null">{{ q.viewCount }} 次浏览</span>
+            <span v-if="q.viewCount != null">{{ viewUnit(q.viewCount) }}</span>
           </div>
         </div>
       </RouterLink>
@@ -45,6 +45,7 @@
       :page-size="12"
       layout="prev, pager, next"
       @current-change="load"
+      hide-on-single-page
     />
   </div>
 </template>
@@ -59,6 +60,7 @@ import EmptyBox from '../../components/EmptyBox.vue'
 import { listQuestion } from '../../api/qa'
 import { useUserStore } from '../../store/user'
 import { fromNow } from '../../utils/date'
+import { QA_STATUS, QA_PENDING_ADOPT, viewUnit } from '../../constants/copy'
 
 const router = useRouter()
 const userStore = useUserStore()
@@ -153,7 +155,9 @@ load()
   padding: 2px 10px; border-radius: var(--r-pill); background: var(--brand-soft);
   color: var(--brand-strong); font-size: var(--fs-cap); font-weight: 600; flex-shrink: 0;
 }
-.title { margin: 0; font-size: 16px; color: var(--brand-strong); }
+/* 标题用正文墨色，悬停时才变品牌蓝：蓝色只留给"我要提问"等真正可点的操作 */
+.title { margin: 0; font-size: 16px; color: var(--ink); transition: color .2s; }
+.q-card:hover .title, .q-card:focus-visible .title { color: var(--brand-strong); }
 .solved { padding: 2px 10px; border-radius: var(--r-pill); background: var(--success-soft, #f0faf5); color: var(--success-strong, #008a5c); font-size: var(--fs-cap); font-weight: 600; flex-shrink: 0; }
 .pending { padding: 2px 10px; border-radius: var(--r-pill); background: var(--warning-soft, #fff7e6); color: var(--gold-strong, #a06a00); font-size: var(--fs-cap); font-weight: 600; flex-shrink: 0; }
 .content {

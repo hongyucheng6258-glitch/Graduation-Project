@@ -35,8 +35,26 @@ function showRequestFailure(code, message, config) {
     // Late responses for an earlier session must not clear or interrupt the new one.
     if (authorization !== `Bearer ${localStorage.getItem('admin_token')}`) return
     expireAdminSession(authorization, config.adminReturnPath)
+    return // 登录失效走跳转流程，不再弹错误提示
   }
-  ElMessage.error(message)
+  if (!message) return
+  // grouping：同文案只保留一条；offset：下移到顶栏之下
+  ElMessage({ message, type: 'error', grouping: true, duration: 3000, showClose: true, offset: 84 })
+}
+
+/** 把 axios 的英文技术文案翻译成用户能行动的中文 */
+function friendlyError(error) {
+  const biz = error.response?.data
+  if (biz?.message) return biz.message
+  if (!error.response) return '网络连接中断，请检查网络后重试'
+  const status = error.response.status
+  if (status === 401) return null
+  if (status === 403) return '没有权限执行这个操作'
+  if (status === 404) return '内容不存在或已被删除'
+  if (status === 409) return '操作冲突，请刷新后重试'
+  if (status === 429) return '操作太频繁，请稍后再试'
+  if (status >= 500) return '服务暂时不可用，请稍后重试'
+  return '操作没有完成，请稍后重试'
 }
 
 request.interceptors.response.use(
@@ -48,9 +66,9 @@ request.interceptors.response.use(
     return Promise.reject(new Error(message))
   },
   (error) => {
-    const code = error.response?.status
-    const message = error.response?.data?.message || error.message || '网络异常'
-    showRequestFailure(code, message, error.config)
+    const message = friendlyError(error)
+    showRequestFailure(error.response?.status, message, error.config)
+    error.message = message || '请求失败'
     return Promise.reject(error)
   }
 )

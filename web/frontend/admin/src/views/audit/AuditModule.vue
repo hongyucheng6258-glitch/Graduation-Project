@@ -10,10 +10,12 @@
         <RouterLink v-if="focusedId" class="btn btn-ghost btn-sm" :to="{ path: `/audit/${props.type}`, query: returnQuery }">
           {{ returnQuery.view === 'pending' ? '返回待审列表' : '返回审核列表' }}
         </RouterLink>
-        <el-radio-group v-else v-model="viewMode" @change="handleViewChange">
-          <el-radio-button value="all">全部内容</el-radio-button>
-          <el-radio-button value="pending">待人工审核</el-radio-button>
-        </el-radio-group>
+        <div v-else class="view-tabs" role="tablist" aria-label="审核范围">
+          <button type="button" role="tab" class="view-tab" :class="{ active: viewMode === 'pending' }"
+            :aria-selected="viewMode === 'pending'" @click="switchView('pending')">待人工审核</button>
+          <button type="button" role="tab" class="view-tab" :class="{ active: viewMode === 'all' }"
+            :aria-selected="viewMode === 'all'" @click="switchView('all')">全部内容</button>
+        </div>
         <button class="btn btn-ghost btn-sm" :disabled="loading" @click="load">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
           刷新
@@ -150,7 +152,7 @@ const CFG = {
 const cfg = computed(() => CFG[props.type] || CFG.idle)
 const sourceText = { manual: '人工', ai: 'AI 自动', ai_manual: 'AI+人工' }
 
-const viewMode = ref('all')
+const viewMode = ref('pending')
 const list = ref([])
 const pageNum = ref(1)
 const pageSize = 8
@@ -197,6 +199,12 @@ function displayDesc(row) {
 function handleViewChange(view) {
   const query = { ...route.query, view: view === 'pending' ? 'pending' : undefined, page: undefined }
   router.replace({ query })
+}
+
+/** 审核范围切换（待审 / 全部） */
+function switchView(view) {
+  if (viewMode.value === view) return
+  handleViewChange(view)
 }
 
 async function load() {
@@ -270,7 +278,7 @@ watch([() => props.type, () => route.query.view, focusedId, () => route.query.pa
   rejectVisible.value = false
   currentRow.value = null
   rejectReason.value = ''
-  viewMode.value = view === 'pending' ? 'pending' : 'all'
+  viewMode.value = view === 'all' ? 'all' : 'pending'
   resetAndLoad(focusedId.value ? 1 : listPage(route.query.page))
 }, { immediate: true })
 </script>
@@ -293,6 +301,20 @@ watch([() => props.type, () => route.query.view, focusedId, () => route.query.pa
 }
 .page-head .desc { color: var(--ink-3); font-size: var(--fs-sm); }
 .page-head-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.view-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: var(--r-sm); background: var(--surface-2); }
+.view-tab {
+  padding: 5px 14px;
+  border: 0;
+  border-radius: calc(var(--r-sm) - 2px);
+  background: transparent;
+  color: var(--ink-3);
+  font: inherit;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.view-tab:hover { color: var(--ink); }
+.view-tab.active { background: var(--surface); color: var(--ink); font-weight: 650; box-shadow: var(--shadow-sm); }
 
 .review-type-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .review-type {

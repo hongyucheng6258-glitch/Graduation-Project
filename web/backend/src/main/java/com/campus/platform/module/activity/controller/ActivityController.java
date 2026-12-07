@@ -52,10 +52,14 @@ public class ActivityController {
     public Result<PageResult<ActivityVO>> list(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String category,
+            @RequestParam(required = false, defaultValue = "current") String scope,
             @RequestParam(defaultValue = "1") Integer pageNum,
             @RequestParam(defaultValue = "10") Integer pageSize) {
         // 匿名公开接口：限制分页大小，防止一次性拉全表
         int capped = Math.min(pageSize == null ? 10 : pageSize, 50);
+        if ("past".equalsIgnoreCase(scope)) {
+            return Result.ok(activityService.listPast(keyword, category, pageNum, capped));
+        }
         return Result.ok(activityService.list(keyword, category, pageNum, capped));
     }
 

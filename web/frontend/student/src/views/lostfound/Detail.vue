@@ -4,12 +4,12 @@
     <el-card v-if="lf">
       <div class="layout">
         <div class="gallery">
-          <el-carousel v-if="detailImages.length" height="clamp(200px, 40vw, 340px)" :arrow="detailImages.length > 1 ? 'hover' : 'never'">
+          <el-carousel v-if="detailImages.length" height="100%" class="gallery-carousel" :arrow="detailImages.length > 1 ? 'hover' : 'never'">
             <el-carousel-item v-for="img in detailImages" :key="img">
-              <el-image :src="img" fit="contain" style="width:100%;height:100%" :preview-src-list="detailImages" />
+              <el-image :src="img" fit="cover" style="width:100%;height:100%" :preview-src-list="detailImages" />
             </el-carousel-item>
           </el-carousel>
-          <el-empty v-else description="无图片" :image-size="80" />
+          <WtEventArt v-else :item="lf" aria-hidden="true" />
         </div>
         <div class="info">
           <div class="detail-tags">
@@ -134,6 +134,7 @@ import { useUserStore } from '../../store/user'
 import { startChat } from '../../utils/startChat'
 import { firstContentImage } from '../../utils/content-assets.mjs'
 import { normalizeImages } from '../../utils/image'
+import WtEventArt from '../../components/wt/WtEventArt.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -289,6 +290,11 @@ onMounted(load)
 .info { min-width: 0; overflow-wrap: anywhere; }
 .info h1 { margin: 10px 0; font-size: var(--fs-h1); }
 .detail-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.gallery :deep(.el-carousel__container) { aspect-ratio: 4 / 3; height: auto !important; }
+.gallery :deep(.event-art) { aspect-ratio: 4 / 3; }
+@media (max-width: 820px) {
+  .gallery :deep(.el-carousel__container) { aspect-ratio: 1 / 1; }
+}
 .gallery {
   background: var(--surface-2);
   border-radius: var(--r-md);

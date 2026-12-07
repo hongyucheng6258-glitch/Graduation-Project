@@ -30,6 +30,7 @@
         background
         small
         @current-change="onPageChange"
+        hide-on-single-page
       />
     </div>
   </div>

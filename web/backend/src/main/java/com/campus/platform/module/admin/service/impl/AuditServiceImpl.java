@@ -24,11 +24,19 @@ import com.campus.platform.module.post.entity.Post;
 import com.campus.platform.module.post.mapper.PostMapper;
 import com.campus.platform.module.qa.entity.CampusQuestion;
 import com.campus.platform.module.qa.mapper.CampusQuestionMapper;
+import com.campus.platform.module.user.entity.User;
+import com.campus.platform.module.user.mapper.UserMapper;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import cn.hutool.core.util.StrUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 /**
  * 通用审核服务（D2，架构设计 1.1 难点3）：
@@ -52,6 +60,10 @@ public class AuditServiceImpl implements IAuditService {
     private CampusQuestionMapper questionMapper;
     @Resource
     private IMessageService messageService;
+    @Resource
+    private UserMapper userMapper;
+    @Resource
+    private ObjectMapper objectMapper;
 
     /** 待审列表 */
     @Override
@@ -62,36 +74,36 @@ public class AuditServiceImpl implements IAuditService {
     @Override
     public PageResult<?> pendingList(String type, int pageNum, int pageSize, boolean riskOnly) {
         return switch (type) {
-            case Constants.BIZ_IDLE -> PageResult.of(idleItemMapper.selectPage(
+            case Constants.BIZ_IDLE -> withAuthor(idleItemMapper.selectPage(
                     new Page<>(pageNum, pageSize),
                     new LambdaQueryWrapper<IdleItem>()
                             .eq(IdleItem::getAuditStatus, Constants.AUDIT_PENDING)
                             .ge(riskOnly, IdleItem::getAiRiskLevel, 1)
-                            .orderByAsc(IdleItem::getId)));
-            case Constants.BIZ_ACTIVITY -> PageResult.of(activityMapper.selectPage(
+                            .orderByAsc(IdleItem::getId)), IdleItem::getUserId);
+            case Constants.BIZ_ACTIVITY -> withAuthor(activityMapper.selectPage(
                     new Page<>(pageNum, pageSize),
                     new LambdaQueryWrapper<Activity>()
                             .eq(Activity::getAuditStatus, Constants.AUDIT_PENDING)
                             .ge(riskOnly, Activity::getAiRiskLevel, 1)
-                            .orderByAsc(Activity::getId)));
-            case Constants.BIZ_LOSTFOUND -> PageResult.of(lostFoundMapper.selectPage(
+                            .orderByAsc(Activity::getId)), Activity::getUserId);
+            case Constants.BIZ_LOSTFOUND -> withAuthor(lostFoundMapper.selectPage(
                     new Page<>(pageNum, pageSize),
                     new LambdaQueryWrapper<LostFound>()
                             .eq(LostFound::getAuditStatus, Constants.AUDIT_PENDING)
                             .ge(riskOnly, LostFound::getAiRiskLevel, 1)
-                            .orderByAsc(LostFound::getId)));
-            case Constants.BIZ_POST -> PageResult.of(postMapper.selectPage(
+                            .orderByAsc(LostFound::getId)), LostFound::getUserId);
+            case Constants.BIZ_POST -> withAuthor(postMapper.selectPage(
                     new Page<>(pageNum, pageSize),
                     new LambdaQueryWrapper<Post>()
                             .eq(Post::getAuditStatus, Constants.AUDIT_PENDING)
                             .ge(riskOnly, Post::getAiRiskLevel, 1)
-                            .orderByAsc(Post::getId)));
-            case Constants.BIZ_PARTNER -> PageResult.of(studyPartnerMapper.selectPage(
+                            .orderByAsc(Post::getId)), Post::getUserId);
+            case Constants.BIZ_PARTNER -> withAuthor(studyPartnerMapper.selectPage(
                     new Page<>(pageNum, pageSize),
                     new LambdaQueryWrapper<StudyPartner>()
                             .eq(StudyPartner::getAuditStatus, Constants.AUDIT_PENDING)
                             .ge(riskOnly, StudyPartner::getAiRiskLevel, 1)
-                            .orderByAsc(StudyPartner::getId)));
+                            .orderByAsc(StudyPartner::getId)), StudyPartner::getUserId);
             default -> throw new BizException(ResultCode.BAD_REQUEST, "不支持的审核类型: " + type);
         };
     }
@@ -115,24 +127,39 @@ public class AuditServiceImpl implements IAuditService {
     public PageResult<?> allList(String type, String keyword, Long record, int pageNum, int pageSize) {
         return switch (type) {
             case Constants.BIZ_IDLE -> searchList(idleItemMapper, pageNum, pageSize, keyword, record,
-                    IdleItem::getId, IdleItem::getTitle, IdleItem::getDescription);
+                    IdleItem::getId, IdleItem::getUserId, IdleItem::getTitle, IdleItem::getDescription);
             case Constants.BIZ_ACTIVITY -> searchList(activityMapper, pageNum, pageSize, keyword, record,
-                    Activity::getId, Activity::getTitle, Activity::getDescription);
+                    Activity::getId, Activity::getUserId, Activity::getTitle, Activity::getDescription);
             case Constants.BIZ_LOSTFOUND -> searchList(lostFoundMapper, pageNum, pageSize, keyword, record,
-                    LostFound::getId, LostFound::getTitle, LostFound::getDescription);
+                    LostFound::getId, LostFound::getUserId, LostFound::getTitle, LostFound::getDescription);
             case Constants.BIZ_POST -> searchList(postMapper, pageNum, pageSize, keyword, record,
-                    Post::getId, Post::getContent);
+                    Post::getId, Post::getUserId, Post::getContent);
             case Constants.BIZ_PARTNER -> searchList(studyPartnerMapper, pageNum, pageSize, keyword, record,
-                    StudyPartner::getId, StudyPartner::getSubject, StudyPartner::getGoal, StudyPartner::getIntro);
+                    StudyPartner::getId, StudyPartner::getUserId, StudyPartner::getSubject, StudyPartner::getGoal, StudyPartner::getIntro);
             case Constants.BIZ_QA -> searchList(questionMapper, pageNum, pageSize, keyword, record,
-                    CampusQuestion::getId, CampusQuestion::getTitle, CampusQuestion::getContent);
+                    CampusQuestion::getId, CampusQuestion::getUserId, CampusQuestion::getTitle, CampusQuestion::getContent);
             default -> throw new BizException(ResultCode.BAD_REQUEST, "不支持的内容类型: " + type);
         };
     }
 
+    /** 批量补作者昵称：把实体转为 Map 并追加 authorName，前端不再只显示作者 ID。 */
+    private <T> PageResult<Map<String, Object>> withAuthor(Page<T> page, SFunction<T, Long> userIdGetter) {
+        List<Long> ids = page.getRecords().stream().map(userIdGetter).filter(Objects::nonNull).distinct().toList();
+        Map<Long, User> users = ids.isEmpty() ? Map.of() : userMapper.selectBatchIds(ids).stream()
+                .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+        return PageResult.of(page, item -> {
+            User author = users.get(userIdGetter.apply(item));
+            Map<String, Object> row = objectMapper.convertValue(item, new TypeReference<Map<String, Object>>() {});
+            row.put("authorName", author == null ? "—"
+                    : StrUtil.blankToDefault(author.getNickname(), StrUtil.blankToDefault(author.getStudentNo(), "—")));
+            row.put("authorNo", author == null ? "" : StrUtil.nullToEmpty(author.getStudentNo()));
+            return row;
+        });
+    }
+
     @SafeVarargs
-    private <T> PageResult<T> searchList(BaseMapper<T> mapper, int pageNum, int pageSize,
-                                       String keyword, Long record, SFunction<T, Long> id,
+    private <T> PageResult<Map<String, Object>> searchList(BaseMapper<T> mapper, int pageNum, int pageSize,
+                                       String keyword, Long record, SFunction<T, Long> id, SFunction<T, Long> userIdGetter,
                                        SFunction<T, String> firstField, SFunction<T, String>... otherFields) {
         LambdaQueryWrapper<T> query = new LambdaQueryWrapper<T>().eq(record != null, id, record);
         if (keyword != null && !keyword.isBlank()) {
@@ -144,7 +171,7 @@ public class AuditServiceImpl implements IAuditService {
                 }
             });
         }
-        return PageResult.of(mapper.selectPage(new Page<>(pageNum, pageSize), query.orderByDesc(id)));
+        return withAuthor(mapper.selectPage(new Page<>(pageNum, pageSize), query.orderByDesc(id)), userIdGetter);
     }
 
     /** 审核通过 → 通知作者 */

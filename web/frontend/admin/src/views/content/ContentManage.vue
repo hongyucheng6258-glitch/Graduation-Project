@@ -11,7 +11,7 @@
     <div v-if="record" v-loading="loading">
       <AdminRecordCard v-if="list[0]" :id="record" :title="titleOf(list[0]) || contentTypes[type]"
         :status="statusText(list[0])" :tone="isOff(list[0]) ? 'info' : 'success'"
-        :fields="[['类型', contentTypes[type]], ['作者 ID', list[0].userId], ['发布时间', formatTime(list[0].createTime) || '—']]"
+        :fields="[['类型', contentTypes[type]], ['作者', [list[0].authorName, list[0].authorNo].filter(Boolean).join(' · ') || list[0].userId || '—'], ['发布时间', formatTime(list[0].createTime) || '—']]"
         :description="list[0].description || list[0].intro || list[0].content || ''">
         <template v-if="canManage(list[0])" #actions>
           <el-button v-if="list[0].status === 0" type="danger" plain @click="doOff(list[0])">下架</el-button>
@@ -30,7 +30,12 @@
       <el-table-column label="标题" min-width="200" show-overflow-tooltip>
         <template #default="{ row }">{{ titleOf(row) || '—' }}</template>
       </el-table-column>
-      <el-table-column prop="userId" label="作者 ID" width="100" />
+      <el-table-column label="作者" width="150" show-overflow-tooltip>
+        <template #default="{ row }">
+          <span>{{ row.authorName || row.userId || '—' }}</span>
+          <span v-if="row.authorNo" class="author-no">{{ row.authorNo }}</span>
+        </template>
+      </el-table-column>
       <el-table-column label="审核" width="90">
         <template #default="{ row }">
           <el-tag v-if="type === 'qa'" size="small" round type="info">免审</el-tag>
@@ -49,14 +54,15 @@
       <el-table-column label="发布时间" width="170">
         <template #default="{ row }">{{ formatTime(row.createTime) || '—' }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="145">
+      <el-table-column label="操作" width="190">
         <template #default="{ row }">
           <template v-if="canManage(row)">
             <el-button v-if="row.status === 0" link type="danger" @click="doOff(row)">下架</el-button>
             <el-button v-else-if="isOff(row)" link type="primary" @click="doOn(row)">恢复上架</el-button>
             <el-button v-if="type === 'activity' && !isOff(row)" link type="primary" @click="openReport(row)">签到报表</el-button>
           </template>
-          <span v-else style="color: var(--ink-3); font-size: 12px">—</span>
+          <el-button v-else link type="primary" @click="goAudit(row)">去审核</el-button>
+          <el-button link @click="goDetail(row)">查看</el-button>
         </template>
       </el-table-column>
     </el-table>
@@ -101,13 +107,14 @@
 <script setup>
 import { useAdminStore } from '../../store/admin'
 import { computed, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import AdminRecordCard from '../../components/AdminRecordCard.vue'
 import { ElMessage } from 'element-plus'
 import { auditAll } from '../../api/audit'
 import { contentOff, contentOn, signinReport, exportMembers, exportSignins } from '../../api/content'
 import { formatTime } from '../../utils/date'
+import { QA_STATUS } from '../../constants/copy'
 import { searchRecordId } from '../../utils/searchQuery.mjs'
 
 const admin = useAdminStore()
@@ -121,6 +128,7 @@ const contentTypes = {
 }
 
 const route = useRoute()
+const router = useRouter()
 const record = computed(() => searchRecordId(route.query.record))
 const readType = value => typeof value === 'string' && Object.hasOwn(contentTypes, value) ? value : 'activity'
 const type = ref(readType(route.query.type))
@@ -152,6 +160,14 @@ async function doExport(kind) {
   }
 }
 
+/** 未通过审核的内容跳到审核页处理 */
+function goAudit(row) {
+  router.push({ path: `/audit/${type.value}`, query: { record: row.id, view: 'pending' } })
+}
+/** 查看单条内容详情（AdminRecordCard） */
+function goDetail(row) {
+  router.push({ name: 'ContentManage', query: { type: type.value, record: row.id } })
+}
 const isOff = (row) => {
   if (type.value === 'activity') return row.status === 3
   if (type.value === 'idle') return row.status === 3
@@ -167,7 +183,7 @@ const statusText = (row) => {
   if (type.value === 'activity') return ['报名中', '已报满', '已结束', '已下架'][row.status] ?? ''
   if (type.value === 'idle') return ['在架', '已预约', '已完成', '已下架'][row.status] ?? ''
   if (type.value === 'partner') return ['匹配中', '已找到', '', '', '', '', '', '', '', '已下架'][row.status] ?? ''
-  if (type.value === 'qa') return ['待答', '已解决', '', '', '', '', '', '', '', '已下架'][row.status] ?? ''
+  if (type.value === 'qa') return QA_STATUS[row.status] ?? ''
   return ['进行中', '已完成', '已下架'][row.status] ?? ''
 }
 
@@ -227,6 +243,7 @@ watch([type, pageNum, record], load, { immediate: true })
 </script>
 
 <style scoped>
+.author-no { margin-left: 6px; color: var(--ink-3); font-size: 12px; }
 .report-actions {
   display: flex;
   flex-wrap: wrap;

@@ -62,7 +62,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   transition: border-color .18s, background-color .18s, color .18s;
 }
 .btn:hover { border-color: var(--brand-line); background: var(--brand-soft); }
-.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
 .btn.primary:hover { background: var(--brand-strong); border-color: var(--brand-strong); }
 .btn.small { min-height: 34px; padding: 0 12px; font-size: 12px; }
 .text-btn {
@@ -70,6 +70,7 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   background: none;
   color: var(--brand);
   font-size: 13px;
+  min-height: 28px;      /* 保证点击区域不小于 28px（HIG 桌面端最小点击尺寸） */
   padding: 3px 0;
   display: inline-flex;
   gap: 7px;
@@ -134,3 +135,6 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 @media (max-width: 640px) {
   .photo-feed { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; }
 }
+
+/* 头像首字：浅色底 + 深色字，明暗两套都过对比度 */
+.el-avatar { background: var(--brand-soft); color: var(--brand-strong); font-weight: 650; }

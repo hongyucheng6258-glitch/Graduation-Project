@@ -16,7 +16,7 @@
             <EmptyBox v-if="!loading && !signups.length" description="暂无报名记录" />
           </div>
           <el-pagination v-if="signupTotal > 10" v-model:current-page="signupPage" :total="signupTotal" :page-size="10"
-            class="record-pager" layout="prev, pager, next" :pager-count="5" small @current-change="loadSignups" />
+            class="record-pager" layout="prev, pager, next" :pager-count="5" small hide-on-single-page @current-change="loadSignups" />
         </el-tab-pane>
         <el-tab-pane label="校园日程" name="schedule">
           <CampusSchedule v-if="tab === 'schedule'" />
@@ -47,7 +47,7 @@
             <EmptyBox v-if="!loading && !published.length" description="暂无发布记录" />
           </div>
           <el-pagination v-if="pubTotal > 10" v-model:current-page="pubPage" :total="pubTotal" :page-size="10"
-            class="record-pager" layout="prev, pager, next" :pager-count="5" small @current-change="loadPublished" />
+            class="record-pager" layout="prev, pager, next" :pager-count="5" small hide-on-single-page @current-change="loadPublished" />
         </el-tab-pane>
       </el-tabs>
     </el-card>
@@ -87,6 +87,7 @@
             background
             small
             @current-change="onMemberPageChange"
+            hide-on-single-page
           />
         </div>
       </template>

@@ -19,7 +19,7 @@
   <div v-if="record" v-loading="loading">
     <AdminRecordCard v-if="list[0]" :id="record" :title="list[0].nickname || list[0].studentNo || '用户'"
       :status="list[0].status === 0 ? '正常' : '已禁用'" :tone="list[0].status === 0 ? 'success' : 'danger'"
-      :fields="[['学号', list[0].studentNo], ['手机号', list[0].phone], ['最近登录', formatTime(list[0].lastLoginTime) || '从未登录']]">
+      :fields="[['学号', list[0].studentNo], ['手机号', list[0].phone || '—'], ['最近登录', formatTime(list[0].lastLoginTime) || '从未登录']]">
       <template #actions>
         <el-button v-if="canResetPassword" @click="resetPwd(list[0])">重置密码</el-button>
         <el-button v-if="list[0].status === 0" type="danger" plain @click="toggle(list[0], 1)">禁用</el-button>
@@ -59,7 +59,9 @@
         </div>
       </template>
     </el-table-column>
-    <el-table-column prop="phone" label="手机号" width="120" />
+    <el-table-column label="手机号" width="120">
+      <template #default="{ row }">{{ row.phone || '—' }}</template>
+    </el-table-column>
     <el-table-column label="最近登录" width="170">
       <template #default="{ row }">{{ formatTime(row.lastLoginTime) || '从未登录' }}</template>
     </el-table-column>

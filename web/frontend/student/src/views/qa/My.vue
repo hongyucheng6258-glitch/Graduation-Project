@@ -7,13 +7,13 @@
         <div class="q-card__top">
           <span class="cat">{{ q.category }}</span>
           <b class="title">{{ q.title }}</b>
-          <span v-if="q.status === 1" class="solved">已解决</span>
-          <span v-else class="pending">待答</span>
+          <span v-if="q.status === 1" class="solved">{{ QA_STATUS[1] }}</span>
+          <span v-else class="pending">{{ q.answerCount ? QA_PENDING_ADOPT : QA_STATUS[0] }}</span>
         </div>
         <div class="meta">
           <span>💬 {{ q.answerCount }} 回答</span>
-          <span>👁 {{ q.viewCount }} 浏览</span>
-          <span>🕐 {{ String(q.createTime).slice(0, 16) }}</span>
+          <span>👁 {{ viewUnit(q.viewCount) }}</span>
+          <span>🕐 {{ formatTime(q.createTime) }}</span>
         </div>
       </div>
     </div>
@@ -33,6 +33,8 @@ import { ref } from 'vue'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import EmptyBox from '../../components/EmptyBox.vue'
 import { myQuestion } from '../../api/qa'
+import { QA_STATUS, QA_PENDING_ADOPT, viewUnit } from '../../constants/copy'
+import { formatTime } from '../../utils/date'
 
 const list = ref([])
 const pageNum = ref(1)

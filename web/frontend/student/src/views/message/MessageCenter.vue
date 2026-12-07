@@ -155,7 +155,7 @@ onMounted(load)
 .m-body { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .m-title { font-size: 14px; }
 .m-content { color: var(--ink-2); font-size: 13px; }
-.m-time { color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.m-time { color: var(--ink-2); font-size: 12px; white-space: nowrap; }
 @media (max-width: 740px) {
   .message-center { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .msg-sidebar { position: static; flex-direction: row; flex-wrap: wrap; padding: 5px; }

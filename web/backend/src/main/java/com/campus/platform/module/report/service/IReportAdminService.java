@@ -3,6 +3,7 @@ package com.campus.platform.module.report.service;
 import com.campus.platform.common.PageResult;
 import com.campus.platform.module.report.dto.ReportHandleDTO;
 import com.campus.platform.module.report.entity.Report;
+import com.campus.platform.module.report.vo.ReportVO;
 
 /**
  * 管理端-举报处置闭环服务接口。
@@ -13,7 +14,7 @@ public interface IReportAdminService {
     record ChatEvidence(Long senderId, String messageType, String text) {}
 
     /** 举报列表（状态筛选） */
-    PageResult<Report> list(Integer status, Long record, int pageNum, int pageSize);
+    PageResult<ReportVO> list(Integer status, Long record, int pageNum, int pageSize);
 
     /** 举报详情 */
     Report detail(Long id);

@@ -30,6 +30,31 @@
         </template>
       </nav>
       <div class="sidebar-bottom">
+        <!-- 移动端从顶栏收进抽屉的操作：主题、消息、发布 -->
+        <div class="drawer-actions">
+          <WtThemeToggle />
+          <button class="drawer-action" type="button" @click="goMessage(); closeNavigation()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+            <span>消息中心</span>
+            <b v-if="messageStore.unread + chatStore.unreadTotal" class="drawer-action-badge">
+              {{ messageStore.unread + chatStore.unreadTotal }}
+            </b>
+          </button>
+          <el-dropdown v-if="userStore.isLoggedIn" trigger="click" @command="onPublishCommand">
+            <button class="drawer-action" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              <span>发布内容</span>
+            </button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item command="activity">发布活动</el-dropdown-item>
+                <el-dropdown-item command="idle">发布闲置</el-dropdown-item>
+                <el-dropdown-item command="lostfound">发布失物招领</el-dropdown-item>
+                <el-dropdown-item command="post">发布动态</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
+        </div>
         <router-link class="user-chip" @click="closeNavigation" :to="userStore.isLoggedIn ? '/profile' : '/login'">
           <WtAvatar :name="userStore.userInfo?.nickname || '梧'" :src="userStore.userInfo?.avatar" size="sm" />
           <span>
@@ -454,7 +479,7 @@ onUnmounted(() => {
 .header-mark i:nth-child(3) { opacity: .45; }
 .header-mark i:nth-child(4) { opacity: .85; }
 .header-brand b { display: block; font-size: 17px; line-height: 1.2; letter-spacing: .03em; }
-.header-brand small { display: block; color: var(--ink-3); font-size: 8px; letter-spacing: .08em; }
+.header-brand small { display: block; color: var(--ink-3); font-size: 10px; letter-spacing: .12em; }
 .top-actions {
   display: flex;
   align-items: center;
@@ -610,7 +635,7 @@ onUnmounted(() => {
 .drawer-brand .brand b { font-size: 20px; }
 .drawer-brand .brand-symbol { width: 31px; height: 31px; }
 .side-scroll { overflow-y: auto; scrollbar-width: thin; min-height: 0; }
-.nav-group { font-size: 10px; color: var(--ink-3); margin: 20px 14px 10px; letter-spacing: .08em; }
+.nav-group { font-size: 11px; color: var(--ink-3); margin: 20px 14px 10px; letter-spacing: .08em; }
 .nav-link {
   display: flex;
   align-items: center;
@@ -627,6 +652,20 @@ onUnmounted(() => {
 .nav-link.active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
 .nav-link:hover { background: var(--surface-2); color: var(--ink); }
 .sidebar-bottom { margin-top: auto; border-top: 1px solid var(--line); padding-top: 14px; }
+/* 抽屉里的操作区：主题、消息、发布（桌面侧栏不显示，避免与顶栏重复） */
+.drawer-actions { display: none; }
+.drawer-action {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 11px 12px; border: 0; background: none; border-radius: 10px;
+  color: var(--ink-2); font-size: 14px; cursor: pointer; text-align: left;
+}
+.drawer-action svg { width: 18px; height: 18px; flex: none; }
+.drawer-action:hover { background: var(--surface-2); color: var(--ink); }
+.drawer-action-badge {
+  margin-left: auto; min-width: 18px; height: 18px; padding: 0 5px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 9px; background: var(--error); color: #fff; font-size: 11px; font-weight: 600;
+}
 .user-chip {
   display: flex;
   align-items: center;
@@ -682,26 +721,27 @@ onUnmounted(() => {
   .header-inner > .brand { gap: 7px; }
   .header-inner .brand-symbol { height: 29px; width: 29px; }
   .header-inner .brand b { font-size: 16px; }
-  .header-inner > .mobile-menu { min-width: 25px; padding: 4px; margin-right: 2px; }
-  .top-actions { gap: 6px; }
-  .header-publish { width: 34px; min-height: 34px; padding: 0; justify-content: center; }
-  .header-publish span { display: none; }
-  .header-publish svg { width: 15px; }
-  .header-avatar { padding-left: 0; border-left: 0; }
-  .top-actions .icon-btn { min-width: 30px; min-height: 32px; }
+  /* 顶栏收敛为：品牌 + 搜索 + 汉堡；主题/消息/发布/头像收进抽屉 */
+  .header-inner > .mobile-menu { min-width: 44px; min-height: 44px; padding: 10px; margin-right: 0; }
+  .top-actions { gap: 4px; }
+  .top-actions .wt-theme,
+  .top-actions .header-publish,
+  .top-actions .header-avatar,
+  .top-actions .bell-wrap { display: none; }
+  .top-actions .icon-btn { min-width: 44px; min-height: 44px; padding: 10px; }
+  .drawer-actions { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+  .drawer-actions :deep(.wt-theme) { display: flex; width: 100%; justify-content: flex-start; padding: 11px 12px; min-height: 44px; }
   .content { padding: 16px 12px 34px; }
   .footer { flex-direction: column; gap: 21px; }
   .footer-links { font-size: 11px; gap: 14px; width: 100%; }
   .footer-links > span { font-size: 10px; }
 }
 @media (max-width: 370px) {
-  .header-inner { padding: 0 8px; gap: 4px; }
+  .header-inner { padding: 0 10px; gap: 4px; }
   .header-inner > .brand { gap: 5px; }
   .header-inner .brand b { font-size: 16px; }
   .header-inner .brand-symbol { height: 26px; width: 26px; }
-  .header-inner .top-actions { gap: 3px; }
-  .top-actions .icon-btn { padding: 5px; }
-  .top-actions :deep(.wt-theme) { width: 32px; height: 32px; }
-  .header-publish { width: 32px; }
+  .header-inner .top-actions { gap: 2px; }
+  .top-actions .icon-btn { padding: 8px; min-width: 40px; min-height: 40px; }
 }
 </style>

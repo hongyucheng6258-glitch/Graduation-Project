@@ -22,9 +22,11 @@ defineProps({
       </p>
       <h1 v-html="title"></h1>
       <p v-if="description" class="hero-description" v-html="description"></p>
-      <div v-if="primary || secondary" class="hero-actions">
+      <div v-if="primary || secondary || $slots.actions" class="hero-actions">
         <RouterLink v-if="primary" class="btn primary" :to="primary.to">{{ primary.label }}</RouterLink>
         <RouterLink v-if="secondary" class="btn" :to="secondary.to">{{ secondary.label }}</RouterLink>
+        <!-- 额外动作插槽：如首页的"探索 3D 校园"入口 -->
+        <slot name="actions" />
       </div>
     </div>
 
@@ -50,7 +52,7 @@ defineProps({
 .hero-copy { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 42px; }
 .hello-line { display: flex; align-items: center; gap: 7px; margin-bottom: 17px; color: var(--brand); font-size: 12px; overflow-wrap: anywhere; }
 .hello-line svg { width: 16px; height: 16px; flex: none; }
-.hero-copy h1 { margin: 0; font-size: clamp(34px, 3.3vw, 48px); line-height: 1.18; letter-spacing: -.025em; }
+.hero-copy h1 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(34px, 3.3vw, 48px); line-height: 1.18; letter-spacing: -.025em; }
 .hero-description { margin: 16px 0 24px; color: var(--ink-3); font-size: 14px; line-height: 1.85; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .btn {
@@ -89,12 +91,12 @@ defineProps({
   padding: 0 14px;
   border: 1px solid rgba(255, 255, 255, .32);
   border-radius: var(--r-sm);
-  background: rgba(20, 36, 48, .48);
+  background: rgba(20, 36, 48, .66);
   backdrop-filter: blur(12px);
   color: #fff;
   font-size: 12px;
 }
-.hero-photo:hover .photo-note { background: rgba(20, 36, 48, .64); }
+.hero-photo:hover .photo-note { background: rgba(20, 36, 48, .74); }
 @media (min-width: 1600px) { .hero-photo { min-height: 390px; } }
 @media (max-width: 1120px) { .hero-copy { padding: 32px; } }
 @media (max-width: 900px) {
@@ -103,9 +105,13 @@ defineProps({
 }
 @media (max-width: 600px) {
   .campus-hero { grid-template-columns: minmax(0, 1fr); }
-  .hero-copy { padding: 28px 24px; }
-  .hero-copy h1 { font-size: 34px; }
-  .hero-description { margin: 14px 0 20px; }
-  .hero-photo { min-height: 240px; margin: 0 12px 12px; }
+  .hero-copy { padding: 24px 20px 20px; }
+  .hero-copy h1 { font-size: 28px; line-height: 1.25; }
+  .hero-description { margin: 10px 0 18px; font-size: 14px; }
+  .hero-description br { display: none; }
+  /* 移动端首屏优先给内容：配图压缩为一条矮横幅，避免 Hero 占满视口 */
+  .hero-photo { min-height: 132px; max-height: 150px; margin: 0 12px 12px; }
+  .hero-photo img { object-position: center 38%; }
+  .photo-note { padding: 7px 12px; font-size: 12px; }
 }
 </style>

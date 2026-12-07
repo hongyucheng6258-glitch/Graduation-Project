@@ -89,3 +89,31 @@
   --el-font-size-base: 14px;
   --el-font-family: var(--font-sans);
 }
+
+/* ============ 暗色：主按钮与计数徽标 ============
+   深色主题的 --brand 是浅蓝（oklch 75%），白字压上去只有约 2:1；
+   统一改用 --brand-ink 的深色字。Element 的危险计数徽标同理。 */
+:root[data-theme="dark"] .el-button--primary:not(.is-disabled):not(.is-link):not(.is-text):not(.is-plain) {
+  --el-button-text-color: var(--brand-ink);
+  --el-button-hover-text-color: var(--brand-ink);
+  --el-button-active-text-color: var(--brand-ink);
+}
+:root[data-theme="dark"] .el-badge__content {
+  color: var(--brand-ink);
+}
+
+/* ============ 暗色：Element 语义标签底色 ============
+   Element 的 --el-color-*-light-9 仍是浅色板，暗色下浅色字压浅底不可读；
+   统一改映射到本项目的 *-soft 令牌。 */
+:root[data-theme="dark"] {
+  --el-color-success-light-9: var(--success-soft);
+  --el-color-success-light-8: color-mix(in oklab, var(--success) 28%, var(--surface));
+  --el-color-warning-light-9: var(--warning-soft);
+  --el-color-warning-light-8: color-mix(in oklab, var(--warning) 28%, var(--surface));
+  --el-color-danger-light-9: var(--error-soft);
+  --el-color-danger-light-8: color-mix(in oklab, var(--error) 28%, var(--surface));
+  --el-color-error-light-9: var(--error-soft);
+  --el-color-error-light-8: color-mix(in oklab, var(--error) 28%, var(--surface));
+  --el-color-info-light-9: var(--surface-2);
+  --el-color-info-light-8: var(--surface-3);
+}

@@ -10,6 +10,7 @@ import com.campus.platform.common.UserContext;
 import com.campus.platform.module.report.dto.ReportHandleDTO;
 import com.campus.platform.module.report.entity.Report;
 import com.campus.platform.module.report.service.IReportAdminService;
+import com.campus.platform.module.report.vo.ReportVO;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
@@ -22,7 +23,7 @@ public class AdminReportController {
     private final AdminPermissionService adminPermissions;
 
     @GetMapping("/list")
-    public Result<PageResult<Report>> list(
+    public Result<PageResult<ReportVO>> list(
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) Long record,
             @RequestParam(defaultValue = "1") Integer pageNum,

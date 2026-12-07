@@ -18,7 +18,7 @@
             <p v-if="act.subtitle">{{ act.subtitle }}</p>
           </div>
           <div class="detail-cover content-photo">
-            <el-image v-if="detailImages.length" :src="detailImages[0]" fit="contain" class="detail-cover-img"
+            <el-image v-if="detailImages.length" :src="detailImages[0]" fit="cover" class="detail-cover-img"
               :alt="act.title" :preview-src-list="detailImages" preview-teleported />
             <WtEventArt v-else :item="act" aria-hidden="true" />
             <span v-if="detailImages.length" class="cover-preview-label" aria-hidden="true">查看原图</span>
@@ -174,6 +174,7 @@
             background
             small
             @current-change="onMembersPageChange"
+            hide-on-single-page
           />
         </div>
 

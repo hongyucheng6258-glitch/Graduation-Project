@@ -11,7 +11,7 @@ const LIGHT = {
   error: '#C0453C',
   info: '#7581A8',
   ink: '#252233',
-  ink2: '#767187',
+  ink2: '#5F5B70',
   line: '#E8E5F0',
   tooltipBg: 'rgba(255,255,255,0.96)',
   tooltipBorder: '#E8E5F0',

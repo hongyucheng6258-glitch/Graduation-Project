@@ -45,6 +45,7 @@
       :page-size="12"
       layout="prev, pager, next"
       @current-change="load"
+      hide-on-single-page
     />
   </div>
 </template>

@@ -38,24 +38,26 @@
       <p>你发布的活动、闲置与动态。</p>
       <div v-if="recent.length" class="recent-grid">
         <RouterLink v-for="item in recent" :key="`${item.type}-${item.id}`" class="recent-link" :to="contentTarget(item.type, item.id)">
-          <ItemCard :cover="item.image" :module="item.type === 'post' ? '' : item.type" :category="item.category"
+          <!-- 无图动态：纯文字卡（浅色底 + 两行正文 + 话题标签），不再用灰底占位图 -->
+          <article v-if="!item.image" class="recent-text-card">
+            <div class="recent-text-head">
+              <el-tag size="small">{{ contentLabels[item.type] }}</el-tag>
+              <span v-if="item.category" class="recent-text-topic"># {{ item.category }}</span>
+            </div>
+            <b class="recent-text-title">{{ item.title || '（无标题）' }}</b>
+            <p v-if="item.content || item.description" class="recent-text-body">{{ item.content || item.description }}</p>
+            <div class="recent-text-foot">
+              <span v-if="item.extra" class="recent-text-extra">{{ item.extra }}</span>
+              <time class="recent-text-time">{{ fromNow(item.createTime) }}</time>
+            </div>
+          </article>
+          <ItemCard v-else :cover="item.image" :module="item.type === 'post' ? '' : item.type" :category="item.category"
             :title="item.title" :time="item.createTime">
             <template #badge><el-tag size="small">{{ contentLabels[item.type] }}</el-tag></template>
           </ItemCard>
         </RouterLink>
       </div>
       <EmptyBox v-else-if="!recentLoading" description="暂无近期发布" />
-    </section>
-
-    <section class="profile-summary" aria-label="学习进度">
-      <div class="summary-group">
-        <h2>学习进度</h2>
-        <div class="summary-items">
-          <div class="summary-item"><span>待复习</span><b>{{ wrongStatsData.pending ?? 0 }}</b></div>
-          <div class="summary-item"><span>已掌握</span><b>{{ wrongStatsData.mastered ?? 0 }}</b></div>
-          <div class="summary-item"><span>本周复习</span><b>{{ wrongStatsData.weekReviewCount ?? 0 }}</b></div>
-        </div>
-      </div>
     </section>
 
     <el-card id="profile-management" class="profile-management">
@@ -181,6 +183,18 @@
         <el-button type="primary" :loading="saving" @click="savePassword">确认修改</el-button>
       </template>
     </el-dialog>
+
+    <!-- 学习进度：仅在有数据时单独展示；全 0 时折叠进上方用户卡统计区，不占整块 -->
+    <section v-if="hasStudyProgress" class="profile-summary" aria-label="学习进度">
+      <div class="summary-group">
+        <h2>学习进度</h2>
+        <div class="summary-items">
+          <div class="summary-item"><span>待复习</span><b>{{ wrongStatsData.pending ?? 0 }}</b></div>
+          <div class="summary-item"><span>已掌握</span><b>{{ wrongStatsData.mastered ?? 0 }}</b></div>
+          <div class="summary-item"><span>本周复习</span><b>{{ wrongStatsData.weekReviewCount ?? 0 }}</b></div>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
@@ -188,6 +202,7 @@
 import PhoneAccountForm from '../login/PhoneAccountForm.vue'
 import { phoneOptions, phoneBinding } from '../../api/accountRecovery'
 import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { fromNow } from '../../utils/date'
 import { Calendar, Collection, Goods, Star } from '@element-plus/icons-vue'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { ElMessage } from 'element-plus'
@@ -232,6 +247,8 @@ const recent = computed(() => [
   ...myRecentPosts.value,
 ].sort((a, b) => String(b.createTime || '').localeCompare(String(a.createTime || ''))).slice(0, 3))
 const wrongStatsData = ref({ total: 0, pending: 0, mastered: 0, weekReviewCount: 0 })
+const hasStudyProgress = computed(() =>
+  ['pending', 'mastered', 'weekReviewCount'].some(k => Number(wrongStatsData.value[k] || 0) > 0))
 const conversationCount = ref(0)
 const editVisible = ref(false)
 const pwdVisible = ref(false)
@@ -452,6 +469,36 @@ async function savePassword() {
 .profile-recent h2 { margin: 4px 0; font-size: var(--fs-h2); }
 .profile-recent > p { margin: 0 0 14px; }
 .recent-link { min-width: 0; }
+/* 无图动态的纯文字卡：与图片卡同高、同圆角，底部对齐时间 */
+.recent-text-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  min-height: 150px;
+  padding: 14px 16px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  transition: border-color .2s, box-shadow .2s;
+}
+.recent-link:hover .recent-text-card { border-color: var(--brand-line); box-shadow: var(--shadow-sm); }
+.recent-text-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.recent-text-topic { color: var(--brand-strong); font-size: var(--fs-xs); font-weight: 600; }
+.recent-text-title { color: var(--ink); font-size: 15px; line-height: 1.4; }
+.recent-text-body {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: var(--fs-sm);
+  line-height: 1.6;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.recent-text-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.recent-text-extra { color: var(--ink-3); font-size: var(--fs-xs); }
+.recent-text-time { color: var(--ink-3); font-size: var(--fs-xs); }
 .recent-link :deep(.content-photo) {
   aspect-ratio: 16 / 9;
   max-height: 160px;

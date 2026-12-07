@@ -6,15 +6,15 @@
         <div class="q-head">
           <span class="cat">{{ question.category }}</span>
           <h1>{{ question.title }}</h1>
-          <span v-if="question.status === 1" class="solved">已解决</span>
-          <span v-else class="pending">待答</span>
+          <span v-if="question.status === 1" class="solved">{{ QA_STATUS[1] }}</span>
+          <span v-else class="pending">{{ question.answers?.total ? QA_PENDING_ADOPT : QA_STATUS[0] }}</span>
         </div>
       </template>
       <p class="q-content">{{ question.content || '（无补充描述）' }}</p>
       <div class="q-meta">
         <span>👤 {{ question.publisherNickname }}</span>
-        <span>👁 {{ question.viewCount }} 浏览</span>
-        <span>🕐 {{ String(question.createTime).slice(0, 16) }}</span>
+        <span>👁 {{ viewUnit(question.viewCount) }}</span>
+        <span>🕐 {{ formatTime(question.createTime) }}</span>
       </div>
     </el-card>
 
@@ -32,7 +32,7 @@
         <div class="answer__head">
           <span class="who">👤 {{ a.answererNickname }}</span>
           <span v-if="a.isAccepted === 1" class="accept-tag">✅ 已采纳</span>
-          <span class="time">{{ String(a.createTime).slice(0, 16) }}</span>
+          <span class="time">{{ formatTime(a.createTime) }}</span>
         </div>
         <p class="answer__content">{{ a.content }}</p>
         <div v-if="question.isOwner && a.isAccepted !== 1" class="answer__ops">
@@ -65,6 +65,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { questionDetail, answerQuestion, acceptAnswer, aiAnswer } from '../../api/qa'
 import { isLoggedIn } from '../../utils/auth'
+import { formatTime } from '../../utils/date'
+import { QA_STATUS, QA_PENDING_ADOPT, viewUnit } from '../../constants/copy'
 
 const route = useRoute()
 const router = useRouter()
