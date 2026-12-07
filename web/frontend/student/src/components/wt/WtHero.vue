@@ -112,6 +112,11 @@ defineProps({
   /* 移动端首屏优先给内容：配图压缩为一条矮横幅，避免 Hero 占满视口 */
   .hero-photo { min-height: 132px; max-height: 150px; margin: 0 12px 12px; }
   .hero-photo img { object-position: center 38%; }
-  .photo-note { padding: 7px 12px; font-size: 12px; }
+  /* 132px 横幅上再压一条 44px 浮层会吃掉三分之一画面，移动端改由操作区的按钮承担入口 */
+  .photo-note { display: none; }
+  /* 三个动作排成整齐的两列，第三个整行 */
+  .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .hero-actions > * { min-width: 0; }
+  .hero-actions > :nth-child(3) { grid-column: 1 / -1; }
 }
 </style>
