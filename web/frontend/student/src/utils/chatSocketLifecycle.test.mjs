@@ -73,3 +73,30 @@ test('previous attempt and socket callbacks cannot overwrite a new connection', 
   assert.equal(h.timers.size, 0)
   h.client.close()
 })
+
+test('pagehide 静默断开且不重连，pageshow 恢复后重新取票', async () => {
+  const h = harness()
+  const first = h.client.connect()
+  h.tickets[0].resolve({ ticket: 'before-hide' })
+  await first
+  const socket = h.sockets[0]
+  socket.readyState = 1
+
+  h.client.suspend()
+  assert.equal(socket.readyState, 3, 'suspended socket is closed')
+  assert.equal(h.client.socket, null)
+  assert.equal(h.timers.size, 0, 'suspend must not schedule a reconnect')
+
+  h.client.resume()
+  assert.equal(h.tickets.length, 2, 'resume requests a fresh ticket')
+  h.tickets[1].resolve({ ticket: 'after-show' })
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.equal(h.sockets.length, 2)
+  h.client.close()
+})
+
+test('未挂起时 resume 不会重复建连', async () => {
+  const h = harness()
+  h.client.resume()
+  assert.equal(h.tickets.length, 0)
+})

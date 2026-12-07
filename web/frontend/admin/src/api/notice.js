@@ -5,8 +5,8 @@ export function noticeList(params) {
   return request.get('/notice/list', { params })
 }
 
-export function noticeDetail(id) {
-  return request.get(`/notice/${id}`)
+export function noticeDetail(id, config = {}) {
+  return request.get(`/notice/${id}`, config)
 }
 
 export function createNotice(data) {

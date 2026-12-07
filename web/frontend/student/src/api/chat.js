@@ -2,9 +2,9 @@ import request from './request'
 
 export const createConversation = (data) => request.post('/chat/conversations', data)
 export const listConversations = () => request.get('/chat/conversations')
-export const getConversation = (id) => request.get(`/chat/conversations/${id}`)
+export const getConversation = (id, config = {}) => request.get(`/chat/conversations/${id}`, config)
 export const hideConversation = (id) => request.delete(`/chat/conversations/${id}`)
-export const listChatMessages = (id, params) => request.get(`/chat/conversations/${id}/messages`, { params })
+export const listChatMessages = (id, params, config = {}) => request.get(`/chat/conversations/${id}/messages`, { params, ...config })
 export const sendChatMessage = (id, data) => request.post(`/chat/conversations/${id}/messages`, data)
 export const markConversationRead = (id, data = {}) => request.put(`/chat/conversations/${id}/read`, data)
 export const getChatUnreadCount = () => request.get('/chat/unread-count')

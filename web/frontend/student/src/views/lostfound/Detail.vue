@@ -1,6 +1,7 @@
 <template>
   <div class="detail" v-loading="loading">
     <RouterLink to="/lostfound" class="text-btn detail-back">返回失物招领</RouterLink>
+    <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/lostfound" link-text="返回失物列表" @retry="load" />
     <el-card v-if="lf">
       <div class="layout">
         <div class="gallery">
@@ -135,6 +136,8 @@ import { startChat } from '../../utils/startChat'
 import { firstContentImage } from '../../utils/content-assets.mjs'
 import { normalizeImages } from '../../utils/image'
 import WtEventArt from '../../components/wt/WtEventArt.vue'
+import WtDetailState from '../../components/wt/WtDetailState.vue'
+import { detailState } from '../../utils/detailState.mjs'
 
 const route = useRoute()
 const router = useRouter()
@@ -147,6 +150,8 @@ const detailImages = computed(() => {
   return images.length ? images : [firstContentImage(lf.value, 'lost')].filter(Boolean)
 })
 const loading = ref(false)
+const loadError = ref('')
+const state = reactive({ missing: true, title: '', description: '', retryable: false })
 const reportVisible = ref(false)
 const reasonType = ref('违规')
 const reason = ref('')
@@ -167,8 +172,9 @@ const claimStatusText = (s) => ['待确认', '已同意（待归还）', '已拒
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
-    lf.value = await lostFoundDetail(id)
+    lf.value = await lostFoundDetail(id, { silent: true })
     if (!lf.value.isOwner) {
       try {
         myClaim.value = await fetchMyClaim(id)
@@ -177,6 +183,10 @@ async function load() {
     if (userStore.isLoggedIn) {
       favorited.value = await favoriteStatus('lostfound', id)
     }
+  } catch (error) {
+    lf.value = null
+    Object.assign(state, detailState(error, '信息不存在或已关闭', '它可能已被删除、关闭，或者链接不完整。'))
+    loadError.value = state.description
   } finally {
     loading.value = false
   }

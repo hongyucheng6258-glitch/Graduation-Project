@@ -32,8 +32,8 @@ export function uploadFile(file) {
 }
 
 /* ---------- 他人主页（公开只读） ---------- */
-export function userProfile(id) {
-  return request.get(`/user/profile/${id}`)
+export function userProfile(id, config) {
+  return request.get(`/user/profile/${id}`, config)
 }
 
 export function userIdles(id) {

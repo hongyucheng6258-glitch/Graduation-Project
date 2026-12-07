@@ -32,8 +32,8 @@ export function listLostFound(params) {
   return request.get('/lostfound/list', { params })
 }
 
-export function lostFoundDetail(id) {
-  return request.get(`/lostfound/${id}`)
+export function lostFoundDetail(id, config) {
+  return request.get(`/lostfound/${id}`, config)
 }
 
 export function finishLostFound(id) {

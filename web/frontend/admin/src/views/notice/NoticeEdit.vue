@@ -1,7 +1,16 @@
 <template>
   <WtPageHeader :title="id || draftId ? '编辑公告' : '新建公告'" subtitle="撰写内容、预览排版并发布到学生端。" />
 
-  <el-card v-loading="loading" class="notice-editor">
+  <el-card v-if="loadError" class="notice-editor">
+    <el-result icon="warning" :title="loadTitle" :sub-title="loadError">
+      <template #extra>
+        <el-button v-if="loadRetryable" @click="loadNotice">重试</el-button>
+        <el-button type="primary" @click="$router.push({ name: 'NoticeManage' })">返回公告管理</el-button>
+      </template>
+    </el-result>
+  </el-card>
+
+  <el-card v-else v-loading="loading" class="notice-editor">
     <template #header>{{ id ? '编辑公告' : '新建公告' }}（Markdown）</template>
     <el-alert v-if="draftId" :title="draftMessage" :closable="false" type="info" show-icon />
     <a v-if="savedNoticeId" :href="router.resolve({ name: 'NoticeEdit', params: { id: savedNoticeId } }).href">打开已保存公告</a>
@@ -47,6 +56,10 @@ const draftId = !id && typeof route.query.draft === 'string' ? route.query.draft
 const md = new MarkdownIt({ breaks: true })
 const form = reactive({ title: '', content: '', cover: '' })
 const loading = ref(false)
+const loadError = ref('')
+const loadFailed = ref(false)
+const loadTitle = computed(() => (loadFailed.value ? '公告加载失败' : '公告不存在或已删除'))
+const loadRetryable = computed(() => loadFailed.value)
 const saving = ref(false)
 const draftReady = ref(false)
 const savedNoticeId = ref(null)
@@ -76,16 +89,25 @@ onMounted(async () => {
     }
     return
   }
-  if (id) {
-    loading.value = true
-    try {
-      const n = await noticeDetail(id)
-      Object.assign(form, { title: n.title, content: n.content, cover: n.cover })
-    } finally {
-      loading.value = false
-    }
-  }
+  await loadNotice()
 })
+
+async function loadNotice() {
+  if (!id) return
+  loading.value = true
+  loadError.value = ''
+  try {
+    const n = await noticeDetail(id, { silent: true })
+    Object.assign(form, { title: n.title, content: n.content, cover: n.cover })
+  } catch (e) {
+    // 公告被删除后旧链接仍可打开，给出明确结果页而不是一张空表单
+    const missing = Number(e?.code) === 404
+    loadFailed.value = !missing
+    loadError.value = missing ? '它可能已被删除，或者链接不完整。' : '网络或服务暂时不可用，请稍后重试。'
+  } finally {
+    loading.value = false
+  }
+}
 
 async function save(andPublish) {
   if (saving.value || (draftId && !draftReady.value)) return

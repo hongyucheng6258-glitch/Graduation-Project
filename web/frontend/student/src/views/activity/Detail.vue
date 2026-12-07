@@ -1,5 +1,6 @@
 <template>
   <div class="event-page" v-loading="loading">
+    <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/activity" link-text="返回活动列表" @retry="load" />
     <template v-if="act">
       <nav class="detail-breadcrumb" aria-label="面包屑">
         <RouterLink to="/activity">校园活动</RouterLink>
@@ -215,11 +216,13 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import QRCode from 'qrcode'
 import dayjs from 'dayjs'
 import { Calendar, Location } from '@element-plus/icons-vue'
 import WtEventArt from '../../components/wt/WtEventArt.vue'
+import WtDetailState from '../../components/wt/WtDetailState.vue'
+import { detailState } from '../../utils/detailState.mjs'
 import SignupConflictNotice from './components/SignupConflictNotice.vue'
 import ActivityWaitlist from './components/ActivityWaitlist.vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -239,6 +242,8 @@ const id = Number(route.params.id)
 const act = ref(null)
 const detailImages = computed(() => normalizeImages(act.value))
 const loading = ref(false)
+const loadError = ref('')
+const state = reactive({ missing: true, title: '', description: '', retryable: false })
 const signupVisible = ref(false)
 const remark = ref('')
 const signing = ref(false)
@@ -294,11 +299,16 @@ const ticketHint = computed(() => {
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
-    act.value = await activityDetail(id)
+    act.value = await activityDetail(id, { silent: true })
     if (userStore.isLoggedIn) {
       favorited.value = await favoriteStatus('activity', id)
     }
+  } catch (error) {
+    act.value = null
+    Object.assign(state, detailState(error, '活动不存在或已下线', '它可能已被删除、下架，或者链接不完整。'))
+    loadError.value = state.description
   } finally {
     loading.value = false
   }

@@ -13,8 +13,8 @@ export function listActivity(params) {
   return request.get('/activity/list', { params })
 }
 
-export function activityDetail(id) {
-  return request.get(`/activity/${id}`)
+export function activityDetail(id, config) {
+  return request.get(`/activity/${id}`, config)
 }
 
 export function signupActivity(id, data) {

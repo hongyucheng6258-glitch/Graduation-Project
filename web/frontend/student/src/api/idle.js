@@ -9,8 +9,8 @@ export function listIdle(params) {
   return request.get('/idle/list', { params })
 }
 
-export function idleDetail(id) {
-  return request.get(`/idle/${id}`)
+export function idleDetail(id, config) {
+  return request.get(`/idle/${id}`, config)
 }
 
 export function updateIdle(id, data) {

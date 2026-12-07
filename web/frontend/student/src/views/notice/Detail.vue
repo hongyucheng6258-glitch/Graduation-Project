@@ -1,6 +1,7 @@
 <template>
   <div class="notice-detail" v-loading="loading">
     <RouterLink to="/notice" class="text-btn detail-back">返回校园公告</RouterLink>
+    <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/notice" link-text="返回公告列表" @retry="load" />
     <el-card v-if="notice">
       <h1 class="title">{{ notice.title }}</h1>
       <time v-if="notice.publishTime" class="time" :datetime="notice.publishTime">{{ formatTime(notice.publishTime) }} 发布</time>
@@ -12,24 +13,35 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { noticeDetail } from '../../api/notice'
 import { formatTime } from '../../utils/date'
 import { renderMarkdown } from '../../utils/markdown'
+import WtDetailState from '../../components/wt/WtDetailState.vue'
+import { detailState } from '../../utils/detailState.mjs'
 
 const route = useRoute()
 const notice = ref(null)
 const loading = ref(false)
+const loadError = ref('')
+const state = reactive({ missing: true, title: '', description: '', retryable: false })
 
-onMounted(async () => {
+async function load() {
   loading.value = true
+  loadError.value = ''
   try {
-    notice.value = await noticeDetail(Number(route.params.id))
+    notice.value = await noticeDetail(Number(route.params.id), { silent: true })
+  } catch (error) {
+    notice.value = null
+    Object.assign(state, detailState(error, '公告不存在或未发布', '它可能已被撤下，或者链接不完整。'))
+    loadError.value = state.description
   } finally {
     loading.value = false
   }
-})
+}
+
+onMounted(load)
 </script>
 
 <style scoped>

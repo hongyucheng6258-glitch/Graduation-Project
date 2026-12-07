@@ -43,7 +43,7 @@ export const useChatStore = defineStore('chat', {
               this.loadConversations().catch(() => {})
               if (this.activeConversationId != null) {
                 const id = this.activeConversationId
-                this.loadHistory(id, true).then(() => {
+                this.loadHistory(id, true, { silent: true }).then(() => {
                   if (this.activeConversationId === id) return this.markRead(id)
                 }).catch(() => {})
               }
@@ -83,10 +83,10 @@ export const useChatStore = defineStore('chat', {
       this.loadConversations().catch(() => {})
       return conversation
     },
-    async loadHistory(conversationId, reset = false) {
+    async loadHistory(conversationId, reset = false, config = {}) {
       const current = reset ? [] : this.messages(conversationId)
       const beforeId = reset ? undefined : current.find((item) => item.id != null)?.id
-      const list = await api.listChatMessages(conversationId, { beforeId, limit: 20 })
+      const list = await api.listChatMessages(conversationId, { beforeId, limit: 20 }, config)
       const latest = this.messages(conversationId)
       this.messagesByConversation[conversationId] = reset ? mergeMessages(latest, list) : prependHistory(latest, list)
       this.historyDone[conversationId] = list.length < 20

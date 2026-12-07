@@ -1,6 +1,7 @@
 <template>
   <section class="room" v-loading="loading">
-    <header>
+    <WtDetailState v-if="notFound" :title="state.title" :description="state.description" :retryable="state.retryable" to="/chat" link-text="返回会话列表" @retry="open" />
+    <header v-if="!notFound">
       <el-button class="back" text aria-label="返回会话列表" @click="$router.push('/chat')"><el-icon><ArrowLeft /></el-icon></el-button>
       <div class="room-title">
         <h1>{{ conversation?.groupName || conversation?.peerNickname || '聊天' }}</h1>
@@ -20,8 +21,8 @@
         </template>
       </el-dropdown>
     </header>
-    <BizContextCard :conversation="conversation" />
-    <div ref="scroller" class="chat-flow" role="log" aria-label="聊天消息">
+    <BizContextCard v-if="!notFound" :conversation="conversation" />
+    <div v-if="!notFound" ref="scroller" class="chat-flow" role="log" aria-label="聊天消息">
       <el-button v-if="messages.length && !chatStore.historyDone[id]" link :loading="historyLoading" @click="loadMore">加载更早消息</el-button>
       <p v-if="!loading && !messages.length" class="history-end">{{ group ? '群聊已创建，发条消息打个招呼吧' : '发条消息打个招呼吧' }}</p>
       <template v-for="(message, index) in messages" :key="message.id || message.clientMessageId">
@@ -29,7 +30,7 @@
         <MessageBubble :message="message" :mine="isMine(message)" :sender="sender(message)" :group="group" @retry="retry" @report="report" />
       </template>
     </div>
-    <ChatComposer v-if="conversation" @send="send" />
+    <ChatComposer v-if="conversation && !notFound" @send="send" />
   </section>
   <el-dialog v-if="group" v-model="showMembers" title="群成员" width="min(440px, calc(100vw - 32px))" append-to-body>
     <div v-loading="membersLoading" class="members">
@@ -56,7 +57,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, MoreFilled } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -65,16 +66,19 @@ import { getConversation, hideConversation, blockChatUser, listGroupMembers, lea
   removeGroupMember, inviteToGroup, renameGroup, setChatPreferences, reportChatMessage } from '../../api/chat'
 import { listFriends } from '../../api/friends'
 import { useChatStore } from '../../store/chat'
+import { detailState } from '../../utils/detailState.mjs'
 import { useUserStore } from '../../store/user'
 import MessageBubble from './MessageBubble.vue'
 import ChatComposer from './ChatComposer.vue'
 import BizContextCard from './BizContextCard.vue'
+import WtDetailState from '../wt/WtDetailState.vue'
 
 const router = useRouter(), chatStore = useChatStore(), userStore = useUserStore()
 const props = defineProps({ conversationId: { type: Number, required: true } })
 const id = props.conversationId
 let active = true
-const conversation = ref(null), loading = ref(false), historyLoading = ref(false), scroller = ref(null)
+const conversation = ref(null), loading = ref(false), historyLoading = ref(false), scroller = ref(null), notFound = ref('')
+const state = reactive({ missing: true, title: '', description: '', retryable: false })
 const messages = computed(() => {
   const joinedAfter = conversation.value?.joinedAfterMessageId
   return chatStore.messages(id).filter((message) => joinedAfter == null || message.id == null || message.id > joinedAfter)
@@ -236,23 +240,28 @@ watch(() => messages.value.at(-1), (last) => {
   }
 })
 
-onMounted(async () => {
+async function open() {
   loading.value = true
+  notFound.value = ''
   chatStore.activeConversationId = id
   try {
-    conversation.value = await getConversation(id)
+    conversation.value = await getConversation(id, { silent: true })
     if (!active) return
     if (group.value) loadMembers()
-    await chatStore.loadHistory(id, true)
+    await chatStore.loadHistory(id, true, { silent: true })
     if (!active) return
     await chatStore.markRead(id)
     scrollBottom()
   } catch (error) {
     if (!active) return
-    ElMessage.error(error.message || '会话加载失败')
-    router.replace('/chat')
+    // 会话被删除/隐藏时留在原地给一个明确空态，不再弹提示 + 跳走（那会连弹两次同样的提示）
+    conversation.value = null
+    Object.assign(state, detailState(error, '会话不存在', '它可能已被隐藏或删除，或者链接不完整。'))
+    notFound.value = state.description
   } finally { loading.value = false }
-})
+}
+
+onMounted(open)
 onBeforeUnmount(() => {
   active = false
   if (chatStore.activeConversationId === id) chatStore.activeConversationId = null

@@ -2,6 +2,7 @@
   <WtPageHeader title="他人主页" subtitle="了解 TA 的发布与评价，放心交流" eyebrow="我的" />
 
   <div class="user-home" v-loading="loading">
+    <WtDetailState v-if="notFound" :title="state.title" :description="state.description" :retryable="state.retryable" to="/social" link-text="去动态广场看看" @retry="loadProfile" />
     <div v-if="profile">
       <!-- 信息卡 -->
       <div class="home-banner">
@@ -95,7 +96,6 @@
         </el-tabs>
       </el-card>
     </div>
-    <EmptyBox v-else-if="!loading" description="用户不存在或已被禁用" />
   </div>
 </template>
 
@@ -105,6 +105,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import EmptyBox from '../../components/EmptyBox.vue'
+import WtDetailState from '../../components/wt/WtDetailState.vue'
+import { detailState } from '../../utils/detailState.mjs'
 import { useUserStore } from '../../store/user'
 import { userProfile, userIdles, userPosts, userActivities, userLostfounds, userReviews } from '../../api/user'
 import { submitReport as apiSubmitReport } from '../../api/report'
@@ -157,14 +159,17 @@ const idles = ref([])
 const posts = ref([])
 const reviews = ref([])
 const more = ref([])
+const notFound = ref('')
+const state = reactive({ missing: true, title: '', description: '', retryable: false })
 
 async function loadProfile() {
   loading.value = true
   try {
-    profile.value = await userProfile(uid.value)
+    profile.value = await userProfile(uid.value, { silent: true })
   } catch (e) {
     profile.value = null
-    if (!/不存在|禁用/.test(e.message || '')) ElMessage.error(e.message || '加载失败')
+    Object.assign(state, detailState(e, '用户不存在', 'TA 可能已注销账号，或者链接不完整。'))
+    notFound.value = state.description
   } finally {
     loading.value = false
   }

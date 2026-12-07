@@ -62,12 +62,15 @@ request.interceptors.response.use(
     const res = response.data
     if (res.code === 200) return res.data
     const message = res.message || '请求失败'
-    showRequestFailure(res.code, message, response.config)
-    return Promise.reject(new Error(message))
+    if (!response.config?.silent) showRequestFailure(res.code, message, response.config)
+    const err = new Error(message)
+    err.code = res.code
+    return Promise.reject(err)
   },
   (error) => {
     const message = friendlyError(error)
-    showRequestFailure(error.response?.status, message, error.config)
+    if (!error.config?.silent) showRequestFailure(error.response?.status, message, error.config)
+    error.code = error.response?.data?.code ?? error.response?.status ?? error.code ?? -1
     error.message = message || '请求失败'
     return Promise.reject(error)
   }

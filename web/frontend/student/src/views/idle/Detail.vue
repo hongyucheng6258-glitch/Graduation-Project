@@ -1,6 +1,7 @@
 <template>
   <div class="detail" v-loading="loading">
     <RouterLink to="/idle" class="text-btn detail-back">返回闲置互换</RouterLink>
+    <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/idle" link-text="返回闲置列表" @retry="load" />
     <div v-if="item" class="layout">
       <article class="detail-main">
         <div class="gallery">
@@ -145,6 +146,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import ItemCard from '../../components/ItemCard.vue'
 import WtEventArt from '../../components/wt/WtEventArt.vue'
+import WtDetailState from '../../components/wt/WtDetailState.vue'
+import { detailState } from '../../utils/detailState.mjs'
 import { viewUnit } from '../../constants/copy'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -164,6 +167,8 @@ const id = Number(route.params.id)
 const item = ref(null)
 const related = ref([])
 const loading = ref(false)
+const loadError = ref('')
+const state = reactive({ missing: true, title: '', description: '', retryable: false })
 const detailImages = computed(() => {
   if (!item.value) return []
   const images = normalizeImages(item.value)
@@ -189,12 +194,17 @@ const statusType = computed(() => ['success', 'warning', 'info', 'danger'][item.
 
 async function load() {
   loading.value = true
+  loadError.value = ''
   try {
-    item.value = await idleDetail(id)
+    item.value = await idleDetail(id, { silent: true })
     if (userStore.isLoggedIn) {
       favorited.value = await favoriteStatus('idle', id)
     }
     loadRelated()
+  } catch (error) {
+    item.value = null
+    Object.assign(state, detailState(error, '物品不存在或已下架', '它可能已被删除、下架，或者链接不完整。'))
+    loadError.value = state.description
   } finally {
     loading.value = false
   }

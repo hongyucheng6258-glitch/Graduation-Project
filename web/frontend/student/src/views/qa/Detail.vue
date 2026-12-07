@@ -1,6 +1,8 @@
 <template>
-  <div v-if="question" class="detail">
+  <div class="detail">
     <RouterLink to="/qa" class="text-btn detail-back">返回互助问答</RouterLink>
+    <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/qa" link-text="返回问答列表" @retry="load()" />
+    <template v-else-if="question">
     <el-card>
       <template #header>
         <div class="q-head">
@@ -56,22 +58,27 @@
         <el-button type="primary" style="margin-top: 8px" :loading="answering" @click="submitAnswer">提交回答</el-button>
       </div>
     </el-card>
+    </template>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { questionDetail, answerQuestion, acceptAnswer, aiAnswer } from '../../api/qa'
 import { isLoggedIn } from '../../utils/auth'
 import { formatTime } from '../../utils/date'
 import { QA_STATUS, QA_PENDING_ADOPT, viewUnit } from '../../constants/copy'
+import WtDetailState from '../../components/wt/WtDetailState.vue'
+import { detailState } from '../../utils/detailState.mjs'
 
 const route = useRoute()
 const router = useRouter()
 const id = Number(route.params.id)
 const question = ref(null)
+const loadError = ref('')
+const state = reactive({ missing: true, title: '', description: '', retryable: false })
 const answers = ref([])
 const answerTotal = ref(0)
 const answerPage = ref(1)
@@ -83,14 +90,15 @@ const aiText = ref('')
 
 async function load(page = answerPage.value) {
   try {
-    const d = await questionDetail(id, { pageNum: page, pageSize: answerPageSize })
+    const d = await questionDetail(id, { pageNum: page, pageSize: answerPageSize }, { silent: true })
     question.value = d.question
     answers.value = d.answers?.list || []
     answerTotal.value = d.answers?.total || 0
     answerPage.value = page
   } catch (e) {
-    ElMessage.error('加载问题失败')
-    router.back()
+    question.value = null
+    Object.assign(state, detailState(e, '问题不存在或已删除', '它可能已被删除，或者链接不完整。'))
+    loadError.value = state.description
   }
 }
 
