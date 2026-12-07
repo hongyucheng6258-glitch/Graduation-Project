@@ -26,7 +26,7 @@
     <nav class="review-type-nav" aria-label="审核分类">
       <RouterLink v-for="(category, key) in CFG" :key="key" class="review-type"
         :class="{ selected: props.type === key }"
-        :to="{ path: `/audit/${key}`, query: viewMode === 'pending' ? { view: 'pending' } : {} }">
+        :to="{ path: `/audit/${key}`, query: { view: viewMode } }">
         {{ category.label }}
       </RouterLink>
     </nav>
@@ -98,12 +98,12 @@
       <div v-if="!loading && !loadError && list.length === 0" class="empty">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6z"/></svg>
         <b>暂无内容</b>
-        <p>当前视图下没有待处理的数据</p>
+        <p>{{ viewMode === 'all' ? '当前分类下还没有任何内容' : '当前视图下没有待处理的数据' }}</p>
       </div>
     </div>
 
     <el-pagination v-if="total > pageSize" v-model:current-page="pageNum" :total="total" :page-size="pageSize"
-                   class="review-pager" layout="total, prev, pager, next" :pager-count="5" small @current-change="load" />
+                   class="review-pager" layout="total, prev, pager, next" :pager-count="5" small @current-change="changePage" />
 
     <!-- 驳回理由弹窗 -->
     <el-dialog v-model="rejectVisible" title="驳回原因" width="420px">
@@ -197,7 +197,9 @@ function displayDesc(row) {
 }
 
 function handleViewChange(view) {
-  const query = { ...route.query, view: view === 'pending' ? 'pending' : undefined, page: undefined }
+  // view 始终写进 URL：默认进入页面时地址栏没有 view 参数，
+  // 若切到"全部"时仍把它省略，router.replace 会视为同一地址而不触发 watch，界面看起来没反应。
+  const query = { ...route.query, view, page: undefined }
   router.replace({ query })
 }
 
@@ -267,12 +269,25 @@ async function reject() {
   }
 }
 
+function scrollToListTop() {
+  // 回到页面顶部：只把列表顶到吸顶栏下面会让页头按钮露出半截，看起来像悬空的小方块
+  window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+
+async function changePage(page) {
+  pageNum.value = page
+  await load()
+  scrollToListTop()
+}
+
 function resetAndLoad(page = 1) {
+  const hadContent = list.value.length > 0
   list.value = []
   total.value = 0
   pageNum.value = page
   imageErrors.value = {}
-  load()
+  // 首次进入不滚动，切换分类/视图后回到列表顶部，避免停在上一屏的位置
+  load().then(() => { if (hadContent) scrollToListTop() })
 }
 watch([() => props.type, () => route.query.view, focusedId, () => route.query.page], ([, view]) => {
   rejectVisible.value = false
@@ -301,7 +316,7 @@ watch([() => props.type, () => route.query.view, focusedId, () => route.query.pa
 }
 .page-head .desc { color: var(--ink-3); font-size: var(--fs-sm); }
 .page-head-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
-.view-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: var(--r-sm); background: var(--surface-2); }
+.view-tabs { display: inline-flex; gap: 4px; padding: 3px; border-radius: var(--r-sm); background: var(--surface-2); border: 1px solid var(--line); }
 .view-tab {
   padding: 5px 14px;
   border: 0;
@@ -329,7 +344,8 @@ watch([() => props.type, () => route.query.view, focusedId, () => route.query.pa
 .review-type:hover { border-color: var(--brand-line); }
 .review-type.selected { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
 .audit-error { margin-bottom: 16px; }
-.review-list { display: flex; flex-direction: column; gap: 16px; }
+.review-list {
+  scroll-margin-top: 96px; display: flex; flex-direction: column; gap: 16px; }
 .review-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
