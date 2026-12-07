@@ -103,7 +103,7 @@ public class FaqVectorClient {
 
     List<Hit> search(String question) {
         JsonNode vector = embed(List.of(truncate(question))).get(0);
-        ObjectNode body = json.createObjectNode().put("limit", 5).put("with_payload", true);
+        ObjectNode body = json.createObjectNode().put("limit", 20).put("with_payload", true);
         body.set("query", vector);
         var response = request("POST", collectionUrl + "/points/query", body, "向量数据库", true);
         if (response == null) {

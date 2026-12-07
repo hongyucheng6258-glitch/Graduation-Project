@@ -38,11 +38,11 @@ Docker 使用 BAAI bge-small-zh-v1.5 的量化 ONNX 版本，输出 512 维向�
 
 ## FAQ 标准问答
 
-管理端「AI 配置 → 校园向导工作台 → FAQ 管理」维护标准问答。FAQ 先写入 MySQL 的 `ai_faq` 表，再由后台任务生成向量写入 Qdrant 独立集合 `campus_faq_bge_small_onnx_v1`（与知识库共用 BGE 模型，512 维）。
+管理端「AI 配置 → 校园向导工作台 → FAQ 管理」维护标准问答。迁移 `23-faq-seed.sql` 内置 20 条校园 FAQ（校园向导、二手、活动、失物、搭子、问答、账号等），首次启动自动写入并建索引。FAQ 先写入 MySQL 的 `ai_faq` 表，再由后台任务生成向量写入 Qdrant 独立集合 `campus_faq_bge_small_onnx_v1`（与知识库共用 BGE 模型，512 维）。
 
 学生提问时先做 FAQ 召回：
 
-- 相似度不低于 `CAMPUS_FAQ_MIN_SCORE`（默认 0.85），且与第二名的差值不小于 `CAMPUS_FAQ_MARGIN`（默认 0.03）才直出答案。
+- 相似度不低于 `CAMPUS_FAQ_MIN_SCORE`（默认 0.80，按 20 条内置 FAQ、24 组正向问法与 10 组无关问法离线标定），且与第二名的差值不小于 `CAMPUS_FAQ_MARGIN`（默认 0.03）才直出答案。
 - 命中后不调用聊天模型，回复 `source=faq`，并计入该条 FAQ 的命中次数。
 - 未命中、FAQ 停用、索引未就绪或属于「帮我报名/预约/发布」等写操作时，继续走原有 Agent 流程。
 

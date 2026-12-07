@@ -33,7 +33,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Slf4j
 @ConditionalOnProperty(name = "campus.faq.enabled", havingValue = "true")
 public class FaqServiceImpl implements IFaqService {
-    private static final int MAX_SIMILAR = 10;
+    private static final int MAX_SIMILAR = 12;
     private static final int MAX_QUESTION_CHARS = 200;
     private static final int MAX_ANSWER_CHARS = 4000;
 
@@ -43,7 +43,7 @@ public class FaqServiceImpl implements IFaqService {
     private FaqVectorClient vectors;
     @Resource
     private TransactionTemplate transaction;
-    @Value("${campus.faq.min-score:0.85}")
+    @Value("${campus.faq.min-score:0.80}")
     private double minScore;
     @Value("${campus.faq.margin:0.03}")
     private double margin;
