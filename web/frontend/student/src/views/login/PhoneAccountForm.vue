@@ -23,7 +23,6 @@
 
 <script setup>
 import { computed, onUnmounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import { bindPhone, loginByPhone, resetByPhone, sendPhoneCode } from '../../api/accountRecovery'
 
 const props = defineProps({ purpose: { type: String, required: true }, initialPhone: String })

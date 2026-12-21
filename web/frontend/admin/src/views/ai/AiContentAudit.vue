@@ -158,7 +158,6 @@
 <script setup>
 import { useAdminPendingStore } from '../../store/adminPending'
 import { computed, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { auditAll, auditList, auditPass, auditReject } from '../../api/audit'
 import { formatTime } from '../../utils/date'
 

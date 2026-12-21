@@ -68,7 +68,6 @@
 import { reactive, ref, onMounted } from 'vue'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import UploadImg from '../../components/UploadImg.vue'
 import AiAssistPanel from '../../components/AiAssistPanel.vue'
 import { publishIdle, updateIdle, idleDetail, idleEstimate } from '../../api/idle'

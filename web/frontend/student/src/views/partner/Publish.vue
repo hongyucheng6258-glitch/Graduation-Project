@@ -63,7 +63,6 @@
 import { reactive, ref } from 'vue'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { publishPartner, partnerMatch } from '../../api/partner'
 
 const router = useRouter()

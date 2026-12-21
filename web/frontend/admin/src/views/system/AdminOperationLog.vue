@@ -56,7 +56,6 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import request from '../../api/request'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { formatTime } from '../../utils/date'

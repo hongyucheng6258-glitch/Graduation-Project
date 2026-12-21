@@ -76,7 +76,6 @@
 <script setup>
 import { nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import PhoneAccountForm from './PhoneAccountForm.vue'
 import { getCaptcha } from '../../api/auth'
 import { applyRecovery, claimPassword, phoneOptions, recoveryStatus } from '../../api/accountRecovery'

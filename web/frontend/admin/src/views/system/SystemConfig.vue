@@ -86,7 +86,6 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { getSystemConfig, updateSystemConfig } from '../../api/systemConfig'
 

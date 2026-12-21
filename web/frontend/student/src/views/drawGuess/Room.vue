@@ -147,7 +147,6 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import WtAvatar from '../../components/wt/WtAvatar.vue'
 import { createDrawGuessWsTicket, getDrawGuessRoom, leaveDrawGuessRoom, startDrawGuessRoom, uploadDrawGuessSnapshot } from '../../api/drawGuess'
 import { useUserStore } from '../../store/user'

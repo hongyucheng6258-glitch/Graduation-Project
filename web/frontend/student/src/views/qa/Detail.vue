@@ -65,7 +65,6 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { questionDetail, answerQuestion, acceptAnswer, aiAnswer } from '../../api/qa'
 import { isLoggedIn } from '../../utils/auth'
 import { formatTime } from '../../utils/date'

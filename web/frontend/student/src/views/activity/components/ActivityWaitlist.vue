@@ -19,7 +19,6 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
 import { activityWaitlist, joinActivityWaitlist, leaveActivityWaitlist, acceptActivityWaitlist } from '../../../api/activity'
 import { formatTime } from '../../../utils/date'
 import SignupConflictNotice from './SignupConflictNotice.vue'

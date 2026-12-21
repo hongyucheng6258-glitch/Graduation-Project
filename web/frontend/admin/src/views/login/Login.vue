@@ -56,7 +56,6 @@
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { User, Lock } from '@element-plus/icons-vue'
 import { adminLogin, getCaptcha } from '../../api/auth'
 import { adminRedirect } from '../../utils/adminRedirect.mjs'

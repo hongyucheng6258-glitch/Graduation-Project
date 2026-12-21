@@ -112,7 +112,6 @@ import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import AdminRecordCard from '../../components/AdminRecordCard.vue'
-import { ElMessage } from 'element-plus'
 import { reportDetail, reportList, handleReport, reportChatEvidence } from '../../api/report'
 import { formatTime } from '../../utils/date'
 

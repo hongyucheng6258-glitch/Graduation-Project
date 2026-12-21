@@ -38,7 +38,6 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
 import { commentPost, listComments } from '../api/post'
 import { useUserStore } from '../store/user'
 import { fromNow } from '../utils/date'

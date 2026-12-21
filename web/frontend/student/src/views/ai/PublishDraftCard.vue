@@ -55,7 +55,6 @@
 
 <script setup>
 import { computed, reactive, ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import AssistantCard from '../../../../shared/assistant/AssistantCard.vue'
 import { confirmActivityDraft, confirmIdleDraft } from '../../api/ai'
 

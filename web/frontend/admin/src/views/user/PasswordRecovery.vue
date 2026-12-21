@@ -60,7 +60,6 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import AdminRecordCard from '../../components/AdminRecordCard.vue'
 import { formatTime } from '../../utils/date'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'

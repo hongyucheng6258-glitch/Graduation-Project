@@ -105,7 +105,6 @@
 
 <script setup>
 import { onMounted, ref } from 'vue'
-import { ElMessageBox } from 'element-plus'
 import AssistantBubble from '../../../../shared/assistant/AssistantBubble.vue'
 import AssistantCitations from '../../../../shared/assistant/AssistantCitations.vue'
 import { askRules, assistantDiagnostics, generateNoticeDraft, listNoticeDrafts, listRules, reindexRule, ruleFile,

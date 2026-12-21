@@ -183,7 +183,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { useUserStore } from '../store/user'
 import { useMessageStore } from '../store/message'
 import { useChatStore } from '../store/chat'

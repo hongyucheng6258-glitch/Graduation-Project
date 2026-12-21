@@ -11,7 +11,6 @@
 <script setup>
 import { ref } from 'vue'
 import { Picture } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
 import { uploadImage } from '../../api/user'
 
 const emit = defineEmits(['send'])

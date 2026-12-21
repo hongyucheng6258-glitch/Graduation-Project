@@ -24,7 +24,6 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import AuthCampusShell from '../../components/auth/AuthCampusShell.vue'
 import { updatePassword } from '../../api/user'
 import { useUserStore } from '../../store/user'

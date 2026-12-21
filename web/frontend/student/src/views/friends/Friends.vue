@@ -50,7 +50,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { listFriends, removeFriend, requestFriend, respondToFriend } from '../../api/friends'
 import { searchChatUsers, listGroupInvitations, respondToGroupInvite } from '../../api/chat'
 import { useUserStore } from '../../store/user'

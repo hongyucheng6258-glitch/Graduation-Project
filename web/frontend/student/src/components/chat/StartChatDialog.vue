@@ -44,7 +44,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { createGroup, searchChatUsers } from '../../api/chat'
 import { listFriends } from '../../api/friends'
 import { useChatStore } from '../../store/chat'

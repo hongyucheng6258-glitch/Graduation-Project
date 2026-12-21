@@ -47,7 +47,6 @@
 
 <script setup>
 import { computed, ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import AssistantCard from '../../../../shared/assistant/AssistantCard.vue'
 import UploadImg from '../../components/UploadImg.vue'
 import { confirmCampusDraft } from '../../api/ai'

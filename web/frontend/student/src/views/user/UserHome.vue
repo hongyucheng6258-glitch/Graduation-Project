@@ -102,7 +102,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import EmptyBox from '../../components/EmptyBox.vue'
 import WtDetailState from '../../components/wt/WtDetailState.vue'

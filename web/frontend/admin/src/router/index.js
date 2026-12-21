@@ -1,4 +1,3 @@
-import { ElMessage } from 'element-plus'
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAdminStore } from '../store/admin'
 

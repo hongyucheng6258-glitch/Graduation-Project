@@ -86,7 +86,6 @@
 
 <script setup>
 import { onBeforeUnmount, onMounted, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import request from '../../api/request'
 import { publicKnowledgeFile } from '../../api/assistant'
 import FaqManager from './FaqManager.vue'

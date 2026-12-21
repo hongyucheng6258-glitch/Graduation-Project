@@ -62,7 +62,6 @@ import { useRoute } from 'vue-router'
 import EmptyBox from '../../components/EmptyBox.vue'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import IdleHandoffPanel from './IdleHandoffPanel.vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { myAppointments, handleAppoint, cancelAppoint, reviewAppoint } from '../../api/idle'
 
 const route = useRoute()

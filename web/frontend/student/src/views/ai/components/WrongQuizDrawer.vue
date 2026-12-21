@@ -119,7 +119,6 @@
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
 import { generatePractice, savePractice } from '../../../api/wrong'
 import { renderMarkdown } from '../../../utils/markdown'
 import { aiErrorInfo } from '../../../utils/wrongbook'

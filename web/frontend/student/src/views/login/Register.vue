@@ -50,7 +50,6 @@
 <script setup>
 import { reactive, ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { User, Lock, Avatar } from '@element-plus/icons-vue'
 import AuthCampusShell from '../../components/auth/AuthCampusShell.vue'
 import { register, getCaptcha } from '../../api/auth'

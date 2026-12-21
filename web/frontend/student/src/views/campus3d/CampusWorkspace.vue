@@ -20,8 +20,8 @@
 import { computed, createApp, h, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { RouterView } from 'vue-router'
 import { getActivePinia } from 'pinia'
-import ElementPlus from 'element-plus'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import { ElConfigProvider } from 'element-plus/es/components/config-provider/index.mjs'
 import { routes } from '../../router/routes'
 import { isLoggedIn } from '../../utils/auth'
 import { useRequestRouter } from '../../utils/request-navigation'
@@ -73,11 +73,14 @@ async function mountPages() {
     await router.isReady()
     if (disposed || current !== generation) return
     // A separate app scopes both useRouter() and template $router to memory history.
-    app = createApp({ render: () => h(RouterView, null, { default: ({ Component, route }) => Component && h(Component, { key: route.fullPath }) }) })
+    app = createApp({
+      render: () => h(ElConfigProvider, { locale: zhCn }, {
+        default: () => h(RouterView, null, { default: ({ Component, route }) => Component && h(Component, { key: route.fullPath }) })
+      })
+    })
     app.provide('room-list-state', listState)
     app.use(pinia)
     app.use(router)
-    app.use(ElementPlus, { locale: zhCn })
     app.config.errorHandler = (error, instance, info) => {
       if (error.code === 401 || error.code === 503) return // Request layer already redirects inside this room.
       if (error.code != null && /event handler/.test(info)) return // Keep failed mutation forms open; request layer shows the error.

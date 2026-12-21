@@ -48,7 +48,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { listPage, noticeListLocation } from '../../layout/adminNavigation.mjs'
 import { formatTime } from '../../utils/date'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { noticeList, publishNotice, offlineNotice, deleteNotice } from '../../api/notice'
 
 const route = useRoute()

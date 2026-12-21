@@ -43,7 +43,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import { ChatDotRound, Plus, Search, UserFilled } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
 import EmptyBox from '../../components/EmptyBox.vue'
 import StartChatDialog from '../../components/chat/StartChatDialog.vue'

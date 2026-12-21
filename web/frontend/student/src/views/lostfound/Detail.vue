@@ -125,7 +125,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { lostFoundDetail, finishLostFound, updateLostFound, claimLostFound,
          lostFoundClaims, myClaim as fetchMyClaim, handleClaim, confirmClaim } from '../../api/lostfound'
 import { submitReport } from '../../api/report'

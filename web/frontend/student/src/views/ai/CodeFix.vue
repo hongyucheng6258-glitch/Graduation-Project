@@ -41,7 +41,6 @@
 
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
-import { ElMessage } from 'element-plus'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { VueMonacoEditor, loader } from '@guolao/vue-monaco-editor'
 import { loadCodeEditor, cancelCodeEditorLoad } from '../../utils/code-editor'

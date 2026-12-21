@@ -97,7 +97,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { MoreFilled } from '@element-plus/icons-vue'
 import AssistantShell from '../../../../shared/assistant/AssistantShell.vue'
 import AssistantBubble from '../../../../shared/assistant/AssistantBubble.vue'

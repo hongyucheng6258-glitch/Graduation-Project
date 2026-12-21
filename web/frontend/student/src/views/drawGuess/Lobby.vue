@@ -153,7 +153,6 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import { createDrawGuessRoom, joinDrawGuessRoom, listDrawGuessRooms, listRecentDrawGuessRooms, listDrawGuessRecords } from '../../api/drawGuess'
 
 const router = useRouter()

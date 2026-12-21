@@ -44,7 +44,6 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { confirmIdleHandoff, finishAppoint, getIdleHandoff, proposeIdleHandoff } from '../../api/idle'
 import { useUserStore } from '../../store/user'
 import { formatTime } from '../../utils/date'

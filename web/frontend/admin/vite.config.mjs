@@ -1,6 +1,10 @@
 import { fileURLToPath } from 'node:url'
 import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
+import AutoImport from 'unplugin-auto-import/vite'
+import { elementPlusDeepImport } from '../shared/vite-plugin-element-deep-import.mjs'
 
 // 允许文档使用 unload/pagehide 事件，避免新版 Chrome 控制台输出
 // "[Violation] Permissions policy violation: unload is not allowed in this document."
@@ -57,17 +61,26 @@ function adminBaseRedirectPlugin() {
 export default defineConfig({
   resolve: { dedupe: ['vue'] },
   base: '/admin/',
-  plugins: [vue(), unloadPolicyPlugin(), adminBaseRedirectPlugin()],
+  plugins: [
+    vue(),
+    unloadPolicyPlugin(),
+    adminBaseRedirectPlugin(),
+    // Element Plus 按需引入：模板组件与显式 API（ElMessage 等）都只打包用到的部分
+    Components({ resolvers: [ElementPlusResolver()], dts: false }),
+    AutoImport({ resolvers: [ElementPlusResolver()], dts: false }),
+    elementPlusDeepImport()
+  ],
   optimizeDeps: {
-    include: ['vue', 'vue-router', 'pinia', 'element-plus']
+    include: ['vue', 'vue-router', 'pinia']
   },
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-vue': ['vue', 'vue-router', 'pinia'],
-          'vendor-element': ['element-plus', '@element-plus/icons-vue'],
-          'vendor-chart': ['echarts']
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('element-plus') || id.includes('@element-plus')) return 'vendor-element'
+          if (id.includes('echarts') || id.includes('zrender')) return 'vendor-chart'
+          if (id.includes('/vue/') || id.includes('vue-router') || id.includes('pinia') || id.includes('@vue/')) return 'vendor-vue'
         }
       }
     }

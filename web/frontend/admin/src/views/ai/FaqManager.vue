@@ -87,7 +87,6 @@
 
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   listFaqs, createFaq, updateFaq, deleteFaq, setFaqEnabled, reindexFaq, reindexAllFaqs
 } from '../../api/faq'

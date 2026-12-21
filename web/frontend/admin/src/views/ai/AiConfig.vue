@@ -98,7 +98,6 @@ import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import AgentWorkspace from './AgentWorkspace.vue'
 import request from '../../api/request'
 import { useAdminStore } from '../../store/admin'
-import { ElMessage } from 'element-plus'
 import { getAiConfig, updateAiConfig, listPrompts, createPrompt, updatePrompt } from '../../api/aiConfig'
 
 const admin = useAdminStore()

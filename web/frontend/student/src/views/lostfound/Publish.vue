@@ -76,7 +76,6 @@
 import { reactive, ref, onMounted } from 'vue'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import UploadImg from '../../components/UploadImg.vue'
 import AiAssistPanel from '../../components/AiAssistPanel.vue'
 import { publishLostFound, updateLostFound, lostFoundDetail, lostMatch } from '../../api/lostfound'

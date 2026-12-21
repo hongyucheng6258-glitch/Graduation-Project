@@ -60,7 +60,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, MoreFilled } from '@element-plus/icons-vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import dayjs from 'dayjs'
 import { getConversation, hideConversation, blockChatUser, listGroupMembers, leaveGroup,
   removeGroupMember, inviteToGroup, renameGroup, setChatPreferences, reportChatMessage } from '../../api/chat'

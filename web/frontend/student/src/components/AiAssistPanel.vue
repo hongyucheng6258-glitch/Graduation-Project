@@ -71,7 +71,6 @@
 
 <script setup>
 import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
 import { aiAssistCompose, aiAssistPolish } from '../api/ai'
 
 const props = defineProps({

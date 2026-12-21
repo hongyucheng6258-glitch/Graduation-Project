@@ -52,7 +52,6 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { useRouter, useRoute } from 'vue-router'
-import { ElMessage } from 'element-plus'
 import UploadImg from '../../components/UploadImg.vue'
 import AiAssistPanel from '../../components/AiAssistPanel.vue'
 import { publishActivity, updateActivity, activityDetail } from '../../api/activity'

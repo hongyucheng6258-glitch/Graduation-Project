@@ -90,10 +90,8 @@
 
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
 import { createWrong, analyzeWrong } from '../../../api/wrong'
 import { uploadImage } from '../../../api/user'
-import { ocrImage } from '../../../utils/ocr'
 import { ERROR_REASONS, QUESTION_TYPES, DIFFICULTIES } from '../../../utils/wrongbook'
 
 const props = defineProps({
@@ -170,6 +168,8 @@ async function onFileChange(e) {
   // OCR 识别（失败降级为手动输入，不阻塞）
   ocrState.value = 'running'
   try {
+    // tesseract.js 体积较大，首次 OCR 时才加载，避免进入首屏主包
+    const { ocrImage } = await import('../../../utils/ocr')
     const text = await ocrImage(file)
     if (text) {
       if (!form.question.trim()) {
