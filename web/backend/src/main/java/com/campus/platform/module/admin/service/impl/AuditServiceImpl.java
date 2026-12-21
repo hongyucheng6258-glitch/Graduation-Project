@@ -193,7 +193,9 @@ public class AuditServiceImpl implements IAuditService {
             return;
         }
         AuditedTarget target = doAudit(type, id, Constants.AUDIT_PASS, null, pendingOnly);
-        notifyAuthor(target, true, null);
+        if (target != null) {
+            notifyAuthor(target, true, null);
+        }
     }
 
     /** 审核驳回（必填理由）→ 通知作者 */
@@ -215,7 +217,9 @@ public class AuditServiceImpl implements IAuditService {
             return;
         }
         AuditedTarget target = doAudit(type, id, Constants.AUDIT_REJECT, reason, pendingOnly);
-        notifyAuthor(target, false, reason);
+        if (target != null) {
+            notifyAuthor(target, false, reason);
+        }
     }
 
     @Transactional
@@ -261,16 +265,21 @@ public class AuditServiceImpl implements IAuditService {
     }
 
     /** 各类型统一更新审核状态，返回作者与可回跳的业务目标 */
+    /**
+     * 三类内容统一先锁行再判定，保证并发审核串行化；同状态同理由视为重复操作，
+     * 返回 null 由调用方跳过通知（与 activity/idle 的幂等语义保持一致）。
+     */
     private AuditedTarget doAudit(String type, Long id, int auditStatus, String reason, boolean pendingOnly) {
         switch (type) {
             case Constants.BIZ_LOSTFOUND -> {
-                LostFound lf = pendingOnly
-                        ? lostFoundMapper.selectByIdForUpdate(id)
-                        : lostFoundMapper.selectById(id);
+                LostFound lf = lostFoundMapper.selectByIdForUpdate(id);
                 if (lf == null) {
                     throw new BizException(ResultCode.NOT_FOUND, "内容不存在");
                 }
                 requirePending(lf.getAuditStatus(), pendingOnly);
+                if (Objects.equals(lf.getAuditStatus(), auditStatus) && Objects.equals(lf.getAuditReason(), reason)) {
+                    return null;
+                }
                 lf.setAuditStatus(auditStatus);
                 lf.setAuditReason(reason);
                 lf.setAuditSource(lf.getAiRiskLevel() == null ? "manual" : "ai_manual");
@@ -278,13 +287,14 @@ public class AuditServiceImpl implements IAuditService {
                 return new AuditedTarget(lf.getUserId(), "失物招领「" + lf.getTitle() + "」", Constants.BIZ_LOSTFOUND, lf.getId());
             }
             case Constants.BIZ_POST -> {
-                Post post = pendingOnly
-                        ? postMapper.selectByIdForUpdate(id)
-                        : postMapper.selectById(id);
+                Post post = postMapper.selectByIdForUpdate(id);
                 if (post == null) {
                     throw new BizException(ResultCode.NOT_FOUND, "内容不存在");
                 }
                 requirePending(post.getAuditStatus(), pendingOnly);
+                if (Objects.equals(post.getAuditStatus(), auditStatus) && Objects.equals(post.getAuditReason(), reason)) {
+                    return null;
+                }
                 post.setAuditStatus(auditStatus);
                 post.setAuditReason(reason);
                 post.setAuditSource(post.getAiRiskLevel() == null ? "manual" : "ai_manual");
@@ -294,13 +304,14 @@ public class AuditServiceImpl implements IAuditService {
                 return new AuditedTarget(post.getUserId(), "动态「" + preview + "」", Constants.BIZ_POST, post.getId());
             }
             case Constants.BIZ_PARTNER -> {
-                StudyPartner p = pendingOnly
-                        ? studyPartnerMapper.selectByIdForUpdate(id)
-                        : studyPartnerMapper.selectById(id);
+                StudyPartner p = studyPartnerMapper.selectByIdForUpdate(id);
                 if (p == null) {
                     throw new BizException(ResultCode.NOT_FOUND, "内容不存在");
                 }
                 requirePending(p.getAuditStatus(), pendingOnly);
+                if (Objects.equals(p.getAuditStatus(), auditStatus) && Objects.equals(p.getAuditReason(), reason)) {
+                    return null;
+                }
                 p.setAuditStatus(auditStatus);
                 p.setAuditReason(reason);
                 p.setAuditSource(p.getAiRiskLevel() == null ? "manual" : "ai_manual");

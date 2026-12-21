@@ -185,7 +185,7 @@ class AuditServiceTest {
             lf.setId(30L);
             lf.setUserId(7L);
             lf.setTitle("捡到学生卡");
-            when(lostFoundMapper.selectById(30L)).thenReturn(lf);
+            when(lostFoundMapper.selectByIdForUpdate(30L)).thenReturn(lf);
 
             auditService.pass(Constants.BIZ_LOSTFOUND, 30L);
 
@@ -207,7 +207,7 @@ class AuditServiceTest {
             post.setId(40L);
             post.setUserId(8L);
             post.setContent("这是一条超过二十个字的动态正文内容用于验证预览截断逻辑是否正确工作");
-            when(postMapper.selectById(40L)).thenReturn(post);
+            when(postMapper.selectByIdForUpdate(40L)).thenReturn(post);
 
             auditService.pass(Constants.BIZ_POST, 40L);
 
@@ -225,7 +225,7 @@ class AuditServiceTest {
             post.setId(41L);
             post.setUserId(8L);
             post.setContent("短动态");
-            when(postMapper.selectById(41L)).thenReturn(post);
+            when(postMapper.selectByIdForUpdate(41L)).thenReturn(post);
 
             auditService.pass(Constants.BIZ_POST, 41L);
 
@@ -274,6 +274,60 @@ class AuditServiceTest {
         verify(postMapper, never()).updateById(post);
         verify(studyPartnerMapper, never()).updateById(partner);
         verify(messageService, never()).send(any(), anyString(), anyString(), anyString(), anyString(), any());
+    }
+
+    // ==================== 并发/幂等 ====================
+
+    @Test
+    @DisplayName("非 pendingOnly 审核也必须走行锁，并与改判语义兼容")
+    void nonPendingAuditLocksRowAndAllowsOverride() {
+        LostFound lf = new LostFound();
+        lf.setId(30L);
+        lf.setUserId(7L);
+        lf.setTitle("学生卡");
+        lf.setAuditStatus(Constants.AUDIT_PENDING);
+        when(lostFoundMapper.selectByIdForUpdate(30L)).thenReturn(lf);
+
+        auditService.reject(Constants.BIZ_LOSTFOUND, 30L, "信息不完整", false);
+        assertThat(lf.getAuditStatus()).isEqualTo(Constants.AUDIT_REJECT);
+
+        auditService.pass(Constants.BIZ_LOSTFOUND, 30L, false);
+        assertThat(lf.getAuditStatus()).isEqualTo(Constants.AUDIT_PASS);
+        verify(lostFoundMapper, org.mockito.Mockito.times(2)).updateById(lf);
+    }
+
+    @Test
+    @DisplayName("同状态同理由重复审核幂等：不重复写库也不重复通知")
+    void repeatedSameDecisionIsIdempotentForPost() {
+        Post post = new Post();
+        post.setId(40L);
+        post.setUserId(8L);
+        post.setContent("短动态");
+        post.setAuditStatus(Constants.AUDIT_PASS);
+        post.setAuditReason(null);
+        when(postMapper.selectByIdForUpdate(40L)).thenReturn(post);
+
+        auditService.pass(Constants.BIZ_POST, 40L);
+
+        verify(postMapper, never()).updateById(any(Post.class));
+        verify(messageService, never()).send(anyLong(), anyString(), anyString(), anyString(), anyString(), any());
+    }
+
+    @Test
+    @DisplayName("partner 重复拒绝同一理由也不得重复通知")
+    void repeatedSameReasonIsIdempotentForPartner() {
+        StudyPartner partner = new StudyPartner();
+        partner.setId(50L);
+        partner.setUserId(9L);
+        partner.setSubject("高数");
+        partner.setAuditStatus(Constants.AUDIT_REJECT);
+        partner.setAuditReason("违规");
+        when(studyPartnerMapper.selectByIdForUpdate(50L)).thenReturn(partner);
+
+        auditService.reject(Constants.BIZ_PARTNER, 50L, "违规", false);
+
+        verify(studyPartnerMapper, never()).updateById(any(StudyPartner.class));
+        verify(messageService, never()).send(anyLong(), anyString(), anyString(), anyString(), anyString(), any());
     }
 
     // ==================== 异常路由 ====================
