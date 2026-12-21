@@ -5,13 +5,32 @@ function stableStringify(value) {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringify(value[k])}`).join(',')}}`
 }
 
-/** 相同 GET 请求的合并键：地址 + 稳定参数 + 是否静默 + 令牌，避免不同语义的请求被合并 */
+function normalizeHeaders(headers) {
+  if (!headers) return ''
+  const plain = typeof headers.toJSON === 'function' ? headers.toJSON() : headers
+  if (!plain || typeof plain !== 'object') return ''
+  const normalized = {}
+  for (const [key, value] of Object.entries(plain)) {
+    if (value === undefined || value === null) continue
+    normalized[String(key).toLowerCase()] = value
+  }
+  return stableStringify(normalized)
+}
+
+/**
+ * 相同 GET 请求的合并键：地址 + 稳定参数 + 是否静默 + 全部请求头 + 响应类型/超时/凭证模式。
+ * 带 AbortSignal 或自定义 paramsSerializer 的请求不参与合并，避免共享 Promise 导致取消/序列化语义串扰。
+ */
 export function dedupeKey(config) {
   if ((config.method || 'get').toLowerCase() !== 'get' || config.skipDedupe) return null
+  if (config.signal || typeof config.paramsSerializer === 'function') return null
   const params = config.params ? stableStringify(config.params) : ''
   const silent = config.silent ? 'silent' : 'loud'
-  const auth = config.headers?.Authorization || ''
-  return `${config.baseURL || ''}|${config.url || ''}|${params}|${silent}|${auth}`
+  const headers = normalizeHeaders(config.headers)
+  const responseType = config.responseType || ''
+  const timeout = config.timeout ?? ''
+  const withCredentials = config.withCredentials ? '1' : ''
+  return `${config.baseURL || ''}|${config.url || ''}|${params}|${silent}|${headers}|${responseType}|${timeout}|${withCredentials}`
 }
 
 /**
