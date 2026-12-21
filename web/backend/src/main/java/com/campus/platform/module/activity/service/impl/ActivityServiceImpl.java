@@ -543,10 +543,13 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
                 activities.stream().map(Activity::getUserId).distinct().toList());
         var capacity = memberMapper.capacityByActivities(activities.stream().map(Activity::getId).toList());
         LocalDateTime now = LocalDateTime.now();
+        var offers = waitlist.activeOffersByActivity(
+                activities.stream().map(Activity::getId).toList(), now);
         return PageResult.of(page, activity -> {
             var count = capacity.get(activity.getId());
             var card = toVO(activity, publishers.get(activity.getUserId()),
-                    count == null ? 0 : count.approved(), count == null ? 0 : count.pending(), now);
+                    count == null ? 0 : count.approved(), count == null ? 0 : count.pending(),
+                    offers.getOrDefault(activity.getId(), 0L), now);
             if (Objects.equals(activity.getAuditStatus(), Constants.AUDIT_PASS)
                     && !Objects.equals(activity.getStatus(), Constants.ACTIVITY_OFF)) {
                 card.setImageList(ListedImages.urls("activity", activity.getId(), card.getImageList()));
@@ -559,20 +562,25 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
 
     private ActivityVO toVO(Activity activity) {
         var count = memberMapper.capacityCounts(activity.getId());
+        LocalDateTime now = LocalDateTime.now();
+        long offers = waitlist.activeOffers(activity.getId(), now);
         return toVO(activity, userMapper.selectById(activity.getUserId()), count.approved(), count.pending(),
-                LocalDateTime.now());
+                offers, now);
     }
 
-    private ActivityVO toVO(Activity activity, User publisher, long memberCount, long pending, LocalDateTime now) {
+    private ActivityVO toVO(Activity activity, User publisher, long memberCount, long pending,
+                            long activeOffers, LocalDateTime now) {
         ActivityVO vo = new ActivityVO();
         BeanUtil.copyProperties(activity, vo);
         vo.setImageList(ImageListJson.parseJson(activity.getImages()));
         vo.setPublisherNickname(publisher == null ? "" : publisher.getNickname());
         vo.setPublisherAvatar(publisher == null ? null : publisher.getAvatar());
         vo.setMemberCount(memberCount);
-        vo.setOccupiedSeats(memberCount + pending);
+        // 占座口径与 ActivityWaitlist.occupied 一致：已通过 + 待审批 + 未过期候补邀请
+        long occupiedSeats = memberCount + pending + activeOffers;
+        vo.setOccupiedSeats(occupiedSeats);
         // 按当前时间动态计算有效展示状态（不落库，避免时间驱动状态不一致）
-        DisplayInfo info = resolveDisplayStatus(activity, now, memberCount + pending);
+        DisplayInfo info = resolveDisplayStatus(activity, now, occupiedSeats);
         vo.setDisplayStatus(info.status);
         vo.setDisplayStatusText(info.text);
         vo.setCanSignup(info.canSignup);

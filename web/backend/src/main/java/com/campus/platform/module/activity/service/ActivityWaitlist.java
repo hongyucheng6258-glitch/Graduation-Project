@@ -17,8 +17,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -149,6 +152,19 @@ public class ActivityWaitlist {
                 log.warn("活动候补推进失败，活动 {}", id, error);
             }
         }
+    }
+
+    /** 当前未过期递补邀请占用的名额（展示层与容量校验共用口径）。 */
+    public long activeOffers(long activityId, LocalDateTime now) {
+        return waitlist.countOffers(activityId, now, null);
+    }
+
+    /** 列表批量查询占位，避免按活动逐条查询。 */
+    public Map<Long, Long> activeOffersByActivity(Collection<Long> activityIds, LocalDateTime now) {
+        if (activityIds == null || activityIds.isEmpty()) return Map.of();
+        return waitlist.countOffersByActivities(activityIds, now).stream()
+                .collect(Collectors.toMap(ActivityWaitlistMapper.OfferCount::activityId,
+                        ActivityWaitlistMapper.OfferCount::offerCount));
     }
 
     private Entry entry(long userId, long activityId) {

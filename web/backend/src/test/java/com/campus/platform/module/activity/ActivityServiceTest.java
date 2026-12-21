@@ -146,6 +146,42 @@ class ActivityServiceTest {
         verify(memberMapper, never()).selectCount(any());
     }
 
+    @Test
+    void activeWaitlistOfferCountsAsOccupiedSeatInActivityPage() {
+        LocalDateTime now = LocalDateTime.now();
+        Activity a = activity(Constants.ACTIVITY_SIGNING, now.plusDays(1), now.plusDays(1).plusHours(2), null, 1);
+        var page = new Page<Activity>(1, 1, 1);
+        page.setRecords(List.of(a));
+        when(activityMapper.selectPage(any(Page.class), any())).thenReturn(page);
+        when(userMapper.findPublisherProfiles(List.of(PUBLISHER_ID))).thenReturn(Map.of(PUBLISHER_ID, user()));
+        when(memberMapper.capacityByActivities(List.of(ACTIVITY_ID))).thenReturn(
+                Map.of(ACTIVITY_ID, new ActivityMemberMapper.ActivityCapacity(ACTIVITY_ID, 0, 0)));
+        when(waitlist.activeOffersByActivity(any(), any())).thenReturn(Map.of(ACTIVITY_ID, 1L));
+
+        var result = service.list(null, null, 1, 1);
+
+        var row = result.getList().get(0);
+        assertThat(row.getOccupiedSeats()).isEqualTo(1);
+        assertThat(row.getCanSignup()).isFalse();
+        assertThat(row.getDisplayStatusText()).isEqualTo("已满员");
+    }
+
+    @Test
+    void activityDetailCountsActiveOfferAsOccupiedSeat() {
+        LocalDateTime now = LocalDateTime.now();
+        Activity a = activity(Constants.ACTIVITY_SIGNING, now.plusDays(1), now.plusDays(1).plusHours(2), null, 1);
+        when(activityMapper.selectById(ACTIVITY_ID)).thenReturn(a);
+        when(userMapper.selectById(PUBLISHER_ID)).thenReturn(user());
+        when(memberMapper.capacityCounts(ACTIVITY_ID)).thenReturn(
+                new ActivityMemberMapper.CapacityCount(0, 0));
+        when(waitlist.activeOffers(anyLong(), any())).thenReturn(1L);
+
+        var detail = service.detail(ACTIVITY_ID, null);
+
+        assertThat(detail.getOccupiedSeats()).isEqualTo(1);
+        assertThat(detail.getCanSignup()).isFalse();
+    }
+
     private ActivityMember pendingMember() {
         ActivityMember member = new ActivityMember();
         member.setId(20L);

@@ -8,6 +8,7 @@ import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 public interface ActivityWaitlistMapper {
@@ -114,5 +115,18 @@ public interface ActivityWaitlistMapper {
                      @Param("now") LocalDateTime now,
                      @Param("exceptUser") Long exceptUser);
 
+    @Select("""
+            <script>
+            SELECT activity_id AS activityId, COUNT(*) AS offerCount FROM activity_waitlist
+            WHERE state='OFFERED' AND offer_until&gt;#{now}
+            AND activity_id IN
+            <foreach collection="activityIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+            GROUP BY activity_id
+            </script>
+            """)
+    List<OfferCount> countOffersByActivities(@Param("activityIds") Collection<Long> activityIds,
+                                             @Param("now") LocalDateTime now);
+
     record Candidate(long id, long userId) {}
+    record OfferCount(long activityId, long offerCount) {}
 }
