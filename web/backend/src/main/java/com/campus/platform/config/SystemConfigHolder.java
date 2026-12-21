@@ -68,13 +68,31 @@ public class SystemConfigHolder {
         return values;
     }
 
-    /** 获取字符串配置：DB 非空值 → 内置默认 → null */
-    public String get(String key) {
-        String val = cache.get(CACHE_KEY, CONFIG_TYPE, Duration.ofMinutes(1), this::load).get(key);
+    /** 读取一次配置快照，供一次请求内需要多个配置项的场景复用，避免重复访问 Redis */
+    public Map<String, String> snapshot() {
+        return cache.get(CACHE_KEY, CONFIG_TYPE, Duration.ofMinutes(1), this::load);
+    }
+
+    /** 从已读取的快照解析字符串配置：DB 非空值 → 内置默认 → null */
+    public String resolve(Map<String, String> snapshot, String key) {
+        String val = snapshot.get(key);
         if (StrUtil.isNotBlank(val)) {
             return val;
         }
         return DEFAULTS.get(key);
+    }
+
+    /** 从快照解析布尔配置，语义与 {@link #getBool(String)} 一致 */
+    public boolean resolveBool(Map<String, String> snapshot, String key) {
+        String val = resolve(snapshot, key);
+        if (StrUtil.isBlank(val)) return false;
+        val = val.trim().toLowerCase();
+        return "true".equals(val) || "1".equals(val) || "yes".equals(val) || "on".equals(val);
+    }
+
+    /** 获取字符串配置：DB 非空值 → 内置默认 → null */
+    public String get(String key) {
+        return resolve(snapshot(), key);
     }
 
     /** R6：是否为内置关键配置键（内置键不可删除，只能改值） */

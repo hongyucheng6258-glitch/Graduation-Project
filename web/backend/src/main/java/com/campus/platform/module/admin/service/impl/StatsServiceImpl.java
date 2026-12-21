@@ -1,6 +1,9 @@
 package com.campus.platform.module.admin.service.impl;
 
 import com.campus.platform.module.admin.service.IStatsService;
+import com.campus.platform.utils.RedisCache;
+import com.fasterxml.jackson.core.type.TypeReference;
+import java.time.Duration;
 import jakarta.annotation.Resource;
 import com.campus.platform.module.admin.vo.StatsOverviewVO;
 
@@ -57,6 +60,15 @@ public class StatsServiceImpl implements IStatsService {
     private ReportMapper reportMapper;
     @Resource
     private StudyPartnerMapper studyPartnerMapper;
+    @Resource
+    private RedisCache redisCache;
+
+    /** 看板数据允许 30 秒内的最终一致，显著削峰并避免每次打开看板串行打 10+ 次 COUNT */
+    private static final Duration STATS_TTL = Duration.ofSeconds(30);
+    private static final TypeReference<StatsOverviewVO> OVERVIEW_TYPE = new TypeReference<>() {};
+    private static final TypeReference<Map<String, Long>> PENDING_TYPE = new TypeReference<>() {};
+    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
+    private static final TypeReference<List<Map<String, Object>>> LIST_MAP_TYPE = new TypeReference<>() {};
 
     /**
      * 管理端待办数（第3项修复：后端准确 COUNT，不再由前端翻页推算）。
@@ -66,6 +78,10 @@ public class StatsServiceImpl implements IStatsService {
      */
     @Override
     public Map<String, Long> pendingCounts() {
+        return redisCache.get("admin-stats:pending-counts", PENDING_TYPE, STATS_TTL, this::loadPendingCounts);
+    }
+
+    private Map<String, Long> loadPendingCounts() {
         Map<String, Long> m = new HashMap<>();
         m.put("idle", idleItemMapper.selectCount(new LambdaQueryWrapper<IdleItem>()
                 .eq(IdleItem::getAuditStatus, Constants.AUDIT_PENDING)));
@@ -102,6 +118,10 @@ public class StatsServiceImpl implements IStatsService {
     /** 数字卡片：总用户/今日活跃/今日AI调用/待审核数 */
     @Override
     public StatsOverviewVO overview() {
+        return redisCache.get("admin-stats:overview", OVERVIEW_TYPE, STATS_TTL, this::loadOverview);
+    }
+
+    private StatsOverviewVO loadOverview() {
         StatsOverviewVO vo = new StatsOverviewVO();
         vo.setTotalUsers(userMapper.selectCount(null));
 
@@ -131,6 +151,10 @@ public class StatsServiceImpl implements IStatsService {
      */
     @Override
     public Map<String, Object> trend() {
+        return redisCache.get("admin-stats:trend", MAP_TYPE, STATS_TTL, this::loadTrend);
+    }
+
+    private Map<String, Object> loadTrend() {
         List<String> dates = new ArrayList<>();
         List<Long> userGrowth = new ArrayList<>();
         List<Long> aiCalls = new ArrayList<>();
@@ -168,6 +192,10 @@ public class StatsServiceImpl implements IStatsService {
      */
     @Override
     public List<Map<String, Object>> moduleStats() {
+        return redisCache.get("admin-stats:module", LIST_MAP_TYPE, STATS_TTL, this::loadModuleStats);
+    }
+
+    private List<Map<String, Object>> loadModuleStats() {
         List<Map<String, Object>> list = new ArrayList<>();
         list.add(bar("闲置互换", idleItemMapper.selectCount(null)));
         list.add(bar("活动组队", activityMapper.selectCount(null)));
@@ -183,6 +211,10 @@ public class StatsServiceImpl implements IStatsService {
      */
     @Override
     public Map<String, Object> pieStats() {
+        return redisCache.get("admin-stats:pie", MAP_TYPE, STATS_TTL, this::loadPieStats);
+    }
+
+    private Map<String, Object> loadPieStats() {
         Map<String, Object> result = new HashMap<>();
         // 失物：进行中/已完成/已下架
         List<Map<String, Object>> lostStatus = new ArrayList<>();

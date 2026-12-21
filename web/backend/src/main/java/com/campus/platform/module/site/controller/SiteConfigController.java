@@ -21,11 +21,17 @@ public class SiteConfigController {
 
     @GetMapping("/config")
     public Result<Map<String, Object>> config() {
+        // 一次请求只读取一次配置快照，避免 4 次重复的 Redis 往返
+        var snapshot = systemConfigHolder.snapshot();
         return Result.ok(Map.of(
-                "siteName", systemConfigHolder.getSiteName(),
-                "siteSlogan", systemConfigHolder.get("site_slogan"),
-                "maintenance", systemConfigHolder.isMaintenanceMode(),
-                "registerEnabled", systemConfigHolder.isRegisterEnabled()
+                "siteName", valueOrDefault(systemConfigHolder.resolve(snapshot, "site_name")),
+                "siteSlogan", valueOrDefault(systemConfigHolder.resolve(snapshot, "site_slogan")),
+                "maintenance", systemConfigHolder.resolveBool(snapshot, "maintenance_mode"),
+                "registerEnabled", systemConfigHolder.resolveBool(snapshot, "register_enabled")
         ));
+    }
+
+    private static String valueOrDefault(String value) {
+        return value == null ? "" : value;
     }
 }

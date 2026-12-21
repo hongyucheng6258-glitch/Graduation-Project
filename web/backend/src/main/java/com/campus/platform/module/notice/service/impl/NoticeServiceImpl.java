@@ -9,6 +9,9 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.common.BizException;
 import com.campus.platform.utils.ImageListJson;
+import com.campus.platform.utils.RedisCache;
+import com.fasterxml.jackson.core.type.TypeReference;
+import java.time.Duration;
 import com.campus.platform.utils.ListedImages;
 import com.campus.platform.common.Constants;
 import com.campus.platform.common.PageResult;
@@ -39,6 +42,14 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
     @Resource
     private LostFoundMapper lostFoundMapper;
 
+    @Resource
+    private RedisCache redisCache;
+
+    /** 首页聚合读多写少，允许 20 秒内的最终一致 */
+    public static final String HOME_AGGREGATE_CACHE_KEY = "home-aggregate";
+    private static final Duration HOME_AGGREGATE_TTL = Duration.ofSeconds(20);
+    private static final TypeReference<HomeAggregateVO> HOME_AGGREGATE_TYPE = new TypeReference<>() {};
+
     /** 公告列表（公开，仅已发布） */
     @Override
     public PageResult<Notice> list(int pageNum, int pageSize) {
@@ -60,6 +71,10 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
     /** 首页聚合（公告轮播 + 各模块最新3条） */
     @Override
     public HomeAggregateVO homeAggregate() {
+        return redisCache.get(HOME_AGGREGATE_CACHE_KEY, HOME_AGGREGATE_TYPE, HOME_AGGREGATE_TTL, this::loadHomeAggregate);
+    }
+
+    private HomeAggregateVO loadHomeAggregate() {
         HomeAggregateVO home = new HomeAggregateVO();
         home.setNotices(baseMapper.selectList(MapperQueries.limit(publishedNotices(), 5)));
         home.setIdleItems(idleItemMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<IdleItem>()

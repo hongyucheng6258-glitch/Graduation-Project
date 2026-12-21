@@ -11,6 +11,8 @@ import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.notice.dto.NoticeSaveDTO;
 import com.campus.platform.module.notice.entity.Notice;
 import com.campus.platform.module.notice.mapper.NoticeMapper;
+import com.campus.platform.module.notice.service.impl.NoticeServiceImpl;
+import com.campus.platform.utils.RedisCache;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -24,6 +26,8 @@ public class AdminNoticeServiceImpl implements IAdminNoticeService {
 
     @Resource
     private NoticeMapper noticeMapper;
+    @Resource
+    private RedisCache redisCache;
 
     /** 公告管理列表（全部状态） */
     @Override
@@ -54,6 +58,7 @@ public class AdminNoticeServiceImpl implements IAdminNoticeService {
         notice.setCover(dto.getCover());
         notice.setStatus(Constants.NOTICE_DRAFT);
         noticeMapper.insert(notice);
+        evictHome();
         return notice;
     }
 
@@ -65,6 +70,7 @@ public class AdminNoticeServiceImpl implements IAdminNoticeService {
         notice.setContent(dto.getContent());
         notice.setCover(dto.getCover());
         noticeMapper.updateById(notice);
+        evictHome();
         return notice;
     }
 
@@ -75,6 +81,7 @@ public class AdminNoticeServiceImpl implements IAdminNoticeService {
         notice.setStatus(Constants.NOTICE_PUBLISHED);
         notice.setPublishTime(LocalDateTime.now());
         noticeMapper.updateById(notice);
+        evictHome();
     }
 
     /** 下线 */
@@ -83,6 +90,7 @@ public class AdminNoticeServiceImpl implements IAdminNoticeService {
         Notice notice = detail(id);
         notice.setStatus(Constants.NOTICE_OFFLINE);
         noticeMapper.updateById(notice);
+        evictHome();
     }
 
     /** 删除（物理删除） */
@@ -90,5 +98,10 @@ public class AdminNoticeServiceImpl implements IAdminNoticeService {
     public void delete(Long id) {
         detail(id);
         noticeMapper.deleteById(id);
+        evictHome();
+    }
+
+    private void evictHome() {
+        redisCache.invalidate(NoticeServiceImpl.HOME_AGGREGATE_CACHE_KEY);
     }
 }
