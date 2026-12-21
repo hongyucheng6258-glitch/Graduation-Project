@@ -3,6 +3,11 @@
 # ============================================================
 server:
   port: 8080
+  # API JSON 响应压缩（text/event-stream 不在列表内，SSE 流式问答不受影响）
+  compression:
+    enabled: true
+    min-response-size: 1024
+    mime-types: application/json,application/xml,text/plain,text/css,text/javascript,application/javascript,image/svg+xml
   servlet:
     context-path: /   # 接口统一 /api 前缀在各 Controller 上声明
     encoding:

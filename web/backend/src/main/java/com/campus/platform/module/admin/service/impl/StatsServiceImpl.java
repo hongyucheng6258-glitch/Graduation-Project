@@ -225,13 +225,15 @@ public class StatsServiceImpl implements IStatsService {
         lostStatus.add(pie("已下架", lostFoundMapper.selectCount(
                 new LambdaQueryWrapper<LostFound>().eq(LostFound::getStatus, Constants.LF_OFF))));
         result.put("lostStatus", lostStatus);
-        // 举报类型分布
-        List<Report> reports = reportMapper.selectList(
-                new LambdaQueryWrapper<Report>().select(Report::getReasonType));
-        Map<String, Long> typeCount = new HashMap<>();
-        reports.forEach(r -> typeCount.merge(r.getReasonType(), 1L, Long::sum));
+        // 举报类型分布：数据库聚合，避免整表加载到 JVM
         List<Map<String, Object>> reportTypes = new ArrayList<>();
-        typeCount.forEach((k, v) -> reportTypes.add(pie(k, v)));
+        for (Map<String, Object> row : reportMapper.countByReasonType()) {
+            Object type = row.get("reasonType");
+            Object total = row.get("total");
+            if (type != null) {
+                reportTypes.add(pie(String.valueOf(type), total instanceof Number n ? n.longValue() : 0L));
+            }
+        }
         result.put("reportTypes", reportTypes);
         return result;
     }
