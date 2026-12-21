@@ -1,6 +1,7 @@
 package com.campus.platform.module.activity.service.impl;
 
 import com.campus.platform.module.activity.service.IActivitySigninService;
+import com.campus.platform.module.activity.service.IActivityScheduleService;
 import jakarta.annotation.Resource;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.BizException;
@@ -69,7 +70,7 @@ public class ActivitySigninServiceImpl implements IActivitySigninService {
         if (activity == null) {
             throw new BizException(ResultCode.NOT_FOUND, "活动不存在");
         }
-        if (!signinOpen(activity, LocalDateTime.now())) {
+        if (!signinOpen(activity, LocalDateTime.now(IActivityScheduleService.CAMPUS_ZONE).withNano(0))) {
             throw new BizException(ResultCode.BAD_REQUEST, "仅可在活动开始后、结束前签到");
         }
         ActivityMember member = memberMapper.selectOne(MapperQueries.limit(new LambdaQueryWrapper<ActivityMember>()

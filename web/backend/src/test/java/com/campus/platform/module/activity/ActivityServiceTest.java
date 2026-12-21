@@ -378,6 +378,24 @@ class ActivityServiceTest {
     }
 
     @Test
+    @DisplayName("JVM 默认时区为 UTC 时，活动结束判断仍按 Asia/Shanghai 校园时区")
+    void signup_rejectEndedEvenWhenJvmTimezoneIsUtc() {
+        java.util.TimeZone original = java.util.TimeZone.getDefault();
+        try {
+            java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("UTC"));
+            LocalDateTime campusNow = LocalDateTime.now(com.campus.platform.module.activity.service.IActivityScheduleService.CAMPUS_ZONE);
+            Activity a = activity(Constants.ACTIVITY_SIGNING, campusNow.minusHours(2),
+                    campusNow.minusMinutes(1), campusNow.minusMinutes(1), 10);
+            mockPassedActivity(a);
+            assertThatThrownBy(() -> service.signup(USER_ID, ACTIVITY_ID, new SignupDTO()))
+                    .isInstanceOf(BizException.class)
+                    .hasMessageContaining("活动已结束");
+        } finally {
+            java.util.TimeZone.setDefault(original);
+        }
+    }
+
+    @Test
     @DisplayName("未设报名截止且活动未开始 → 允许报名并入库")
     void signup_allowedWhenNoDeadlineAndNotStarted() {
         mockPassedActivity(activity(Constants.ACTIVITY_SIGNING, FUTURE, FUTURE.plusHours(2), null, 10));

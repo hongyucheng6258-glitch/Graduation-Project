@@ -76,22 +76,16 @@ public interface ActivityWaitlistMapper {
 
     @Select("""
             SELECT DISTINCT w.activity_id FROM activity_waitlist w JOIN activity a ON a.id=w.activity_id
-            WHERE (w.state='OFFERED' AND w.offer_until<=#{expiry})
+            WHERE (w.state='OFFERED' AND w.offer_until<=#{now})
                OR (w.state='WAITING' AND (a.status IN (2,3) OR a.audit_status<>1 OR a.max_members=0
-                  OR a.start_time<=#{waitingStart} OR a.end_time<=#{waitingEnd} OR a.signup_deadline<=#{waitingDeadline}
+                  OR a.start_time<=#{now} OR a.end_time<=#{now} OR a.signup_deadline<=#{now}
                   OR a.max_members > (SELECT COUNT(*) FROM activity_member m WHERE m.activity_id=a.id AND m.status IN (0,1))
-                     + (SELECT COUNT(*) FROM activity_waitlist q WHERE q.activity_id=a.id AND q.state='OFFERED' AND q.offer_until>NOW())))
+                     + (SELECT COUNT(*) FROM activity_waitlist q WHERE q.activity_id=a.id AND q.state='OFFERED' AND q.offer_until>#{now})))
                OR (w.state='OFFERED' AND (a.status IN (2,3) OR a.audit_status<>1 OR a.max_members=0
-                  OR a.start_time<=#{offeredStart} OR a.end_time<=#{offeredEnd} OR a.signup_deadline<=#{offeredDeadline}))
+                  OR a.start_time<=#{now} OR a.end_time<=#{now} OR a.signup_deadline<=#{now}))
             ORDER BY w.activity_id LIMIT 100
             """)
-    List<Long> findQueuesToAdvance(@Param("expiry") LocalDateTime expiry,
-                                   @Param("waitingStart") LocalDateTime waitingStart,
-                                   @Param("waitingEnd") LocalDateTime waitingEnd,
-                                   @Param("waitingDeadline") LocalDateTime waitingDeadline,
-                                   @Param("offeredStart") LocalDateTime offeredStart,
-                                   @Param("offeredEnd") LocalDateTime offeredEnd,
-                                   @Param("offeredDeadline") LocalDateTime offeredDeadline);
+    List<Long> findQueuesToAdvance(@Param("now") LocalDateTime now);
 
     @Select(ENTRY_QUERY + " WHERE w.activity_id=#{activityId} AND w.user_id=#{userId}")
     List<Entry> findEntry(@Param("activityId") long activityId,

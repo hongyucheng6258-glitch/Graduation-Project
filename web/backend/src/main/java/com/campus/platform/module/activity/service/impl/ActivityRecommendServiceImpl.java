@@ -1,6 +1,7 @@
 package com.campus.platform.module.activity.service.impl;
 
 import com.campus.platform.module.activity.service.IActivityRecommendService;
+import com.campus.platform.module.activity.service.IActivityScheduleService;
 import jakarta.annotation.Resource;
 import com.campus.platform.common.mapper.MapperQueries;
 import cn.hutool.core.util.StrUtil;
@@ -67,7 +68,7 @@ public class ActivityRecommendServiceImpl implements IActivityRecommendService {
             }
         }
         // 2. 候选活动（报名中/已满员且未结束，排除我报过的）
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(IActivityScheduleService.CAMPUS_ZONE).withNano(0);
         List<Activity> candidates = activityMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<Activity>()
                 .eq(Activity::getAuditStatus, Constants.AUDIT_PASS)
                 .and(w -> w.eq(Activity::getStatus, Constants.ACTIVITY_SIGNING)

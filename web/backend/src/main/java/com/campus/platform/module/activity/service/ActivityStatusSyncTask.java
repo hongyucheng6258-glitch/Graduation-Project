@@ -26,7 +26,7 @@ public class ActivityStatusSyncTask {
 
     @Scheduled(fixedRate = 60000)
     public void syncExpiredActivities() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(IActivityScheduleService.CAMPUS_ZONE).withNano(0);
         try {
             int updated = activityMapper.update(null,
                     new UpdateWrapper<Activity>()

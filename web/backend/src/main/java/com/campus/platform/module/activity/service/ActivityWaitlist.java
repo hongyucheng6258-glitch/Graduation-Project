@@ -144,7 +144,7 @@ public class ActivityWaitlist {
 
     @Scheduled(fixedDelay = 30_000, initialDelay = 30_000)
     public void advanceQueues() {
-        var ids = waitlist.findQueuesToAdvance(now(), now(), now(), now(), now(), now(), now());
+        var ids = waitlist.findQueuesToAdvance(now());
         for (Long id : ids) {
             try {
                 transactions.executeWithoutResult(status -> refresh(activities.selectForUpdate(id)));

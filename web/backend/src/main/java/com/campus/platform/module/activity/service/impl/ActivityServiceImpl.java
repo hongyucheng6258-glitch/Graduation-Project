@@ -2,6 +2,7 @@ package com.campus.platform.module.activity.service.impl;
 
 import com.campus.platform.module.activity.service.IActivityService;
 import com.campus.platform.module.activity.service.IActivitySigninService;
+import com.campus.platform.module.activity.service.IActivityScheduleService;
 import com.campus.platform.module.activity.service.ActivityWaitlist;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
@@ -197,7 +198,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
     @Override
     public PageResult<ActivityVO> list(String keyword, String category, int pageNum, int pageSize,
                                       LocalDateTime startInclusive, LocalDateTime endExclusive) {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = campusNow();
         Page<Activity> page = activityMapper.selectPage(new Page<>(pageNum, pageSize),
                 new LambdaQueryWrapper<Activity>()
                         .eq(Activity::getAuditStatus, Constants.AUDIT_PASS)
@@ -230,7 +231,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         ActivityDetailVO vo = new ActivityDetailVO();
         BeanUtil.copyProperties(toVO(activity), vo);
         vo.setIsOwner(isOwner);
-        vo.setSigninOpen(signinService.signinOpen(activity, LocalDateTime.now()));
+        vo.setSigninOpen(signinService.signinOpen(activity, campusNow()));
         if (currentUid != null && !isOwner) {
             ActivityMember my = memberMapper.selectOne(MapperQueries.limit(new LambdaQueryWrapper<ActivityMember>()
                     .eq(ActivityMember::getActivityId, id)
@@ -406,7 +407,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         if (activity.getStatus() == Constants.ACTIVITY_OFF) {
             throw new BizException(ResultCode.BAD_REQUEST, "活动已下架，无法审批");
         }
-        if (activity.getEndTime() != null && !LocalDateTime.now().isBefore(activity.getEndTime())) {
+        if (activity.getEndTime() != null && !campusNow().isBefore(activity.getEndTime())) {
             throw new BizException(ResultCode.BAD_REQUEST, "活动已结束，无法审批");
         }
         waitlist.refresh(activity);
@@ -445,6 +446,11 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
                 String.format("你对活动「%s」的报名%s。",
                         activity.getTitle(), approve ? "已通过，记得准时参加并扫码签到" : "未通过"),
                 Constants.BIZ_ACTIVITY, activity.getId());
+    }
+
+    /** 活动模块统一使用校园时区，避免 JVM 默认时区为 UTC 时与候补/提醒任务口径漂移。 */
+    private static LocalDateTime campusNow() {
+        return LocalDateTime.now(IActivityScheduleService.CAMPUS_ZONE).withNano(0);
     }
 
     private long countApprovedMembers(Long activityId) {
@@ -507,7 +513,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         if (activity.getStatus() == Constants.ACTIVITY_OFF) {
             throw new BizException(ResultCode.BAD_REQUEST, "活动已下架");
         }
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = campusNow();
         if (activity.getEndTime() != null && !now.isBefore(activity.getEndTime())) {
             throw new BizException(ResultCode.BAD_REQUEST, "活动已结束");
         }
@@ -542,7 +548,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         Map<Long, User> publishers = userMapper.findPublisherProfiles(
                 activities.stream().map(Activity::getUserId).distinct().toList());
         var capacity = memberMapper.capacityByActivities(activities.stream().map(Activity::getId).toList());
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = campusNow();
         var offers = waitlist.activeOffersByActivity(
                 activities.stream().map(Activity::getId).toList(), now);
         return PageResult.of(page, activity -> {
@@ -562,7 +568,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
 
     private ActivityVO toVO(Activity activity) {
         var count = memberMapper.capacityCounts(activity.getId());
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = campusNow();
         long offers = waitlist.activeOffers(activity.getId(), now);
         return toVO(activity, userMapper.selectById(activity.getUserId()), count.approved(), count.pending(),
                 offers, now);
