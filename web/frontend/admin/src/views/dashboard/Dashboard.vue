@@ -105,7 +105,7 @@
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import * as echarts from 'echarts/core'
 import { LineChart, BarChart, PieChart } from 'echarts/charts'
-import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
+import { GraphicComponent, GridComponent, LegendComponent, TooltipComponent } from 'echarts/components'
 import { CanvasRenderer } from 'echarts/renderers'
 
 echarts.use([
@@ -113,6 +113,7 @@ echarts.use([
   BarChart,
   PieChart,
   GridComponent,
+  GraphicComponent,
   LegendComponent,
   TooltipComponent,
   CanvasRenderer

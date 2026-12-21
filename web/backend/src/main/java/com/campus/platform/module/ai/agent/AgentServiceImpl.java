@@ -122,14 +122,14 @@ public class AgentServiceImpl implements IAgentService {
     private IIdleService idle;
     @Resource
     private CampusResourceTools resources;
-    @Resource
     private ObjectProvider<IFaqService> faq;
     private Map<String, AgentTool> tools;
 
     public AgentServiceImpl(AgentModelClient model, ObjectMapper json, AgentQuota quota, AgentConversation conversation,
                             IAgentPromptService prompts, AiConfigHolder config, AgentRunMapper runs,
                             java.util.List<AgentToolSource> sources,
-                            ObjectProvider<IKnowledgeService> knowledge, IIdleService idle, CampusResourceTools resources) {
+                            ObjectProvider<IKnowledgeService> knowledge, IIdleService idle, CampusResourceTools resources,
+                            ObjectProvider<IFaqService> faq) {
         this.model = model;
         this.json = json;
         this.quota = quota;
@@ -140,6 +140,7 @@ public class AgentServiceImpl implements IAgentService {
         this.knowledge = knowledge;
         this.idle = idle;
         this.resources = resources;
+        this.faq = faq;
         this.tools = sources.stream().flatMap(source -> source.tools().stream())
                 .collect(java.util.stream.Collectors.toUnmodifiableMap(AgentTool::name, java.util.function.Function.identity()));
     }
@@ -272,7 +273,8 @@ public class AgentServiceImpl implements IAgentService {
     }
 
     private Optional<IFaqService.Match> faqMatch(String question) {
-        var service = faq.getIfAvailable();
+        var provider = faq;
+        var service = provider == null ? null : provider.getIfAvailable();
         if (service == null || question == null) {
             return Optional.empty();
         }

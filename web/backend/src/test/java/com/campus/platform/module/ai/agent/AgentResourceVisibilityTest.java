@@ -43,9 +43,10 @@ class AgentResourceVisibilityTest {
         when(resources.cards(List.of(new CampusResourceTools.Ref("qa", 25))))
                 .thenReturn(List.of(new CampusResourceTools.Card("qa", 25, "真实选课问题", "课程", 0, null)));
         ObjectProvider<IKnowledgeService> knowledge = mock();
+        ObjectProvider<com.campus.platform.module.ai.faq.IFaqService> faq = mock();
         var service = new AgentServiceImpl(model, json, mock(AgentQuota.class), conversation, prompts,
                 mock(AiConfigHolder.class), mock(AgentRunMapper.class), List.of(() -> List.of(tool)),
-                knowledge, mock(IIdleService.class), resources);
+                knowledge, mock(IIdleService.class), resources, faq);
 
         var reply = service.ask(1L, "查校园互助问答里的选课问题", null);
         assertEquals(List.of(CampusResourceTools.SEARCH), reply.toolsUsed());
@@ -71,9 +72,10 @@ class AgentResourceVisibilityTest {
         var resources = mock(CampusResourceTools.class);
         when(resources.cards(List.of(new CampusResourceTools.Ref("lost", 15)))).thenReturn(List.of());
         ObjectProvider<IKnowledgeService> knowledge = mock();
+        ObjectProvider<com.campus.platform.module.ai.faq.IFaqService> faq = mock();
         var service = new AgentServiceImpl(model, json, mock(AgentQuota.class), conversation, prompts,
                 mock(AiConfigHolder.class), mock(AgentRunMapper.class), List.of(() -> List.of(tool)),
-                knowledge, mock(IIdleService.class), resources);
+                knowledge, mock(IIdleService.class), resources, faq);
 
         var failure = assertThrows(BizException.class, () -> service.ask(1L, "查询失物", null));
         assertEquals("查询期间校园内容有更新，请重新查询", failure.getMessage());

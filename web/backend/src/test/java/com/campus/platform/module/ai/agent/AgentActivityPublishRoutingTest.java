@@ -75,7 +75,8 @@ class AgentActivityPublishRoutingTest {
                 (user, args) -> json.createObjectNode().put("id", "test-draft").put("state", "DRAFT")
                         .put("title", args.path("title").asText()));
         ObjectProvider<IKnowledgeService> knowledge = mock();
+        ObjectProvider<com.campus.platform.module.ai.faq.IFaqService> faq = mock();
         return new AgentServiceImpl(model, json, mock(AgentQuota.class), conversation, prompts, mock(AiConfigHolder.class),
-                mock(AgentRunMapper.class), List.of(() -> List.of(tool)), knowledge, mock(IIdleService.class), mock(CampusResourceTools.class));
+                mock(AgentRunMapper.class), List.of(() -> List.of(tool)), knowledge, mock(IIdleService.class), mock(CampusResourceTools.class), faq);
     }
 }
