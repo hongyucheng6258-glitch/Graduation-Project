@@ -359,10 +359,24 @@ public class ChatServiceImpl implements IChatService {
         List<ChatConversationMember> memberships = memberMapper.selectList(new LambdaQueryWrapper<ChatConversationMember>()
                 .eq(ChatConversationMember::getUserId, userId)
                 .eq(ChatConversationMember::getHidden, 0));
+        if (memberships.isEmpty()) return List.of();
+        // 批量装配：一次查会话、一次查私聊对方，避免按会话条数产生 2N+1 次查询
+        List<Long> conversationIds = memberships.stream()
+                .map(ChatConversationMember::getConversationId).distinct().toList();
+        Map<Long, ChatConversation> conversationById = conversationMapper.selectBatchIds(conversationIds).stream()
+                .collect(Collectors.toMap(ChatConversation::getId, Function.identity()));
+        List<Long> peerIds = conversationById.values().stream()
+                .filter(conversation -> !conversation.isGroup())
+                .map(conversation -> peerId(conversation, userId))
+                .filter(Objects::nonNull).distinct().toList();
+        Map<Long, User> peerById = peerIds.isEmpty() ? Map.of()
+                : userMapper.selectBatchIds(peerIds).stream()
+                        .collect(Collectors.toMap(User::getId, Function.identity()));
         return memberships.stream().map(member -> {
-            ChatConversation conversation = conversationMapper.selectById(member.getConversationId());
+            ChatConversation conversation = conversationById.get(member.getConversationId());
             if (conversation == null) return null;
-            return toConversationVO(conversation, member, userId);
+            User peer = conversation.isGroup() ? null : peerById.get(peerId(conversation, userId));
+            return ConversationVO.of(conversation, member, peer);
         }).filter(Objects::nonNull)
                 .sorted((left, right) -> {
                     if (left.isPinned() != right.isPinned()) return left.isPinned() ? -1 : 1;

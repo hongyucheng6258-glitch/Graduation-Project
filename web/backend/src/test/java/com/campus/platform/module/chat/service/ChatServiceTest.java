@@ -414,4 +414,35 @@ class ChatServiceTest {
         dto.setContent(content);
         return dto;
     }
+
+    @Test
+    void conversationsBatchLoadsConversationsAndPeers() {
+        ChatConversationMember m1 = new ChatConversationMember();
+        m1.setConversationId(11L); m1.setUserId(7L); m1.setHidden(0); m1.setUnreadCount(2);
+        ChatConversationMember m2 = new ChatConversationMember();
+        m2.setConversationId(12L); m2.setUserId(7L); m2.setHidden(0); m2.setUnreadCount(0);
+        ChatConversation c1 = new ChatConversation();
+        c1.setId(11L); c1.setUser1Id(7L); c1.setUser2Id(8L); c1.setLastMessageSummary("hi");
+        ChatConversation c2 = new ChatConversation();
+        c2.setId(12L); c2.setUser1Id(7L); c2.setUser2Id(9L);
+        User u8 = new User(); u8.setId(8L); u8.setNickname("对方八");
+        User u9 = new User(); u9.setId(9L); u9.setNickname("对方九");
+
+        when(memberMapper.selectList(any())).thenReturn(List.of(m1, m2));
+        when(conversationMapper.selectBatchIds(any())).thenReturn(List.of(c1, c2));
+        when(userMapper.selectBatchIds(any())).thenReturn(List.of(u8, u9));
+
+        var result = chatService.conversations(7L);
+
+        assertEquals(2, result.size());
+        // 无消息时按会话 id 倒序，12 -> 对方九，11 -> 对方八
+        assertEquals(12L, result.get(0).getId());
+        assertEquals("对方九", result.get(0).getPeerNickname());
+        assertEquals("对方八", result.get(1).getPeerNickname());
+        verify(conversationMapper, times(1)).selectBatchIds(any());
+        verify(userMapper, times(1)).selectBatchIds(any());
+        verify(conversationMapper, never()).selectById(any());
+        verify(userMapper, never()).selectById(any());
+    }
+
 }
