@@ -2,6 +2,7 @@ import axios from 'axios'
 import router from '../router'
 import { requestRouter, handleAuthExpired } from './request-navigation'
 import { responseAction } from './request-policy.mjs'
+import { installGetDedupe } from '../../../shared/request-dedupe.mjs'
 
 /**
  * axios 封装（共享约定 #1）：
@@ -15,6 +16,9 @@ const request = axios.create({
   baseURL: '/api',
   timeout: 60000
 })
+
+// 页面内多个组件同时拉取同一份数据时共享在途请求，避免重复流量
+installGetDedupe(request, axios.getAdapter)
 
 request.interceptors.request.use((config) => {
   const token = localStorage.getItem('token')

@@ -11,7 +11,7 @@
         <article v-for="row in list" :key="row.id" class="record-row">
           <header class="record-head">
             <div class="item-cell">
-              <el-image v-if="row.itemImage" :src="row.itemImage" fit="contain" class="thumb" />
+              <el-image v-if="row.itemImage" :src="row.itemImage" fit="contain" class="thumb" lazy />
               <strong>{{ row.itemTitle }}</strong>
             </div>
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>

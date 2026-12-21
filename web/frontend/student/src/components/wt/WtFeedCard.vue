@@ -17,7 +17,7 @@ defineEmits(['action'])
 <template>
   <div class="wt-feed-card" :class="{ 'wt-feed-card--compact': compact }">
     <div class="wt-feed-card__thumb">
-      <img v-if="image" :src="image" alt="" />
+      <img v-if="image" :src="image" alt="" loading="lazy" decoding="async" />
       <slot v-else name="thumb" />
     </div>
     <div class="wt-feed-card__body">

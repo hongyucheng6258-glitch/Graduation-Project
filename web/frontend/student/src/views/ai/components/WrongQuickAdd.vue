@@ -29,7 +29,7 @@
           <span v-if="ocrState === 'running'" class="hint">正在识别题目文字（首次加载模型较慢）…</span>
           <span v-else-if="ocrState === 'failed'" class="hint warn">图片识别失败，可手动输入题目</span>
         </div>
-        <img v-if="form.questionImage" :src="form.questionImage" class="q-img" alt="题目图片" />
+        <img v-if="form.questionImage" :src="form.questionImage" class="q-img" alt="题目图片" decoding="async" />
       </el-form-item>
       <el-form-item label="学科">
         <el-select

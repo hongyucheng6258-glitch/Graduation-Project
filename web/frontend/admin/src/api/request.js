@@ -2,6 +2,7 @@ import axios from 'axios'
 import router from '../router'
 import { useAdminStore } from '../store/admin'
 import { shouldAttachAdminToken } from './auth-token'
+import { installGetDedupe } from '../../../shared/request-dedupe.mjs'
 
 export { shouldAttachAdminToken }
 
@@ -9,6 +10,9 @@ const request = axios.create({
   baseURL: '/api/admin',
   timeout: 60000
 })
+
+// 看板/角标等多个组件同时拉取同一接口时共享在途请求
+installGetDedupe(request, axios.getAdapter)
 
 request.interceptors.request.use((config) => {
   const token = localStorage.getItem('admin_token')

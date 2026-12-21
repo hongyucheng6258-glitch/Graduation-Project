@@ -12,7 +12,7 @@
         <div class="sec">
           <div class="sec-title">📌 题目</div>
           <div class="q-text">{{ wq.question }}</div>
-          <img v-if="wq.questionImage" :src="wq.questionImage" class="q-img" alt="题目图片" />
+          <img v-if="wq.questionImage" :src="wq.questionImage" class="q-img" alt="题目图片" loading="lazy" decoding="async" />
           <div class="q-tags">
             <el-tag v-if="wq.subject" size="small">{{ wq.subject }}</el-tag>
             <el-tag v-if="wq.questionType" size="small" type="info">{{ wq.questionType }}</el-tag>

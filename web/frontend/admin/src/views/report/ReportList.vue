@@ -72,7 +72,7 @@
     <div v-if="currentRow?.targetType === 'chat_message'" v-loading="evidenceLoading" class="chat-evidence">
       <template v-if="evidence">
         <strong>被举报消息 · 发送人 #{{ evidence.senderId }}</strong>
-        <img v-if="evidence.messageType === 'image' && /^(?:data:image\/(?:png|jpeg|gif|webp);base64,|\/api\/assets\/)/.test(evidence.text)" :src="evidence.text" alt="被举报图片" />
+        <img v-if="evidence.messageType === 'image' && /^(?:data:image\/(?:png|jpeg|gif|webp);base64,|\/api\/assets\/)/.test(evidence.text)" :src="evidence.text" alt="被举报图片" loading="lazy" decoding="async" />
         <p v-else>{{ evidence.messageType === 'image' ? '图片无法预览' : evidence.text }}</p>
       </template>
       <p v-else-if="!evidenceLoading">{{ evidenceError }}</p>

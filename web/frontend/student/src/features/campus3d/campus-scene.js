@@ -795,7 +795,7 @@ export async function createCampusScene({ container, labels, services = SERVICES
   });
   eventOn(window, 'keyup', event => keys.delete(event.key.toLowerCase()));
   eventOn(window, 'blur', () => { keys.clear(); pointerDown = null; });
-  eventOn(document, 'visibilitychange', () => { hidden = document.hidden; keys.clear(); lastTime = performance.now(); });
+  eventOn(document, 'visibilitychange', () => { hidden = document.hidden; keys.clear(); lastTime = performance.now(); if (!hidden) schedule(); });
   function pickAt(event) {
     const rect = canvas.getBoundingClientRect();
     pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1);
@@ -871,13 +871,19 @@ export async function createCampusScene({ container, labels, services = SERVICES
     if (disposed) return;
     try { renderer.render(scene, camera); } catch (error) { pausedByApp = true; onError?.(error); }
   }
+  // 暂停/后台时彻底停止渲染循环，只有恢复可见或解除暂停时才重新调度，避免空转占用 GPU/CPU
+  function schedule() {
+    if (disposed || raf) return;
+    lastTime = performance.now();
+    raf = requestAnimationFrame(tick);
+  }
   function tick(now) {
-    if (disposed) return;
+    raf = 0;
+    if (disposed || !active()) return;
     raf = requestAnimationFrame(tick);
     const frameSeconds = Math.max(0, (now - lastTime) / 1000);
     const dt = Math.min(frameSeconds, 0.05);
     lastTime = now;
-    if (!active()) return;
     elapsedTime += dt;
     const automatic = plan !== null;
     if (automatic) updatePlan(frameSeconds); else moveManually(dt);
@@ -903,7 +909,7 @@ export async function createCampusScene({ container, labels, services = SERVICES
   const observer = new ResizeObserver(resize);
   observer.observe(container);
   resize(); applyCamera(); reportPosition(true);
-  raf = requestAnimationFrame(tick);
+  schedule();
 
   function restoreState(state = {}) {
     if (disposed) return false;
@@ -926,6 +932,7 @@ export async function createCampusScene({ container, labels, services = SERVICES
       closeDoors();
     }
     applyCamera(); reportPosition(true); updateLabels(true); renderOnce();
+    schedule();
     return true;
   }
 
@@ -951,7 +958,7 @@ export async function createCampusScene({ container, labels, services = SERVICES
     setPaused(value) {
       pausedByApp = !!value; keys.clear(); pointerDown = null; lastTime = performance.now();
       if (pausedByApp) for (const record of labelRecords) record.button.hidden = true;
-      else { applyCamera(); updateLabels(true); renderOnce(); }
+      else { applyCamera(); updateLabels(true); renderOnce(); schedule(); }
     },
     setTheme(theme) {
       const dark = theme === 'dark';
@@ -981,7 +988,7 @@ export async function createCampusScene({ container, labels, services = SERVICES
     },
     destroy() {
       if (disposed) return;
-      disposed = true; cancel(); cancelAnimationFrame(raf); observer.disconnect();
+      disposed = true; cancel(); if (raf) cancelAnimationFrame(raf); observer.disconnect();
       listeners.forEach(remove => remove());
       labelRecords.forEach(record => record.button.remove());
       for (const item of disposables) item.dispose?.();

@@ -106,7 +106,7 @@
             </header>
             <p class="post-content">{{ p.content }}</p>
             <div v-if="postImages(p).length" class="post-images" :class="{ 'post-images--single': postImages(p).length === 1 }">
-              <el-image v-for="(img, index) in postImages(p)" :key="index" :src="img" fit="cover" class="post-img content-photo"
+              <el-image v-for="(img, index) in postImages(p)" :key="index" :src="img" fit="cover" class="post-img content-photo" lazy
                 :alt="'动态图片 ' + (index + 1)" :preview-src-list="postImages(p)" :initial-index="index" preview-teleported
                 loading="lazy" @error="onImgError" />
             </div>
