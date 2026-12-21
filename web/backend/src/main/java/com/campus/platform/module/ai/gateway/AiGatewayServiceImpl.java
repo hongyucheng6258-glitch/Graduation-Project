@@ -1,14 +1,5 @@
 package com.campus.platform.module.ai.gateway;
 
-import com.campus.platform.module.ai.gateway.AiConfigHolder;
-import com.campus.platform.module.ai.gateway.IChatMemoryService;
-import com.campus.platform.module.ai.gateway.SensitiveWordService;
-
-
-
-import com.campus.platform.module.ai.gateway.IAiGatewayService;
-import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.BizException;
@@ -22,55 +13,57 @@ import com.campus.platform.module.ai.mapper.AiCallLogMapper;
 import com.campus.platform.module.ai.mapper.PdfDocumentMapper;
 import com.campus.platform.module.ai.mapper.PromptTemplateMapper;
 import com.campus.platform.utils.RedisUtils;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ArrayNode;
-import com.fasterxml.jackson.databind.node.ObjectNode;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import okhttp3.*;
-import okio.BufferedSource;
+import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
+import org.springframework.ai.chat.messages.SystemMessage;
+import org.springframework.ai.chat.messages.UserMessage;
+import org.springframework.ai.chat.model.ChatModel;
+import org.springframework.ai.chat.model.ChatResponse;
+import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.Prompt;
+import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+import reactor.core.Disposable;
 
-import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * AI 网关服务：统一封装 DeepSeek（OpenAI 兼容协议）调用。
+ * AI 网关服务：统一封装大模型调用（底层由 Spring AI / Spring AI Alibaba 的 {@link ChatModel} 完成）。
  * <ul>
  *   <li>同步调用 {@link #chat} —— 小程序一次性答疑</li>
+ *   <li>内部调用 {@link #internalChat} —— 后台审核/摘要等后台任务</li>
  *   <li>流式调用 {@link #streamChat} —— Web SSE 实时输出</li>
  *   <li>每日限流、敏感词检查、提示词模板、调用日志、消息持久化</li>
  * </ul>
+ * 模型协议（OpenAI 兼容 / DashScope 原生）、超时与重试由 {@link SpringAiChatModelFactory} 统一创建。
  */
 @Slf4j
 @Service
 public class AiGatewayServiceImpl implements IAiGatewayService {
 
-    @Resource
-    private AiConfigHolder aiConfigHolder;
-    @Resource
-    private IChatMemoryService chatMemoryService;
-    @Resource
-    private SensitiveWordService sensitiveWordService;
-    @Resource
-    private PromptTemplateMapper promptTemplateMapper;
-    @Resource
-    private AiCallLogMapper aiCallLogMapper;
-    @Resource
-    private PdfDocumentMapper pdfDocumentMapper;
-    @Resource
-    private RedisUtils redisUtils;
+    private final AiConfigHolder aiConfigHolder;
+    private final IChatMemoryService chatMemoryService;
+    private final SensitiveWordService sensitiveWordService;
+    private final PromptTemplateMapper promptTemplateMapper;
+    private final AiCallLogMapper aiCallLogMapper;
+    private final PdfDocumentMapper pdfDocumentMapper;
+    private final RedisUtils redisUtils;
+    private final SpringAiChatModelFactory chatModelFactory;
 
     public AiGatewayServiceImpl(AiConfigHolder aiConfigHolder, IChatMemoryService chatMemoryService,
                                 SensitiveWordService sensitiveWordService, PromptTemplateMapper promptTemplateMapper,
-                                AiCallLogMapper aiCallLogMapper, PdfDocumentMapper pdfDocumentMapper, RedisUtils redisUtils) {
+                                AiCallLogMapper aiCallLogMapper, PdfDocumentMapper pdfDocumentMapper, RedisUtils redisUtils,
+                                SpringAiChatModelFactory chatModelFactory) {
         this.aiConfigHolder = aiConfigHolder;
         this.chatMemoryService = chatMemoryService;
         this.sensitiveWordService = sensitiveWordService;
@@ -78,14 +71,8 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
         this.aiCallLogMapper = aiCallLogMapper;
         this.pdfDocumentMapper = pdfDocumentMapper;
         this.redisUtils = redisUtils;
+        this.chatModelFactory = chatModelFactory;
     }
-    private final ObjectMapper objectMapper = new ObjectMapper();
-
-    private final OkHttpClient httpClient = new OkHttpClient.Builder()
-            .connectTimeout(30, TimeUnit.SECONDS)
-            .readTimeout(120, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .build();
 
     /**
      * 同步调用（非流式）。
@@ -111,25 +98,21 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
             throw new BizException(ResultCode.SENSITIVE_WORD);
         }
 
-        ArrayNode messages = buildMessages(userId, scene, question, sessionId, params);
+        List<Message> messages = buildMessages(userId, scene, question, sessionId, params);
         long start = System.currentTimeMillis();
 
         try {
-            String responseBody = doChat(messages, false);
-            JsonNode root = objectMapper.readTree(responseBody);
-            String content = root.path("choices").path(0).path("message").path("content").asText();
-            int promptTokens = root.path("usage").path("prompt_tokens").asInt();
-            int completionTokens = root.path("usage").path("completion_tokens").asInt();
+            ChatResult result = callModel(messages);
 
             // 持久化消息
             if (sessionId != null) {
                 chatMemoryService.saveMessage(sessionId, "user", question, null);
-                chatMemoryService.saveMessage(sessionId, "assistant", content, completionTokens);
+                chatMemoryService.saveMessage(sessionId, "assistant", result.content(), result.completionTokens());
             }
 
-            logCall(userId, scene, promptTokens, completionTokens,
+            logCall(userId, scene, result.promptTokens(), result.completionTokens(),
                     (int) (System.currentTimeMillis() - start), 0, null);
-            return content;
+            return result.content();
         } catch (BizException e) {
             throw e;
         } catch (Exception e) {
@@ -140,25 +123,16 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
         }
     }
 
-    /**
-     * 流式调用（SSE）。
-     *
-     * @return SseEmitter，前端 EventSource 接收
-     */
     /** 后台内部AI调用：不占用学生限额，不做输入敏感词拦截，也不保存会话。 */
     @Override
     public String internalChat(Long userId, String scene, String question, Map<String, String> params) {
-        ArrayNode messages = buildMessages(userId, scene, question, null, params);
+        List<Message> messages = buildMessages(userId, scene, question, null, params);
         long start = System.currentTimeMillis();
         try {
-            String responseBody = doChat(messages, false);
-            JsonNode root = objectMapper.readTree(responseBody);
-            String content = root.path("choices").path(0).path("message").path("content").asText();
-            logCall(userId, scene,
-                    root.path("usage").path("prompt_tokens").asInt(),
-                    root.path("usage").path("completion_tokens").asInt(),
+            ChatResult result = callModel(messages);
+            logCall(userId, scene, result.promptTokens(), result.completionTokens(),
                     (int) (System.currentTimeMillis() - start), 0, null);
-            return content;
+            return result.content();
         } catch (Exception e) {
             logCall(userId, scene, 0, 0,
                     (int) (System.currentTimeMillis() - start), 1, e.getMessage());
@@ -166,6 +140,11 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
         }
     }
 
+    /**
+     * 流式调用（SSE）。
+     *
+     * @return SseEmitter，前端 EventSource 接收
+     */
     @Override
     public SseEmitter streamChat(Long userId, String scene, String question, Long sessionId, Map<String, String> params) {
         return streamChat(userId, scene, question, sessionId, params,
@@ -179,7 +158,7 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
             throw new BizException(ResultCode.SENSITIVE_WORD);
         }
 
-        ArrayNode messages = buildMessages(userId, scene, question, sessionId, params);
+        List<Message> messages = buildMessages(userId, scene, question, sessionId, params);
         long start = System.currentTimeMillis();
 
         // 持久化用户消息
@@ -187,53 +166,56 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
             chatMemoryService.saveMessage(sessionId, "user", question, null);
         }
 
-        Request request = buildStreamRequest(messages);
-        httpClient.newCall(request).enqueue(new Callback() {
-            private final StringBuilder fullContent = new StringBuilder();
+        ChatModel chatModel;
+        try {
+            chatModel = chatModelFactory.resolve(aiConfigHolder);
+        } catch (Exception e) {
+            failStream(userId, scene, start, emitter, e);
+            return emitter;
+        }
 
-            @Override
-            public void onFailure(Call call, IOException e) {
-                log.error("AI流式调用失败: userId={}, scene={}", userId, scene, e);
-                logCall(userId, scene, 0, 0,
-                        (int) (System.currentTimeMillis() - start), 1, e.getMessage());
-                try {
-                    emitter.send(SseEmitter.event().name("error").data("AI服务暂时不可用"));
-                } catch (IOException ignored) {
-                }
-                emitter.completeWithError(e);
+        StringBuilder fullContent = new StringBuilder();
+        // 保证完成 / 失败 / 主动取消三条路径中只有一条执行收尾逻辑
+        AtomicBoolean finished = new AtomicBoolean(false);
+        AtomicReference<Disposable> subscription = new AtomicReference<>();
+        Runnable cancelSubscription = () -> {
+            Disposable disposable = subscription.getAndSet(null);
+            if (disposable != null && !disposable.isDisposed()) {
+                disposable.dispose();
             }
+        };
+        emitter.onCompletion(cancelSubscription);
+        emitter.onTimeout(cancelSubscription);
+        emitter.onError(error -> cancelSubscription.run());
 
-            @Override
-            public void onResponse(Call call, Response response) throws IOException {
-                try (ResponseBody body = response.body()) {
-                    if (!response.isSuccessful() || body == null) {
-                        String err = "HTTP " + response.code();
-                        logCall(userId, scene, 0, 0,
-                                (int) (System.currentTimeMillis() - start), 1, err);
-                        emitter.send(SseEmitter.event().name("error").data("AI服务返回错误"));
-                        emitter.complete();
+        Disposable disposable = chatModel.stream(new Prompt(messages)).subscribe(
+                response -> {
+                    if (finished.get()) {
                         return;
                     }
-                    BufferedSource source = body.source();
-                    while (!source.exhausted()) {
-                        String line = source.readUtf8Line();
-                        if (line == null) break;
-                        if (line.startsWith("data: ")) {
-                            String data = line.substring(6).trim();
-                            if ("[DONE]".equals(data)) {
-                                break;
-                            }
-                            try {
-                                JsonNode chunk = objectMapper.readTree(data);
-                                String delta = chunk.path("choices").path(0).path("delta").path("content").asText("");
-                                if (!delta.isEmpty()) {
-                                    fullContent.append(delta);
-                                    emitter.send(SseEmitter.event().name("delta").data(delta));
-                                }
-                            } catch (Exception parseEx) {
-                                log.warn("SSE解析失败: {}", data);
-                            }
+                    String delta = extractContent(response);
+                    if (delta.isEmpty()) {
+                        return;
+                    }
+                    fullContent.append(delta);
+                    try {
+                        emitter.send(SseEmitter.event().name("delta").data(delta));
+                    } catch (Exception e) {
+                        // 客户端断开等发送失败：终止上游流并记录失败日志
+                        if (finished.compareAndSet(false, true)) {
+                            cancelSubscription.run();
+                            failStream(userId, scene, start, emitter, e);
                         }
+                    }
+                },
+                error -> {
+                    if (finished.compareAndSet(false, true)) {
+                        failStream(userId, scene, start, emitter, error);
+                    }
+                },
+                () -> {
+                    if (!finished.compareAndSet(false, true)) {
+                        return;
                     }
                     // 持久化 assistant 回复
                     if (sessionId != null && fullContent.length() > 0) {
@@ -241,19 +223,59 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
                     }
                     logCall(userId, scene, 0, 0,
                             (int) (System.currentTimeMillis() - start), 0, null);
-                    emitter.send(SseEmitter.event().name("done").data("[DONE]"));
+                    try {
+                        emitter.send(SseEmitter.event().name("done").data("[DONE]"));
+                    } catch (Exception e) {
+                        log.warn("AI流式调用发送done事件失败(客户端可能已断开): {}", e.getMessage());
+                    }
                     emitter.complete();
-                } catch (Exception e) {
-                    log.error("SSE处理异常", e);
-                    emitter.completeWithError(e);
-                }
-            }
-        });
+                });
+        subscription.set(disposable);
+        // 若流在 subscribe 返回前已同步结束/取消，补一次资源释放
+        if (finished.get()) {
+            cancelSubscription.run();
+        }
 
         return emitter;
     }
 
     // ==================== 内部方法 ====================
+
+    /** 执行一次同步模型调用，并提取文本与 token 用量 */
+    private ChatResult callModel(List<Message> messages) {
+        ChatModel chatModel = chatModelFactory.resolve(aiConfigHolder);
+        ChatResponse response = chatModel.call(new Prompt(messages));
+        Usage usage = response == null || response.getMetadata() == null ? null : response.getMetadata().getUsage();
+        int promptTokens = usage == null || usage.getPromptTokens() == null ? 0 : usage.getPromptTokens().intValue();
+        int completionTokens = usage == null || usage.getGenerationTokens() == null
+                ? 0 : usage.getGenerationTokens().intValue();
+        return new ChatResult(extractContent(response), promptTokens, completionTokens);
+    }
+
+    /** 从 ChatResponse 中提取文本内容（兼容空响应 / 空增量块） */
+    private String extractContent(ChatResponse response) {
+        if (response == null) {
+            return "";
+        }
+        Generation generation = response.getResult();
+        if (generation == null || generation.getOutput() == null) {
+            return "";
+        }
+        String text = generation.getOutput().getText();
+        return text == null ? "" : text;
+    }
+
+    /** 流式调用失败统一收尾：记录日志、发送 error 事件并结束 SSE（complete 而非 completeWithError，避免重复触发错误处理） */
+    private void failStream(Long userId, String scene, long start, SseEmitter emitter, Throwable error) {
+        log.error("AI流式调用失败: userId={}, scene={}", userId, scene, error);
+        logCall(userId, scene, 0, 0,
+                (int) (System.currentTimeMillis() - start), 1, error.getMessage());
+        try {
+            emitter.send(SseEmitter.event().name("error").data("AI服务暂时不可用"));
+        } catch (Exception ignored) {
+        }
+        emitter.complete();
+    }
 
     /** AI 是否已配置可用：apiKey 非空且非占位符 */
     @Override
@@ -271,34 +293,34 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
         }
     }
 
-    /** 构建消息数组（system + 历史上下文 + user） */
-    private ArrayNode buildMessages(Long userId, String scene, String question, Long sessionId, Map<String, String> params) {
-        ArrayNode messages = objectMapper.createArrayNode();
+    /** 构建 Spring AI 消息列表（system + PDF 上下文 + 历史上下文 + user） */
+    private List<Message> buildMessages(Long userId, String scene, String question, Long sessionId, Map<String, String> params) {
+        List<Message> messages = new ArrayList<>();
 
         // 1. system prompt（从模板表加载）
         String systemPrompt = getPromptTemplate(scene, params);
         if (StrUtil.isNotBlank(systemPrompt)) {
-            messages.add(objectMapper.createObjectNode()
-                    .put("role", "system")
-                    .put("content", systemPrompt));
+            messages.add(new SystemMessage(systemPrompt));
         }
 
         // 2. PDF 场景：注入文档全文
         if (Constants.SCENE_PDF.equals(scene) && params != null && params.containsKey("docId")) {
             String docContext = buildPdfContext(userId, Long.parseLong(params.get("docId")));
             if (StrUtil.isNotBlank(docContext)) {
-                messages.add(objectMapper.createObjectNode()
-                        .put("role", "system")
-                        .put("content", "以下是用户上传的PDF文档内容，请基于此回答问题：\n\n" + docContext));
+                messages.add(new SystemMessage("以下是用户上传的PDF文档内容，请基于此回答问题：\n\n" + docContext));
             }
         }
 
         // 3. 会话历史（chat/pdf 场景）
         if (sessionId != null) {
             for (AiMessage msg : chatMemoryService.getRecentContext(sessionId)) {
-                messages.add(objectMapper.createObjectNode()
-                        .put("role", msg.getRole())
-                        .put("content", msg.getContent()));
+                String content = msg.getContent() == null ? "" : msg.getContent();
+                String role = msg.getRole() == null ? "user" : msg.getRole().trim().toLowerCase();
+                switch (role) {
+                    case "assistant" -> messages.add(new AssistantMessage(content));
+                    case "system" -> messages.add(new SystemMessage(content));
+                    default -> messages.add(new UserMessage(content));
+                }
             }
         }
 
@@ -369,19 +391,17 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
                     + "\n\n请结合我的报名偏好（类别/主题/时间）、活动热度、时间冲突，推荐最适合我的活动，只输出 JSON："
                     + "{\"recommends\":[{\"id\":数字,\"reason\":\"推荐理由（不超过40字）\"}]}，最多选 5 个，没有合适输出 {\"recommends\":[]}。";
         }
-        messages.add(objectMapper.createObjectNode()
-                .put("role", "user")
-                .put("content", userContent));
+        messages.add(new UserMessage(userContent));
 
         return messages;
     }
 
     /** 获取场景对应的提示词模板 */
     private String getPromptTemplate(String scene, Map<String, String> params) {
-        PromptTemplate tpl = promptTemplateMapper.selectOne(MapperQueries.limit(new LambdaQueryWrapper<PromptTemplate>()
+        PromptTemplate tpl = promptTemplateMapper.selectOne(new LambdaQueryWrapper<PromptTemplate>()
                 .eq(PromptTemplate::getScene, scene)
                 .eq(PromptTemplate::getEnabled, 1)
-                .orderByDesc(PromptTemplate::getUpdateTime), 1));
+                .orderByDesc(PromptTemplate::getUpdateTime), false);
         if (tpl != null && StrUtil.isNotBlank(tpl.getContent())) {
             String content = tpl.getContent();
             if (params != null) {
@@ -422,64 +442,6 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
         return text.length() > 8000 ? text.substring(0, 8000) : text;
     }
 
-    /** 执行同步 HTTP 调用 */
-    private String doChat(ArrayNode messages, boolean stream) throws IOException {
-        ObjectNode body = objectMapper.createObjectNode();
-        body.put("model", aiConfigHolder.getModel());
-        body.set("messages", messages);
-        body.put("temperature", aiConfigHolder.getTemperature());
-        body.put("max_tokens", aiConfigHolder.getMaxTokens());
-        body.put("stream", stream);
-
-        Request request = new Request.Builder()
-                .url(aiConfigHolder.getBaseUrl() + "/v1/chat/completions")
-                .header("Authorization", "Bearer " + aiConfigHolder.getApiKey())
-                .header("Content-Type", "application/json")
-                .post(RequestBody.create(objectMapper.writeValueAsString(body), MediaType.parse("application/json")))
-                .build();
-
-        int retryTimes = aiConfigHolder.getRetryTimes();
-        IOException lastEx = null;
-        for (int i = 0; i <= retryTimes; i++) {
-            try (Response response = httpClient.newCall(request).execute()) {
-                if (response.isSuccessful() && response.body() != null) {
-                    return response.body().string();
-                }
-                String errBody = response.body() != null ? response.body().string() : "";
-                log.warn("AI调用失败(第{}次): code={}, body={}", i + 1, response.code(), errBody);
-                if (response.code() == 401 || response.code() == 403) {
-                    throw new IOException("API Key无效或无权限: " + response.code());
-                }
-            } catch (IOException e) {
-                lastEx = e;
-                log.warn("AI调用异常(第{}次): {}", i + 1, e.getMessage());
-            }
-        }
-        throw lastEx != null ? lastEx : new IOException("AI调用失败");
-    }
-
-    /** 构建流式请求 */
-    private Request buildStreamRequest(ArrayNode messages) {
-        ObjectNode body = objectMapper.createObjectNode();
-        body.put("model", aiConfigHolder.getModel());
-        body.set("messages", messages);
-        body.put("temperature", aiConfigHolder.getTemperature());
-        body.put("max_tokens", aiConfigHolder.getMaxTokens());
-        body.put("stream", true);
-
-        try {
-            return new Request.Builder()
-                    .url(aiConfigHolder.getBaseUrl() + "/v1/chat/completions")
-                    .header("Authorization", "Bearer " + aiConfigHolder.getApiKey())
-                    .header("Content-Type", "application/json")
-                    .header("Accept", "text/event-stream")
-                    .post(RequestBody.create(objectMapper.writeValueAsString(body), MediaType.parse("application/json")))
-                    .build();
-        } catch (Exception e) {
-            throw new BizException(ResultCode.SYSTEM_ERROR, "构建AI请求失败");
-        }
-    }
-
     /** 记录调用日志 */
     private void logCall(Long userId, String scene, int promptTokens, int completionTokens,
                          int costMs, int status, String errorMsg) {
@@ -498,5 +460,9 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
         } catch (Exception e) {
             log.error("记录AI调用日志失败", e);
         }
+    }
+
+    /** 同步调用结果：文本 + token 用量 */
+    private record ChatResult(String content, int promptTokens, int completionTokens) {
     }
 }

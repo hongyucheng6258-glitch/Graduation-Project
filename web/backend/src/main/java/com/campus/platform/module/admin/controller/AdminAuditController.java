@@ -1,5 +1,7 @@
 package com.campus.platform.module.admin.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.module.admin.audit.AdminOperation;
 import com.campus.platform.module.admin.audit.AdminPermission;
 
@@ -15,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/admin/audit")
 @RequiredArgsConstructor
 public class AdminAuditController {
@@ -23,8 +26,8 @@ public class AdminAuditController {
     @GetMapping("/pending")
     public Result<PageResult<?>> pendingList(
             @RequestParam(defaultValue = "idle") String type,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize,
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(defaultValue = "false") boolean riskOnly) {
         return Result.ok(auditService.pendingList(type, pageNum, pageSize, riskOnly));
     }
@@ -44,8 +47,8 @@ public class AdminAuditController {
             @RequestParam String type,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Long record,
-            @RequestParam(defaultValue = "1") int pageNum,
-            @RequestParam(defaultValue = "10") int pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") int pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") int pageSize) {
         return Result.ok(auditService.allList(type, keyword, record, pageNum, pageSize));
     }
 

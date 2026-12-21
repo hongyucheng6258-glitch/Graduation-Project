@@ -1,11 +1,11 @@
 package com.campus.platform.module.ai.rag;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.ai.rag.IKnowledgeService;
 
 
 import com.campus.platform.module.ai.rag.IKnowledgeAnswerService;
 import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.ai.agent.AgentModelClient;
@@ -63,9 +63,8 @@ public class KnowledgeAnswerServiceImpl implements IKnowledgeAnswerService {
         if (sessionId != null) {
             validateSession(userId, sessionId, document.pdfId(), false);
         }
-        var recent = sessionId == null ? List.<AiMessage>of() : messages.selectList(
-                MapperQueries.limit(new LambdaQueryWrapper<AiMessage>().eq(AiMessage::getSessionId, sessionId)
-                        .orderByDesc(AiMessage::getId), 4));
+        var recent = sessionId == null ? List.<AiMessage>of() : messages.selectPage(new Page<>(1, 4, false), new LambdaQueryWrapper<AiMessage>().eq(AiMessage::getSessionId, sessionId)
+                        .orderByDesc(AiMessage::getId)).getRecords();
         Reply reply = generate(userId, documentId, question, recent);
         if (sessionId != null) {
             transaction.executeWithoutResult(tx -> {

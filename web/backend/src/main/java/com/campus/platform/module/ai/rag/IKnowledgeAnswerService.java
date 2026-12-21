@@ -1,6 +1,5 @@
 package com.campus.platform.module.ai.rag;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.ai.agent.AgentModelClient;

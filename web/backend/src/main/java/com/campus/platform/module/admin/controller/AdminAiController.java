@@ -1,5 +1,7 @@
 package com.campus.platform.module.admin.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.module.admin.audit.AdminOperation;
 import com.campus.platform.module.admin.audit.AdminPermission;
 
@@ -21,6 +23,7 @@ import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
 
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/admin/ai")
 @RequiredArgsConstructor
 public class AdminAiController {
@@ -71,8 +74,8 @@ public class AdminAiController {
             @RequestParam(required = false) Long userId,
             @RequestParam(required = false) String scene,
             @RequestParam(required = false) Integer status,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(aiAdminService.listLogs(userId, scene, status, pageNum, pageSize));
     }
 }

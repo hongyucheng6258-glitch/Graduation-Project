@@ -58,7 +58,8 @@ public class ContentAiAuditServiceImpl implements IContentAiAuditService {
     public ContentAiAuditServiceImpl(LostFoundMapper lostFoundMapper, IdleItemMapper idleItemMapper,
                                      ActivityMapper activityMapper, PostMapper postMapper,
                                      StudyPartnerMapper studyPartnerMapper, IAiGatewayService aiGatewayService,
-                                     AiConfigHolder aiConfigHolder, SystemConfigHolder systemConfigHolder) {
+                                     AiConfigHolder aiConfigHolder, SystemConfigHolder systemConfigHolder,
+                                     ObjectMapper objectMapper) {
         this.lostFoundMapper = lostFoundMapper;
         this.idleItemMapper = idleItemMapper;
         this.activityMapper = activityMapper;
@@ -67,8 +68,9 @@ public class ContentAiAuditServiceImpl implements IContentAiAuditService {
         this.aiGatewayService = aiGatewayService;
         this.aiConfigHolder = aiConfigHolder;
         this.systemConfigHolder = systemConfigHolder;
+        this.objectMapper = objectMapper;
     }
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final ObjectMapper objectMapper;
 
 
     @Override

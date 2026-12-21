@@ -2,6 +2,7 @@ package com.campus.platform.module.ai.faq;
 
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.ResultCode;
+import com.campus.platform.config.CampusFaqProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -29,8 +30,7 @@ import java.util.concurrent.TimeUnit;
 @ConditionalOnProperty(name = "campus.faq.enabled", havingValue = "true")
 public class FaqVectorClient {
     private static final MediaType JSON = MediaType.get("application/json");
-    private final OkHttpClient http = new OkHttpClient.Builder()
-            .callTimeout(Duration.ofSeconds(15)).followRedirects(false).build();
+    private final OkHttpClient http;
     private final ObjectMapper json;
     private final String embeddingUrl;
     private final String embeddingModel;
@@ -38,23 +38,13 @@ public class FaqVectorClient {
     private final int maxQuestionChars;
     private volatile Boolean collectionReady;
 
-    FaqVectorClient(ObjectMapper json,
-                    @Value("${campus.faq.embedding-url:http://127.0.0.1:11434}") String embeddingUrl,
-                    @Value("${campus.faq.embedding-model:bge-small-zh-v1.5-onnx}") String embeddingModel,
-                    @Value("${campus.faq.qdrant-url:http://127.0.0.1:6333}") String qdrantUrl,
-                    @Value("${campus.faq.collection:campus_faq_bge_small_onnx_v1}") String collection,
-                    @Value("${campus.faq.max-question-chars:400}") int maxQuestionChars) {
-        if (!collection.matches("[A-Za-z0-9_-]+")) {
-            throw new IllegalArgumentException("FAQ 向量集合名无效");
-        }
-        if (maxQuestionChars < 40 || maxQuestionChars > 2000) {
-            throw new IllegalArgumentException("FAQ 问题长度须在 40 至 2000 字符之间");
-        }
+    FaqVectorClient(ObjectMapper json, OkHttpClient okHttpClient, CampusFaqProperties properties) {
         this.json = json;
-        this.embeddingUrl = embeddingUrl.replaceAll("/+$", "") + "/api/embed";
-        this.embeddingModel = embeddingModel;
-        this.collectionUrl = qdrantUrl.replaceAll("/+$", "") + "/collections/" + collection;
-        this.maxQuestionChars = maxQuestionChars;
+        this.http = okHttpClient.newBuilder().callTimeout(Duration.ofSeconds(15)).build();
+        this.embeddingUrl = properties.embeddingUrl().replaceAll("/+$", "") + "/api/embed";
+        this.embeddingModel = properties.embeddingModel();
+        this.collectionUrl = properties.qdrantUrl().replaceAll("/+$", "") + "/collections/" + properties.collection();
+        this.maxQuestionChars = properties.maxQuestionChars();
     }
 
     record Hit(long faqId, String version, double score) {}

@@ -1,21 +1,18 @@
 package com.campus.platform.interceptor;
 
+import com.campus.platform.common.BizException;
 import com.campus.platform.common.Constants;
-import com.campus.platform.common.Result;
 import com.campus.platform.common.ResultCode;
 import com.campus.platform.common.UserContext;
 import com.campus.platform.module.auth.service.TokenService;
 import com.campus.platform.module.user.mapper.UserMapper;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.util.AntPathMatcher;
 import org.springframework.web.servlet.HandlerInterceptor;
 
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 /**
@@ -24,6 +21,9 @@ import java.util.List;
  * <p>从 {@code Authorization: Bearer <token>} 或 {@code ?token=} 取出 Sa-Token 会话，
  * 解析出学生 id 写入 {@link UserContext}。公开读取接口允许匿名访问；
  * 其余接口未登录返回 401，临时密码未修改时只放行改密接口。
+ *
+ * <p>鉴权失败时抛出 {@link BizException}，由 {@code GlobalExceptionHandler} 统一转为
+ * {@code Result} JSON 响应（HTTP 200 + 业务码），不再在这里手写响应体。
  */
 @Component
 @RequiredArgsConstructor
@@ -54,36 +54,39 @@ public class LoginInterceptor implements HandlerInterceptor {
 
     private final TokenService tokenService;
     private final UserMapper userMapper;
-    private final ObjectMapper objectMapper = new ObjectMapper();
     private final AntPathMatcher pathMatcher = new AntPathMatcher();
 
     @Override
-    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
+    public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        Long uid;
         try {
-            Long uid = tokenService.studentId(resolveToken(request));
-            if (uid == null) {
-                if (isPublicRead(request)) {
-                    return true;
-                }
-                writeUnauthorized(response, ResultCode.UNAUTHORIZED);
-                return false;
-            }
-            // 临时密码登录后必须先改密，改密接口之外一律拒绝
-            boolean pendingChange = userMapper.requiresPasswordChange(uid);
-            if (pendingChange && !isPasswordUpdate(request)) {
-                writeUnauthorized(response, ResultCode.FORBIDDEN);
-                return false;
-            }
-            UserContext.set(uid, Constants.ROLE_STUDENT);
-            return true;
+            uid = tokenService.studentId(resolveToken(request));
         } catch (Exception e) {
-            // 无效/过期会话：公开读取按匿名继续，受保护接口返回 401
+            // 无效/过期会话按未登录处理
+            uid = null;
+        }
+        if (uid == null) {
             if (isPublicRead(request)) {
                 return true;
             }
-            writeUnauthorized(response, ResultCode.UNAUTHORIZED);
-            return false;
+            throw new BizException(ResultCode.UNAUTHORIZED);
         }
+        // 临时密码登录后必须先改密，改密接口之外一律拒绝
+        boolean pendingChange;
+        try {
+            pendingChange = userMapper.requiresPasswordChange(uid);
+        } catch (Exception e) {
+            // 与令牌解析异常一致：公开读取按匿名继续，受保护接口视为未登录
+            if (isPublicRead(request)) {
+                return true;
+            }
+            throw new BizException(ResultCode.UNAUTHORIZED);
+        }
+        if (pendingChange && !isPasswordUpdate(request)) {
+            throw new BizException(ResultCode.FORBIDDEN);
+        }
+        UserContext.set(uid, Constants.ROLE_STUDENT);
+        return true;
     }
 
     @Override
@@ -121,12 +124,5 @@ public class LoginInterceptor implements HandlerInterceptor {
         }
         // 兼容 query 参数（SSE EventSource 无法自定义 Header 的场景）
         return request.getParameter("token");
-    }
-
-    protected void writeUnauthorized(HttpServletResponse response, ResultCode rc) throws Exception {
-        response.setStatus(HttpServletResponse.SC_OK);
-        response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        response.setCharacterEncoding(StandardCharsets.UTF_8.name());
-        response.getWriter().write(objectMapper.writeValueAsString(Result.fail(rc)));
     }
 }

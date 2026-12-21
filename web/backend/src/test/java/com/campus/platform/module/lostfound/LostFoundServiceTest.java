@@ -1,5 +1,6 @@
 package com.campus.platform.module.lostfound;
 
+import static org.mockito.ArgumentMatchers.eq;
 import com.campus.platform.module.message.service.impl.MessageServiceImpl;
 
 import com.campus.platform.module.ai.service.ContentAiAuditServiceImpl;
@@ -206,7 +207,7 @@ class LostFoundServiceTest {
         @Test
         @DisplayName("多次申请时按 id 倒序取最新一条（服务层已配置 orderByDesc，返回最新记录）")
         void myClaim_shouldReturnLatestById() {
-            when(claimMapper.selectOne(any())).thenReturn(claim(31L, 10L, 9L, 2));
+            when(claimMapper.selectOne(any(), eq(false))).thenReturn(claim(31L, 10L, 9L, 2));
             User u = new User();
             u.setId(9L);
             u.setNickname("小明");
@@ -219,7 +220,7 @@ class LostFoundServiceTest {
             assertThat(vo.getStatus()).isEqualTo(2);
             // 注释说明：orderByDesc(LostFoundClaim::getId) 在服务实现中显式配置，
             // 单测环境无 MyBatis lambda 缓存，不做 SQL 片段级断言（避免误报）。
-            verify(claimMapper).selectOne(any());
+            verify(claimMapper).selectOne(any(), eq(false));
         }
     }
 }

@@ -242,12 +242,14 @@ class WrongQuestionServiceTest {
     void todayReview_shouldFilterPendingOrDue() {
         WrongQuestion due = owned(1L, Constants.WQ_STATUS_PENDING, 1, 0);
         due.setNextReviewTime(LocalDateTime.now());
-        when(wrongQuestionMapper.selectList(any(Wrapper.class))).thenReturn(List.of(due));
+        Page<WrongQuestion> duePage = new Page<>();
+        duePage.setRecords(List.of(due));
+        when(wrongQuestionMapper.selectPage(any(), any(Wrapper.class))).thenReturn(duePage);
 
         List<WrongQuestion> list = service.todayReview(USER_ID);
 
         assertThat(list).hasSize(1);
-        verify(wrongQuestionMapper).selectList(any(Wrapper.class));
+        verify(wrongQuestionMapper).selectPage(any(), any(Wrapper.class));
     }
 
     @Test

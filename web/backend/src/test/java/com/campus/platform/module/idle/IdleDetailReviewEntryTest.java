@@ -1,5 +1,6 @@
 package com.campus.platform.module.idle;
 
+import static org.mockito.ArgumentMatchers.eq;
 import com.campus.platform.module.ai.service.ContentAiAuditServiceImpl;
 
 import com.campus.platform.module.message.service.impl.MessageServiceImpl;
@@ -65,7 +66,7 @@ class IdleDetailReviewEntryTest {
     @Test
     void detailExposesReviewAppointmentForBuyerAfterFinish() {
         when(idleItemMapper.selectById(ITEM_ID)).thenReturn(item());
-        when(appointmentMapper.selectOne(any())).thenReturn(null, appointment());
+        when(appointmentMapper.selectOne(any(), eq(false))).thenReturn(null, appointment());
         when(reviewMapper.selectCount(any())).thenReturn(0L);
         when(reviewMapper.selectList(any())).thenReturn(List.of());
 
@@ -79,7 +80,7 @@ class IdleDetailReviewEntryTest {
     @Test
     void detailExposesReviewAppointmentForSellerAfterFinish() {
         when(idleItemMapper.selectById(ITEM_ID)).thenReturn(item());
-        when(appointmentMapper.selectOne(any())).thenReturn(null, appointment());
+        when(appointmentMapper.selectOne(any(), eq(false))).thenReturn(null, appointment());
         when(reviewMapper.selectCount(any())).thenReturn(1L);
         when(reviewMapper.selectList(any())).thenReturn(List.of());
 

@@ -1,6 +1,5 @@
 package com.campus.platform.module.idle.service;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.idle.mapper.IdleAppointmentMapper;
 import com.campus.platform.module.idle.vo.PendingAppointmentVO;
 import com.campus.platform.module.idle.mapper.IdleReviewMapper;
@@ -16,7 +15,6 @@ import com.campus.platform.module.idle.entity.IdleReview;
 import com.campus.platform.module.idle.entity.IdleItem;
 import com.campus.platform.module.ai.service.IContentAiAuditService;
 import com.campus.platform.module.message.service.IMessageService;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;

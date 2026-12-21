@@ -1,5 +1,6 @@
 package com.campus.platform.module.notice;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.activity.mapper.ActivityMapper;
 import com.campus.platform.module.admin.service.impl.AdminNoticeServiceImpl;
 import com.campus.platform.module.idle.mapper.IdleItemMapper;
@@ -65,20 +66,20 @@ class NoticeHomeAggregateCacheTest {
     @Test
     @DisplayName("首页聚合第二次读取走缓存，不再重复 4 次查询")
     void homeAggregate_shouldHitCacheOnSecondCall() {
-        when(noticeMapper.selectList(any())).thenReturn(List.of());
-        when(idleItemMapper.selectList(any())).thenReturn(List.of());
-        when(activityMapper.selectList(any())).thenReturn(List.of());
-        when(lostFoundMapper.selectList(any())).thenReturn(List.of());
+        when(noticeMapper.selectPage(any(), any())).thenReturn(new Page<>());
+        when(idleItemMapper.selectPage(any(), any())).thenReturn(new Page<>());
+        when(activityMapper.selectPage(any(), any())).thenReturn(new Page<>());
+        when(lostFoundMapper.selectPage(any(), any())).thenReturn(new Page<>());
 
         HomeAggregateVO first = noticeService.homeAggregate();
         HomeAggregateVO second = noticeService.homeAggregate();
 
         assertThat(first).isNotNull();
         assertThat(second).isNotNull();
-        verify(noticeMapper, times(1)).selectList(any());
-        verify(idleItemMapper, times(1)).selectList(any());
-        verify(activityMapper, times(1)).selectList(any());
-        verify(lostFoundMapper, times(1)).selectList(any());
+        verify(noticeMapper, times(1)).selectPage(any(), any());
+        verify(idleItemMapper, times(1)).selectPage(any(), any());
+        verify(activityMapper, times(1)).selectPage(any(), any());
+        verify(lostFoundMapper, times(1)).selectPage(any(), any());
     }
 
     @Test

@@ -2,7 +2,7 @@ package com.campus.platform.module.admin.service.impl;
 
 import com.campus.platform.module.admin.service.IAiAdminService;
 import jakarta.annotation.Resource;
-import cn.hutool.core.bean.BeanUtil;
+import com.campus.platform.module.admin.converter.AiConfigConverter;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -57,7 +57,7 @@ public class AiAdminServiceImpl implements IAiAdminService {
         for (int index = 0; index < configs.size(); index++) {
             AiConfig config = configs.get(index);
             if (API_KEY.equals(config.getConfigKey())) {
-                BeanUtil.copyProperties(config, keyConfig, "configValue");
+                AiConfigConverter.INSTANCE.copyKeepingConfigValue(config, keyConfig);
                 configs.set(index, keyConfig);
                 return configs;
             }

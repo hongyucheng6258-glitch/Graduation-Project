@@ -5,10 +5,10 @@ import com.campus.platform.common.BizException;
 import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.ai.entity.Faq;
 import com.campus.platform.module.ai.mapper.FaqMapper;
-import jakarta.annotation.PreDestroy;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import com.campus.platform.config.CampusFaqProperties;
+import org.springframework.core.task.TaskExecutor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -22,8 +22,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -43,12 +41,10 @@ public class FaqServiceImpl implements IFaqService {
     private FaqVectorClient vectors;
     @Resource
     private TransactionTemplate transaction;
-    @Value("${campus.faq.min-score:0.80}")
-    private double minScore;
-    @Value("${campus.faq.margin:0.03}")
-    private double margin;
-
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    @Resource
+    private CampusFaqProperties properties;
+    @Resource(name = "faqIndexExecutor")
+    private TaskExecutor worker;
     private final AtomicBoolean working = new AtomicBoolean();
 
     @Override
@@ -170,10 +166,10 @@ public class FaqServiceImpl implements IFaqService {
             return Optional.empty();
         }
         var top = candidates.get(0);
-        if (top.getValue() < minScore) {
+        if (top.getValue() < properties.minScore()) {
             return Optional.empty();
         }
-        if (candidates.size() > 1 && top.getValue() - candidates.get(1).getValue() < margin) {
+        if (candidates.size() > 1 && top.getValue() - candidates.get(1).getValue() < properties.margin()) {
             return Optional.empty();
         }
         Faq faq = rows.get(top.getKey());
@@ -347,10 +343,5 @@ public class FaqServiceImpl implements IFaqService {
             }
         }
         return List.copyOf(questions);
-    }
-
-    @PreDestroy
-    void stopWorker() {
-        worker.shutdownNow();
     }
 }

@@ -30,15 +30,13 @@ public class AgentModelClient {
 
     private final AiConfigHolder config;
     private final ObjectMapper json;
-    private final OkHttpClient http = new OkHttpClient.Builder()
-            .retryOnConnectionFailure(false)
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .build();
+    private final OkHttpClient http;
 
-    public AgentModelClient(AiConfigHolder config, ObjectMapper json) {
+    public AgentModelClient(AiConfigHolder config, ObjectMapper json, OkHttpClient okHttpClient) {
         this.config = config;
         this.json = json;
+        // 共享连接池，仅关闭连接失败自动重试，避免自动重放工具调用请求
+        this.http = okHttpClient.newBuilder().retryOnConnectionFailure(false).build();
     }
 
     public ObjectNode complete(List<ObjectNode> messages, List<ObjectNode> tools, Duration timeout) {

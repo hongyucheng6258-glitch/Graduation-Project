@@ -1,8 +1,8 @@
 package com.campus.platform.module.lostfound.service.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.lostfound.service.ILostMatchService;
 import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import cn.hutool.core.util.StrUtil;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.Constants;
@@ -41,7 +41,8 @@ public class LostMatchServiceImpl implements ILostMatchService {
     private UserMapper userMapper;
     @Resource
     private IAiGatewayService aiGatewayService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Resource
+    private ObjectMapper objectMapper;
 
     /** 智能匹配：返回可能的拾到记录（最多 3 条，AI 排序） */
     @Override
@@ -51,11 +52,11 @@ public class LostMatchServiceImpl implements ILostMatchService {
                     "AI 服务暂不可用（未配置 API Key），可稍后重试");
         }
         // 1. 检索进行中的"拾到"记录（审核通过）
-        List<LostFound> candidates = lostFoundMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<LostFound>()
+        List<LostFound> candidates = lostFoundMapper.selectPage(new Page<>(1, MAX_CANDIDATES, false), new LambdaQueryWrapper<LostFound>()
                 .eq(LostFound::getAuditStatus, Constants.AUDIT_PASS)
                 .eq(LostFound::getStatus, Constants.LF_DOING)
                 .eq(LostFound::getType, 1)
-                .orderByDesc(LostFound::getId), MAX_CANDIDATES));
+                .orderByDesc(LostFound::getId)).getRecords();
         if (candidates.isEmpty()) {
             return Collections.emptyList();
         }

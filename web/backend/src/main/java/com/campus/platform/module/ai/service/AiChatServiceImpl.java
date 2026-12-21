@@ -65,7 +65,8 @@ public class AiChatServiceImpl implements IAiChatService {
     @Resource
     private WrongQuestionGeneratedMapper wrongQuestionGeneratedMapper;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Resource
+    private ObjectMapper objectMapper;
 
     /** 新建会话 */
     @Override

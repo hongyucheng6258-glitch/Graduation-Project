@@ -1,5 +1,7 @@
 package com.campus.platform.module.ai.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.module.ai.service.IWrongQuestionService;
 import com.campus.platform.module.ai.vo.WrongQuestionStatsVO;
 import com.campus.platform.module.ai.vo.GeneratedQuestionVO;
@@ -20,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/wrong-question")
 @RequiredArgsConstructor
 public class WrongQuestionController {
@@ -32,8 +35,8 @@ public class WrongQuestionController {
             @RequestParam(required = false) String subject,
             @RequestParam(required = false) Integer status,
             @RequestParam(required = false) String sort,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(wrongQuestionService.list(UserContext.getUid(), subject, status, sort, pageNum, pageSize));
     }
 

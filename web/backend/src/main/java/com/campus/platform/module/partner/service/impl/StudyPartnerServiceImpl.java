@@ -1,6 +1,5 @@
 package com.campus.platform.module.partner.service.impl;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -39,7 +38,8 @@ public class StudyPartnerServiceImpl extends ServiceImpl<StudyPartnerMapper, Stu
     @Resource
     private IContentAiAuditService contentAiAuditService;
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Resource
+    private ObjectMapper objectMapper;
 
     /** 发布（待审核） */
     @Override
@@ -108,11 +108,11 @@ public class StudyPartnerServiceImpl extends ServiceImpl<StudyPartnerMapper, Stu
                     "AI 服务暂不可用（未配置 API Key），可稍后重试");
         }
         String subject = dto.getSubject().trim();
-        List<StudyPartner> candidates = baseMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<StudyPartner>()
+        List<StudyPartner> candidates = baseMapper.selectPage(new Page<>(1, 20, false), new LambdaQueryWrapper<StudyPartner>()
                 .eq(StudyPartner::getAuditStatus, Constants.AUDIT_PASS)
                 .eq(StudyPartner::getStatus, Constants.LF_DOING)
                 .ne(StudyPartner::getUserId, userId)
-                .like(StudyPartner::getSubject, subject.substring(0, Math.min(subject.length(), 2))), 20));
+                .like(StudyPartner::getSubject, subject.substring(0, Math.min(subject.length(), 2)))).getRecords();
         if (candidates.isEmpty()) {
             return Collections.emptyList();
         }

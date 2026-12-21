@@ -1,5 +1,6 @@
 package com.campus.platform.module.drawgame.service;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.drawgame.service.impl.DrawGuessRoomServiceImpl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
@@ -59,7 +60,7 @@ class DrawGuessRoomServiceTest {
     @BeforeEach
     void setUp() {
         service = new DrawGuessRoomServiceImpl(roomMapper, memberMapper, roundMapper, wordMapper,
-                userMapper, uploadResourceMapper, uploadService, sessions);
+                userMapper, uploadResourceMapper, uploadService, sessions, new ObjectMapper());
         User owner = new User();
         owner.setId(7L);
         owner.setNickname("画手小林");
@@ -162,13 +163,17 @@ class DrawGuessRoomServiceTest {
         inactiveMembership.setRoomId(created.id());
         inactiveMembership.setUserId(7L);
         inactiveMembership.setActive(false);
-        when(memberMapper.selectList(any(QueryWrapper.class))).thenReturn(List.of(inactiveMembership));
+        when(memberMapper.selectPage(any(), any(QueryWrapper.class))).thenAnswer(inv -> {
+            Page<DrawGuessMember> page = new Page<>();
+            page.setRecords(List.of(inactiveMembership));
+            return page;
+        });
 
         List<DrawGuessRoomVO> recent = service.recentRooms(7L);
 
         assertTrue(recent.isEmpty());
         ArgumentCaptor<QueryWrapper<DrawGuessMember>> query = ArgumentCaptor.forClass(QueryWrapper.class);
-        verify(memberMapper).selectList(query.capture());
+        verify(memberMapper).selectPage(any(), query.capture());
         assertTrue(query.getValue().getSqlSegment().toLowerCase().contains("active"));
     }
 

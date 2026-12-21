@@ -1,6 +1,5 @@
 package com.campus.platform.module.ai.gateway;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.module.ai.entity.AiMessage;
 import com.campus.platform.module.ai.mapper.AiMessageMapper;

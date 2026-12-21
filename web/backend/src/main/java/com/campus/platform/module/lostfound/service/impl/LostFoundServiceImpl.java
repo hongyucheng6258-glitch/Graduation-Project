@@ -3,7 +3,6 @@ package com.campus.platform.module.lostfound.service.impl;
 import com.campus.platform.module.lostfound.service.ILostFoundService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.lostfound.dto.ClaimDTO;
 import com.campus.platform.module.lostfound.dto.LostFoundPublishDTO;
 import com.campus.platform.module.lostfound.entity.LostFoundClaim;
@@ -17,7 +16,7 @@ import com.campus.platform.module.ai.service.IContentAiAuditService;
 import com.campus.platform.utils.ImageListJson;
 import com.campus.platform.module.message.service.IMessageService;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.campus.platform.module.lostfound.converter.LostFoundConverter;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -60,8 +59,7 @@ public class LostFoundServiceImpl extends ServiceImpl<LostFoundMapper, LostFound
         if (sensitiveWordService.contains(dto.getTitle()) || sensitiveWordService.contains(dto.getDescription())) {
             throw new BizException(ResultCode.SENSITIVE_WORD);
         }
-        LostFound lf = new LostFound();
-        BeanUtil.copyProperties(dto, lf);
+        LostFound lf = LostFoundConverter.INSTANCE.toEntity(dto);
         lf.setUserId(userId);
         lf.setImages(ImageListJson.toJson(dto.getImages()));
         lf.setAuditStatus(Constants.AUDIT_PENDING);
@@ -192,8 +190,7 @@ public class LostFoundServiceImpl extends ServiceImpl<LostFoundMapper, LostFound
                         .eq(LostFoundClaim::getLostFoundId, lfId)
                         .orderByDesc(LostFoundClaim::getId));
         return PageResult.of(page, c -> {
-            ClaimVO vo = new ClaimVO();
-            BeanUtil.copyProperties(c, vo);
+            ClaimVO vo = LostFoundConverter.INSTANCE.toClaimVO(c);
             User u = userMapper.selectById(c.getClaimUserId());
             vo.setClaimNickname(u == null ? "" : u.getNickname());
             vo.setClaimAvatar(u == null ? null : u.getAvatar());
@@ -239,15 +236,14 @@ public class LostFoundServiceImpl extends ServiceImpl<LostFoundMapper, LostFound
     /** 当前用户对该信息的认领申请（无则返回 null；多次申请时取最新一条） */
     @Override
     public ClaimVO myClaim(Long userId, Long lfId) {
-        LostFoundClaim claim = claimMapper.selectOne(MapperQueries.limit(new LambdaQueryWrapper<LostFoundClaim>()
+        LostFoundClaim claim = claimMapper.selectOne(new LambdaQueryWrapper<LostFoundClaim>()
                 .eq(LostFoundClaim::getLostFoundId, lfId)
                 .eq(LostFoundClaim::getClaimUserId, userId)
-                .orderByDesc(LostFoundClaim::getId), 1));
+                .orderByDesc(LostFoundClaim::getId), false);
         if (claim == null) {
             return null;
         }
-        ClaimVO vo = new ClaimVO();
-        BeanUtil.copyProperties(claim, vo);
+        ClaimVO vo = LostFoundConverter.INSTANCE.toClaimVO(claim);
         User u = userMapper.selectById(claim.getClaimUserId());
         vo.setClaimNickname(u == null ? "" : u.getNickname());
         vo.setClaimAvatar(u == null ? null : u.getAvatar());
@@ -327,8 +323,7 @@ public class LostFoundServiceImpl extends ServiceImpl<LostFoundMapper, LostFound
     }
 
     private LostFoundVO toVO(LostFound lf, User publisher) {
-        LostFoundVO vo = new LostFoundVO();
-        BeanUtil.copyProperties(lf, vo);
+        LostFoundVO vo = LostFoundConverter.INSTANCE.toVO(lf);
         vo.setImageList(ImageListJson.parseJson(lf.getImages()));
         vo.setPublisherNickname(publisher == null ? "" : publisher.getNickname());
         vo.setPublisherAvatar(publisher == null ? null : publisher.getAvatar());

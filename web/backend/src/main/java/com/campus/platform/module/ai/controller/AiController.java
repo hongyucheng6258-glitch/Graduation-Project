@@ -1,5 +1,7 @@
 package com.campus.platform.module.ai.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.module.ai.dto.SessionCreateDTO;
 import com.campus.platform.module.ai.service.IAiChatService;
 import com.campus.platform.module.ai.dto.CodeFixDTO;
@@ -29,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/ai")
 @RequiredArgsConstructor
 public class AiController {
@@ -72,8 +75,8 @@ public class AiController {
     @GetMapping("/session/{id}/messages")
     public Result<PageResult<AiMessage>> listMessages(
             @PathVariable Long id,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "20") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "20") Integer pageSize) {
         Long uid = UserContext.getUid();
         var page = aiChatService.listMessages(uid, id, pageNum, pageSize);
         if (agentEnabled || ragEnabled) {

@@ -99,7 +99,7 @@ class DrawGuessGalleryQueryTest {
 
         IDrawGuessRoomService service = new DrawGuessRoomServiceImpl(roomMapper, memberMapper, roundMapper,
                 wordMapper, userMapper, resourceMapper, uploadService,
-                new DrawGuessSessionRegistry(new ObjectMapper()));
+                new DrawGuessSessionRegistry(new ObjectMapper()), new ObjectMapper());
         try {
             var records = service.listRecords();
 

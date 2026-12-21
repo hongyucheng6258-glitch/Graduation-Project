@@ -13,7 +13,7 @@ export function signinReport(id) {
   return request.get(`/content/activity/${id}/signin-report`)
 }
 
-/** 导出（CSV 流，不走 axios 解包） */
+/** 导出（xlsx 二进制流，不走 axios 解包） */
 function downloadCsv(url, filename) {
   const token = localStorage.getItem('admin_token')
   const authorization = token ? `Bearer ${token}` : undefined
@@ -38,9 +38,9 @@ function downloadCsv(url, filename) {
 }
 
 export function exportMembers(id) {
-  return downloadCsv(`/export/activity/${id}/members`, `活动${id}_报名名单.csv`)
+  return downloadCsv(`/export/activity/${id}/members`, `活动${id}_报名名单.xlsx`)
 }
 
 export function exportSignins(id) {
-  return downloadCsv(`/export/activity/${id}/signins`, `活动${id}_签到名单.csv`)
+  return downloadCsv(`/export/activity/${id}/signins`, `活动${id}_签到名单.xlsx`)
 }

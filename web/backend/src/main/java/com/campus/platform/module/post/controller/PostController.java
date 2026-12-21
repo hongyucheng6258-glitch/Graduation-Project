@@ -1,5 +1,7 @@
 package com.campus.platform.module.post.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.module.post.dto.PostPublishDTO;
 import com.campus.platform.module.post.entity.PostComment;
 import com.campus.platform.module.post.service.IPostService;
@@ -22,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/post")
 @RequiredArgsConstructor
 public class PostController {
@@ -39,8 +42,8 @@ public class PostController {
     @GetMapping("/list")
     public Result<PageResult<PostVO>> list(
             @RequestParam(required = false) String keyword,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize,
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize,
             @RequestParam(defaultValue = "true") boolean compactImages) {
         UserContext.CurrentUser current = UserContext.get();
         Long uid = current == null ? null : current.uid();
@@ -83,8 +86,8 @@ public class PostController {
     @GetMapping("/{id}/comments")
     public Result<PageResult<CommentVO>> comments(
             @PathVariable Long id,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "20") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "20") Integer pageSize) {
         return Result.ok(postService.comments(id, pageNum, pageSize));
     }
 }

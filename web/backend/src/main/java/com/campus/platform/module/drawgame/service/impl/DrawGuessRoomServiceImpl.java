@@ -1,10 +1,10 @@
 package com.campus.platform.module.drawgame.service.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.drawgame.service.DrawGuessRoundTimer;
 
 import com.campus.platform.module.drawgame.service.IDrawGuessRoomService;
 import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.campus.platform.common.BizException;
@@ -69,7 +69,6 @@ public class DrawGuessRoomServiceImpl implements IDrawGuessRoomService {
     private static final int MAX_STROKES_PER_ROOM = 2400;
     private static final int MAX_CHAT_MESSAGES = 100;
     private static final int MAX_SOCKET_MESSAGES_PER_10_SECONDS = 40;
-    private static final ObjectMapper STROKE_JSON = new ObjectMapper();
 
     @Resource
     private DrawGuessRoomMapper roomMapper;
@@ -92,7 +91,8 @@ public class DrawGuessRoomServiceImpl implements IDrawGuessRoomService {
                                     DrawGuessRoundMapper roundMapper, DrawGuessWordMapper wordMapper,
                                     UserMapper userMapper, UploadResourceMapper uploadResourceMapper,
                                     IUploadService uploadService,
-                                    com.campus.platform.module.drawgame.websocket.DrawGuessSessionRegistry sessionRegistry) {
+                                    com.campus.platform.module.drawgame.websocket.DrawGuessSessionRegistry sessionRegistry,
+                                    ObjectMapper objectMapper) {
         this.roomMapper = roomMapper;
         this.memberMapper = memberMapper;
         this.roundMapper = roundMapper;
@@ -101,7 +101,10 @@ public class DrawGuessRoomServiceImpl implements IDrawGuessRoomService {
         this.uploadResourceMapper = uploadResourceMapper;
         this.uploadService = uploadService;
         this.sessionRegistry = sessionRegistry;
+        this.strokeJson = objectMapper;
     }
+
+    private final ObjectMapper strokeJson;
 
     private final ConcurrentMap<Long, RuntimeRoom> liveRooms = new ConcurrentHashMap<>();
     private final DrawGuessRoundTimer roundTimer = new DrawGuessRoundTimer();
@@ -184,11 +187,10 @@ public class DrawGuessRoomServiceImpl implements IDrawGuessRoomService {
 
     @Override
     public List<DrawGuessRoomVO> listPublicRooms(Long viewerUserId) {
-        List<DrawGuessRoom> candidates = roomMapper.selectList(MapperQueries.limit(new QueryWrapper<DrawGuessRoom>()
+        List<DrawGuessRoom> candidates = roomMapper.selectPage(new Page<>(1, 50, false), new QueryWrapper<DrawGuessRoom>()
                 .eq("private_room", false)
                 .eq("status", DrawGuessGame.Status.WAITING.name())
-                .orderByDesc("updated_at")
-                , 50));
+                .orderByDesc("updated_at")).getRecords();
         List<DrawGuessRoomVO> result = new ArrayList<>();
         for (DrawGuessRoom room : candidates) {
             RuntimeRoom runtime = liveRooms.get(room.getId());
@@ -259,11 +261,10 @@ public class DrawGuessRoomServiceImpl implements IDrawGuessRoomService {
 
     @Override
     public List<DrawGuessRoomVO> recentRooms(Long userId) {
-        List<DrawGuessMember> recent = memberMapper.selectList(MapperQueries.limit(new QueryWrapper<DrawGuessMember>()
+        List<DrawGuessMember> recent = memberMapper.selectPage(new Page<>(1, 10, false), new QueryWrapper<DrawGuessMember>()
                 .eq("user_id", userId)
                 .eq("active", true)
-                .orderByDesc("last_visited_at")
-                , 10));
+                .orderByDesc("last_visited_at")).getRecords();
         List<DrawGuessRoomVO> result = new ArrayList<>();
         Set<Long> seen = ConcurrentHashMap.newKeySet();
         for (DrawGuessMember entry : recent) {
@@ -677,7 +678,7 @@ public class DrawGuessRoomServiceImpl implements IDrawGuessRoomService {
                     || !"FINISHED".equals(round.getStatus()) || round.getSnapshotResourceId() != null
                     || round.getDrawingData() == null) continue;
             try {
-                List<Map<String, Object>> strokes = STROKE_JSON.readValue(round.getDrawingData(),
+                List<Map<String, Object>> strokes = strokeJson.readValue(round.getDrawingData(),
                         new TypeReference<List<Map<String, Object>>>() { });
                 if (strokes != null) {
                     pending.add(new DrawGuessCompletedArtworkVO(round.getId(), round.getTurnNumber(), strokes));
@@ -759,7 +760,7 @@ public class DrawGuessRoomServiceImpl implements IDrawGuessRoomService {
     private void finishCurrentRound(RuntimeRoom runtime) {
         if (runtime.currentRound == null) return;
         try {
-            runtime.currentRound.setDrawingData(STROKE_JSON.writeValueAsString(runtime.strokes));
+            runtime.currentRound.setDrawingData(strokeJson.writeValueAsString(runtime.strokes));
         } catch (JsonProcessingException exception) {
             throw new IllegalStateException("无法保存本回合画作数据", exception);
         }

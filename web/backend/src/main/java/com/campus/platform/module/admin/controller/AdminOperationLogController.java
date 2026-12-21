@@ -1,5 +1,7 @@
 package com.campus.platform.module.admin.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.common.PageResult;
 import com.campus.platform.common.Result;
 import com.campus.platform.module.admin.audit.AdminPermission;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.time.LocalDateTime;
 
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/admin/system/operation-log")
 @RequiredArgsConstructor
 public class AdminOperationLogController {
@@ -30,8 +33,8 @@ public class AdminOperationLogController {
             @RequestParam(required = false) Boolean succeeded,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) LocalDateTime to,
-            @RequestParam(defaultValue = "1") int pageNum,
-            @RequestParam(defaultValue = "10") int pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") int pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") int pageSize) {
         permissions.require(AdminPermission.OPERATION_LOG_READ);
         return Result.ok(logs.list(username, module, targetId, succeeded, from, to, pageNum, pageSize));
     }

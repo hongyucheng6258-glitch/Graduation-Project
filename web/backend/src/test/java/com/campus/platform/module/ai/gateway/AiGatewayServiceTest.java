@@ -106,7 +106,7 @@ class AiGatewayServiceTest {
         responseStatus = 200;
         responseBody = successResponse("答案", 11, 22);
         gateway = new AiGatewayServiceImpl(configHolder, chatMemoryService, sensitiveWordService,
-                promptTemplateMapper, aiCallLogMapper, pdfDocumentMapper, redisUtils);
+                promptTemplateMapper, aiCallLogMapper, pdfDocumentMapper, redisUtils, new SpringAiChatModelFactory());
     }
 
     @AfterEach
@@ -147,7 +147,7 @@ class AiGatewayServiceTest {
     void chat_shouldBuildMessagesAndPersistQaPair() throws Exception {
         PromptTemplate template = new PromptTemplate();
         template.setContent("你是{subject}助教，{question}");
-        when(promptTemplateMapper.selectOne(any())).thenReturn(template);
+        when(promptTemplateMapper.selectOne(any(), eq(false))).thenReturn(template);
 
         AiMessage historyUser = new AiMessage();
         historyUser.setRole("user");
@@ -176,7 +176,7 @@ class AiGatewayServiceTest {
     void chat_shouldSafelyReplaceNullPromptParameter() throws Exception {
         PromptTemplate template = new PromptTemplate();
         template.setContent("科目：{subject}；主题：{topic}");
-        when(promptTemplateMapper.selectOne(any())).thenReturn(template);
+        when(promptTemplateMapper.selectOne(any(), eq(false))).thenReturn(template);
         Map<String, String> params = new HashMap<>();
         params.put("subject", "Java");
         params.put("topic", null);
@@ -273,8 +273,12 @@ class AiGatewayServiceTest {
     }
 
     private static String successResponse(String content, int promptTokens, int completionTokens) {
-        return "{\"choices\":[{\"message\":{\"content\":\"" + content
-                + "\"}}],\"usage\":{\"prompt_tokens\":" + promptTokens
-                + ",\"completion_tokens\":" + completionTokens + "}}";
+        // 标准 OpenAI 兼容响应（Spring AI 解析时需要 id / index / role / finish_reason 等字段）
+        return "{\"id\":\"chatcmpl-test\",\"object\":\"chat.completion\",\"created\":1700000000,"
+                + "\"model\":\"deepseek-chat\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\","
+                + "\"content\":\"" + content + "\"},\"finish_reason\":\"stop\"}],"
+                + "\"usage\":{\"prompt_tokens\":" + promptTokens
+                + ",\"completion_tokens\":" + completionTokens
+                + ",\"total_tokens\":" + (promptTokens + completionTokens) + "}}";
     }
 }

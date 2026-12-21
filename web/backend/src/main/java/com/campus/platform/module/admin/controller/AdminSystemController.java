@@ -1,5 +1,7 @@
 package com.campus.platform.module.admin.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.module.admin.service.AdminPermissionService;
 import com.campus.platform.module.admin.service.IAdminUserService;
 import com.campus.platform.module.admin.dto.AdminSaveDTO;
@@ -12,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/admin/system/admin")
 @RequiredArgsConstructor
 public class AdminSystemController {
@@ -20,8 +23,8 @@ public class AdminSystemController {
 
     @GetMapping
     public Result<PageResult<Admin>> list(
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         adminPermissionService.requireSuper();
         return Result.ok(adminUserService.listAdmins(pageNum, pageSize));
     }

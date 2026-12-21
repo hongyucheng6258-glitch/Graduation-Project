@@ -2,7 +2,6 @@ package com.campus.platform.module.ai.service;
 
 import com.campus.platform.module.ai.service.IWrongQuestionService;
 import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.ai.mapper.WrongQuestionGeneratedMapper;
 import com.campus.platform.module.ai.mapper.WrongQuestionReviewMapper;
 import com.campus.platform.module.ai.entity.WrongQuestionGenerated;
@@ -212,11 +211,11 @@ public class WrongQuestionServiceImpl implements IWrongQuestionService {
     @Override
     public List<WrongQuestion> todayReview(Long userId) {
         LocalDateTime now = LocalDateTime.now();
-        return wrongQuestionMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<WrongQuestion>()
+        return wrongQuestionMapper.selectPage(new Page<>(1, 50, false), new LambdaQueryWrapper<WrongQuestion>()
                 .eq(WrongQuestion::getUserId, userId)
                 .and(w -> w.eq(WrongQuestion::getStatus, Constants.WQ_STATUS_PENDING)
                         .or().le(WrongQuestion::getNextReviewTime, now))
-                .orderByAsc(WrongQuestion::getNextReviewTime), 50));
+                .orderByAsc(WrongQuestion::getNextReviewTime)).getRecords();
     }
 
     /**

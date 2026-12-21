@@ -90,7 +90,7 @@ class DeepSeekClientSseTest {
         responseStatus = 200;
         sseBody = delta("校") + delta("园") + "data: [DONE]\n\n";
         gateway = new AiGatewayServiceImpl(configHolder, chatMemoryService, sensitiveWordService,
-                promptTemplateMapper, aiCallLogMapper, pdfDocumentMapper, redisUtils);
+                promptTemplateMapper, aiCallLogMapper, pdfDocumentMapper, redisUtils, new SpringAiChatModelFactory());
     }
 
     @AfterEach
@@ -155,7 +155,10 @@ class DeepSeekClientSseTest {
     }
 
     private static String delta(String content) {
-        return "data: {\"choices\":[{\"delta\":{\"content\":\"" + content + "\"}}]}\n\n";
+        // 标准 OpenAI 兼容流式分片（Spring AI 解析时需要 id / index / delta.role 等字段）
+        return "data: {\"id\":\"chatcmpl-stream\",\"object\":\"chat.completion.chunk\",\"created\":1700000000,"
+                + "\"model\":\"deepseek-chat\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\","
+                + "\"content\":\"" + content + "\"},\"finish_reason\":null}]}\n\n";
     }
 
     private static class RecordingEmitter extends SseEmitter {

@@ -1,6 +1,5 @@
 package com.campus.platform.module.lostfound.service;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import cn.hutool.core.util.StrUtil;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.Constants;

@@ -108,6 +108,7 @@ notepad .env
 | `SIGNIN_SECRET` | 至少 16 字符的随机值；Sa-Token 会话不需要 JWT 签名密钥 |
 | `AI_API_KEY` | 体验模型问答和生成时填写有效密钥，也可在管理端配置 |
 | `AI_BASE_URL`、`AI_MODEL` | 模板使用 DeepSeek 和 `deepseek-chat`，可按服务配置调整 |
+| `AI_PROVIDER` | 可选，模型协议：`auto`（默认，按 `AI_BASE_URL` 自动识别）、`openai`（OpenAI 兼容协议，如 DeepSeek）、`dashscope`（DashScope 原生协议，如通义千问 `qwen-plus`）；也可在管理端 `ai_config` 表写入 `provider` 键。对话调用底层由 Spring AI / Spring AI Alibaba 完成 |
 | `STUDENT_PORT`、`ADMIN_PORT`、`BACKEND_PORT` | 建议设置为 `15173`、`15174`、`18080`。模板的后端端口是 `8080`，如沿用模板则使用 `8080` 检查后端 |
 | `TRUSTED_ORIGINS` | 模板已含本机默认前端地址。修改端口或域名时同步更新 |
 | `CAMPUS_AI_SERVICE_TOKEN` | 仅在叠加 Python 检索服务时必填，生成方式 `openssl rand -hex 32`；其余 `CAMPUS_AGENT_RAG_*` 保持模板默认即可 |

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 import org.springframework.web.socket.CloseStatus;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 
 import java.io.IOException;
 import java.util.List;
@@ -24,9 +25,20 @@ public class DrawGuessSessionRegistry {
     public static final String ROOM_ID_ATTRIBUTE = "drawGuessRoomId";
     public static final String USER_ID_ATTRIBUTE = "drawGuessUserId";
 
+    /** 单条消息发送超时上限（毫秒）与待发送缓冲上限（字节） */
+    private static final int SEND_TIME_LIMIT_MS = 10_000;
+    private static final int BUFFER_SIZE_LIMIT = 512 * 1024;
+
     private final ObjectMapper objectMapper;
     private final ConcurrentMap<Long, ConcurrentMap<String, WebSocketSession>> sessionsByRoom =
             new ConcurrentHashMap<>();
+    /** sessionId -> 并发安全装饰器：业务线程广播与 IO 线程应答可能同时写同一会话，统一由此串行化 */
+    private final ConcurrentMap<String, WebSocketSession> concurrentSessions = new ConcurrentHashMap<>();
+
+    private WebSocketSession concurrent(WebSocketSession session) {
+        return concurrentSessions.computeIfAbsent(session.getId(),
+                id -> new ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT));
+    }
 
     public void register(Long roomId, WebSocketSession session) {
         if (roomId == null || session == null) return;
@@ -40,6 +52,7 @@ public class DrawGuessSessionRegistry {
 
     public void unregister(WebSocketSession session) {
         if (session == null) return;
+        concurrentSessions.remove(session.getId());
         Object roomValue = session.getAttributes().get(ROOM_ID_ATTRIBUTE);
         if (!(roomValue instanceof Number roomNumber)) return;
         sessionsByRoom.computeIfPresent(roomNumber.longValue(), (ignored, roomSessions) -> {
@@ -82,9 +95,11 @@ public class DrawGuessSessionRegistry {
         for (WebSocketSession session : sessions(roomId)) {
             if (!userId.equals(userIdOf(session))) continue;
             try {
-                if (session.isOpen()) session.close(CloseStatus.NORMAL);
+                if (session.isOpen()) concurrent(session).close(CloseStatus.NORMAL);
             } catch (IOException exception) {
                 log.debug("退出你画我猜房间时关闭连接失败，sessionId={}", session.getId(), exception);
+            } finally {
+                concurrentSessions.remove(session.getId());
             }
         }
     }
@@ -112,9 +127,7 @@ public class DrawGuessSessionRegistry {
         for (WebSocketSession session : recipients) {
             if (!session.isOpen()) continue;
             try {
-                synchronized (session) {
-                    if (session.isOpen()) session.sendMessage(message);
-                }
+                concurrent(session).sendMessage(message);
             } catch (IOException exception) {
                 log.debug("你画我猜 WebSocket 推送失败，sessionId={}", session.getId(), exception);
             }

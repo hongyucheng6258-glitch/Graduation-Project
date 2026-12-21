@@ -5,15 +5,17 @@ X-Service-Token。文档正文与切片仍然由 Java 写入 MySQL，本服务�
 向量检索与向量清理。
 """
 
+import asyncio
 import base64
 import binascii
 import hmac
 import time
 import uuid
-from threading import BoundedSemaphore
+from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, Header, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
+from fastapi.security import APIKeyHeader
 from starlette.concurrency import run_in_threadpool
 
 from . import pdf_chunker
@@ -36,10 +38,29 @@ EMBEDDER = EmbedClient(SETTINGS.embedding_url, SETTINGS.embedding_model, SETTING
 STORE = VectorStore(
     SETTINGS.qdrant_url, SETTINGS.collection, SETTINGS.top_k, SETTINGS.min_score, SETTINGS.qdrant_timeout
 )
-# 解析与向量化属于 CPU 密集型任务，限制并发避免抢占同机 MySQL/后端的资源
-JOBS = BoundedSemaphore(SETTINGS.max_concurrent_jobs)
+# PDF 解析与向量库调用仍走线程池；并发闸门改用 asyncio.Semaphore，与异步事件循环配合
+JOBS = asyncio.Semaphore(SETTINGS.max_concurrent_jobs)
 
-app = FastAPI(title="campus-ai-service", version="1.0.0", docs_url=None, redoc_url=None, openapi_url=None)
+# 请求头令牌校验由 FastAPI 的 APIKeyHeader 负责提取（缺失返回 None），再交给 compare_digest 常量时间比对
+SERVICE_TOKEN_HEADER = APIKeyHeader(name="X-Service-Token", auto_error=False)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    try:
+        yield
+    finally:
+        await EMBEDDER.aclose()
+
+
+app = FastAPI(
+    title="campus-ai-service",
+    version="1.0.0",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+    lifespan=_lifespan,
+)
 
 
 @app.exception_handler(RagError)
@@ -52,8 +73,11 @@ async def _handle_value_error(_request: Request, exc: ValueError) -> JSONRespons
     return JSONResponse(status_code=400, content={"error": str(exc)})
 
 
-def require_token(x_service_token: str = Header(default="")) -> None:
-    if not hmac.compare_digest(x_service_token, SETTINGS.service_token):
+def require_token(x_service_token: str | None = Depends(SERVICE_TOKEN_HEADER)) -> None:
+    # 按字节比对，避免非 ASCII 请求头触发 compare_digest 对 str 的 TypeError
+    if not x_service_token or not hmac.compare_digest(
+        x_service_token.encode("utf-8"), SETTINGS.service_token.encode("utf-8")
+    ):
         raise RagError(401, "服务令牌无效")
 
 
@@ -64,8 +88,10 @@ async def healthz() -> dict:
 
 @app.post("/internal/rag/index", response_model=IndexResponse, dependencies=[Depends(require_token)])
 async def index(payload: IndexRequest) -> IndexResponse:
-    if not JOBS.acquire(blocking=False):
+    # 并发已满直接拒绝（非阻塞）；事件循环单线程内判空后 acquire 不会被抢占
+    if JOBS.locked():
         raise RagError(503, "AI 服务繁忙，请稍后重试")
+    await JOBS.acquire()
     try:
         chunk_chars = payload.chunkChars or SETTINGS.chunk_chars
         content = _decode(payload.fileBase64)
@@ -73,7 +99,7 @@ async def index(payload: IndexRequest) -> IndexResponse:
         parts = await run_in_threadpool(pdf_chunker.split_pdf, content, chunk_chars)
         texts = [text for _, text in parts]
         ids = [str(uuid.uuid4()) for _ in parts]
-        vectors = await run_in_threadpool(EMBEDDER.embed, texts)
+        vectors = await EMBEDDER.embed(texts)
         await run_in_threadpool(
             STORE.upsert,
             payload.documentId,
@@ -97,7 +123,7 @@ async def index(payload: IndexRequest) -> IndexResponse:
 @app.post("/internal/rag/search", response_model=SearchResponse, dependencies=[Depends(require_token)])
 async def search(payload: SearchRequest) -> SearchResponse:
     question = _truncate(payload.question, SETTINGS.max_query_chars)
-    vectors = await run_in_threadpool(EMBEDDER.embed, [question])
+    vectors = await EMBEDDER.embed([question])
     ids = await run_in_threadpool(
         STORE.search, payload.userId, payload.documentId, vectors[0], payload.internal
     )

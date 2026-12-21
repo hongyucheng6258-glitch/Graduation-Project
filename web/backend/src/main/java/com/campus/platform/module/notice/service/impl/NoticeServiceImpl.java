@@ -1,6 +1,5 @@
 package com.campus.platform.module.notice.service.impl;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.notice.mapper.NoticeMapper;
 import com.campus.platform.module.notice.service.INoticeService;
 import com.campus.platform.module.notice.entity.Notice;
@@ -76,21 +75,21 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
 
     private HomeAggregateVO loadHomeAggregate() {
         HomeAggregateVO home = new HomeAggregateVO();
-        home.setNotices(baseMapper.selectList(MapperQueries.limit(publishedNotices(), 5)));
-        home.setIdleItems(idleItemMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<IdleItem>()
+        home.setNotices(baseMapper.selectPage(new Page<>(1, 5, false), publishedNotices()).getRecords());
+        home.setIdleItems(idleItemMapper.selectPage(new Page<>(1, 3, false), new LambdaQueryWrapper<IdleItem>()
                 .eq(IdleItem::getAuditStatus, Constants.AUDIT_PASS)
                 .eq(IdleItem::getStatus, Constants.IDLE_ON_SHELF)
-                .orderByDesc(IdleItem::getId), 3)));
-        home.setActivities(activityMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<Activity>()
+                .orderByDesc(IdleItem::getId)).getRecords());
+        home.setActivities(activityMapper.selectPage(new Page<>(1, 3, false), new LambdaQueryWrapper<Activity>()
                 .eq(Activity::getAuditStatus, Constants.AUDIT_PASS)
                 .eq(Activity::getStatus, Constants.ACTIVITY_SIGNING)
                 // 已结束的活动不再计入首页推荐
                 .and(w -> w.isNull(Activity::getEndTime).or().gt(Activity::getEndTime, java.time.LocalDateTime.now()))
-                .orderByDesc(Activity::getId), 3)));
-        home.setLostFounds(lostFoundMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<LostFound>()
+                .orderByDesc(Activity::getId)).getRecords());
+        home.setLostFounds(lostFoundMapper.selectPage(new Page<>(1, 3, false), new LambdaQueryWrapper<LostFound>()
                 .eq(LostFound::getAuditStatus, Constants.AUDIT_PASS)
                 .eq(LostFound::getStatus, Constants.LF_DOING)
-                .orderByDesc(LostFound::getId), 3)));
+                .orderByDesc(LostFound::getId)).getRecords());
         home.getNotices().forEach(row -> row.setCover(ListedImages.url(row.getCover(),
                 "/api/media/notice/" + row.getId() + "/0")));
         home.getActivities().forEach(row -> row.setImages(compact("activity", row.getId(), row.getImages())));

@@ -1,5 +1,7 @@
 package com.campus.platform.module.qa.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.common.PageResult;
 import com.campus.platform.common.Result;
 import com.campus.platform.common.UserContext;
@@ -17,6 +19,7 @@ import java.util.Map;
 
 /** 校园互助问答 */
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/qa")
 public class QuestionController {
 
@@ -35,16 +38,16 @@ public class QuestionController {
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) Integer status,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(questionService.list(category, keyword, status, pageNum, pageSize));
     }
 
     /** 我的提问 */
     @GetMapping("/my")
     public Result<PageResult<QuestionVO>> my(
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(questionService.myList(UserContext.getUid(), pageNum, pageSize));
     }
 
@@ -52,8 +55,8 @@ public class QuestionController {
     @GetMapping("/{id}")
     public Result<Map<String, Object>> detail(
             @PathVariable Long id,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         UserContext.CurrentUser current = UserContext.get();
         Long uid = current == null ? null : current.uid();
         int capped = Math.min(pageSize == null ? 10 : Math.max(1, pageSize), 100);

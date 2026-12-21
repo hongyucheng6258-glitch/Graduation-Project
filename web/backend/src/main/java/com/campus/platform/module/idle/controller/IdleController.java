@@ -1,5 +1,7 @@
 package com.campus.platform.module.idle.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.module.idle.dto.AppointHandleDTO;
 import com.campus.platform.module.idle.dto.IdleEstimateDTO;
 import com.campus.platform.module.idle.dto.IdleHandoffDTO;
@@ -27,6 +29,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/idle")
 @RequiredArgsConstructor
 public class IdleController {
@@ -54,15 +57,15 @@ public class IdleController {
     public Result<PageResult<IdleItemVO>> list(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String category,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(idleService.list(keyword, category, pageNum, pageSize));
     }
 
     @GetMapping("/my")
     public Result<PageResult<IdleItemVO>> my(
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(idleService.myList(UserContext.getUid(), pageNum, pageSize));
     }
 
@@ -70,8 +73,8 @@ public class IdleController {
     public Result<PageResult<AppointmentVO>> myAppointments(
             @RequestParam(defaultValue = "buyer") String role,
             @RequestParam(required = false) Long appointmentId,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(idleService.myAppointments(UserContext.getUid(), role, pageNum, pageSize, appointmentId));
     }
 

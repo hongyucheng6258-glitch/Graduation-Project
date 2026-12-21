@@ -15,7 +15,6 @@ import com.campus.platform.module.favorite.entity.Favorite;
 import com.campus.platform.module.favorite.mapper.FavoriteMapper;
 import com.campus.platform.module.message.service.IMessageService;
 import com.campus.platform.utils.ImageListJson;
-import cn.hutool.core.bean.BeanUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.ai.gateway.SensitiveWordService;

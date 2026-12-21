@@ -4,7 +4,6 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.Constants;
 import com.campus.platform.common.ResultCode;
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.activity.dto.SigninDTO;
 import com.campus.platform.module.activity.entity.Activity;
 import com.campus.platform.module.activity.entity.ActivityMember;

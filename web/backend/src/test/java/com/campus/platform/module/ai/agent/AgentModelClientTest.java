@@ -51,7 +51,7 @@ class AgentModelClientTest {
         when(config.getApiKey()).thenReturn("test-token");
         when(config.getModel()).thenReturn("test-tool-model");
         when(config.getMaxTokens()).thenReturn(512);
-        client = new AgentModelClient(config, json);
+        client = new AgentModelClient(config, json, new okhttp3.OkHttpClient());
     }
 
     @AfterEach

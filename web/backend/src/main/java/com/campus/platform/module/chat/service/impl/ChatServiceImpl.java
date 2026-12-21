@@ -1,5 +1,6 @@
 package com.campus.platform.module.chat.service.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.chat.service.IChatNotificationService;
 import com.campus.platform.module.chat.service.IUploadResourceService;
 import com.campus.platform.module.chat.service.ChatContextValidator;
@@ -9,7 +10,6 @@ import com.campus.platform.module.chat.service.ChatRateLimiter;
 
 import com.campus.platform.module.chat.service.IChatService;
 import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -161,13 +161,12 @@ public class ChatServiceImpl implements IChatService {
     public List<ChatUserVO> searchUsers(Long userId, String keyword) {
         String term = keyword.strip();
         if (term.isEmpty() || term.length() > 32) return List.of();
-        return userMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<User>()
+        return userMapper.selectPage(new Page<>(1, 20, false), new LambdaQueryWrapper<User>()
                         .select(User::getId, User::getNickname, User::getAvatar)
                         .ne(User::getId, userId)
                         .eq(User::getStatus, 0)
                         .like(User::getNickname, term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_"))
-                        .orderByAsc(User::getNickname, User::getId)
-                        , 20))
+                        .orderByAsc(User::getNickname, User::getId)).getRecords()
                 .stream().map(ChatUserVO::from).toList();
     }
 
@@ -416,12 +415,11 @@ public class ChatServiceImpl implements IChatService {
     public List<ChatMessageVO> history(Long userId, Long conversationId, Long beforeId, int limit) {
         requireMember(conversationId, userId);
         Long joinedAfter = requireMemberEntity(conversationId, userId).getJoinedAfterMessageId();
-        List<ChatMessage> list = messageMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<ChatMessage>()
+        List<ChatMessage> list = messageMapper.selectPage(new Page<>(1, Math.min(Math.max(limit, 1), 100), false), new LambdaQueryWrapper<ChatMessage>()
                 .eq(ChatMessage::getConversationId, conversationId)
                 .gt(joinedAfter != null, ChatMessage::getId, joinedAfter)
                 .lt(beforeId != null, ChatMessage::getId, beforeId)
-                .orderByDesc(ChatMessage::getId)
-                , Math.min(Math.max(limit, 1), 100)));
+                .orderByDesc(ChatMessage::getId)).getRecords();
         return list.stream().map(ChatMessageVO::from).toList();
     }
 

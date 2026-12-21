@@ -13,10 +13,10 @@ import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.ai.entity.PdfDocument;
 import com.campus.platform.module.ai.mapper.PdfDocumentMapper;
 import com.fasterxml.jackson.annotation.JsonIgnore;
-import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.beans.factory.annotation.Value;
+import com.campus.platform.config.CampusAgentRagProperties;
+import org.springframework.core.task.TaskExecutor;
 import com.campus.platform.module.ai.mapper.KnowledgeMapper;
 import com.campus.platform.module.ai.mapper.KnowledgeMapper.ChunkRow;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -29,8 +29,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 import java.time.Duration;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 @Service
@@ -48,15 +46,16 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
     private KnowledgeVectorClient vectors;
     @Resource
     private PythonRagClient python;
-    @Value("${campus.agent.rag.chunk-chars:640}")
-    private int chunkChars;
+    @Resource
+    private CampusAgentRagProperties ragProperties;
+    @Resource(name = "knowledgeIndexExecutor")
+    private TaskExecutor worker;
     private PdfChunker chunker;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AtomicBoolean working = new AtomicBoolean();
 
     @PostConstruct
     void initChunker() {
-        this.chunker = new PdfChunker(chunkChars);
+        this.chunker = new PdfChunker(ragProperties.chunkChars());
     }
 
 
@@ -394,11 +393,6 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
         } catch (IllegalArgumentException e) {
             throw new BizException(ResultCode.BAD_REQUEST, "PDF 文件内容无效");
         }
-    }
-
-    @PreDestroy
-    void stopWorker() {
-        worker.shutdownNow();
     }
 
     private record Job(long id, int attempt, String version) {}

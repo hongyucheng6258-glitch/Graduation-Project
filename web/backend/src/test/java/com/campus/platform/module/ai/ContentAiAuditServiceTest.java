@@ -12,6 +12,7 @@ import com.campus.platform.config.SystemConfigHolder;
 import com.campus.platform.module.lostfound.entity.LostFound;
 import com.campus.platform.module.lostfound.mapper.LostFoundMapper;
 import org.junit.jupiter.api.Test;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -43,7 +44,7 @@ class ContentAiAuditServiceTest {
 
     @Test
     void lowRiskContentShouldAutoPassAndRecordAiDecision() {
-        IContentAiAuditService service = new ContentAiAuditServiceImpl(lostFoundMapper, null, null, null, null, null, null, mockConfig(false));
+        IContentAiAuditService service = new ContentAiAuditServiceImpl(lostFoundMapper, null, null, null, null, null, null, mockConfig(false), new ObjectMapper());
 
         LostFound content = new LostFound();
         content.setId(1L);
@@ -59,7 +60,7 @@ class ContentAiAuditServiceTest {
 
     @Test
     void highRiskContentShouldRemainPendingForManualReview() {
-        IContentAiAuditService service = new ContentAiAuditServiceImpl(lostFoundMapper, null, null, null, null, null, null, mockConfig(false));
+        IContentAiAuditService service = new ContentAiAuditServiceImpl(lostFoundMapper, null, null, null, null, null, null, mockConfig(false), new ObjectMapper());
 
         LostFound content = new LostFound();
         content.setId(2L);
@@ -80,7 +81,7 @@ class ContentAiAuditServiceTest {
         when(holder.getApiKey()).thenReturn("sk-real-key");
         when(gateway.internalChat(anyLong(), anyString(), anyString(), anyMap()))
                 .thenThrow(new RuntimeException("AI down"));
-        IContentAiAuditService service = new ContentAiAuditServiceImpl(lostFoundMapper, null, null, null, null, gateway, holder, mockConfig(true));
+        IContentAiAuditService service = new ContentAiAuditServiceImpl(lostFoundMapper, null, null, null, null, gateway, holder, mockConfig(true), new ObjectMapper());
 
         LostFound content = new LostFound();
         content.setId(3L);
@@ -99,7 +100,7 @@ class ContentAiAuditServiceTest {
         when(holder.getApiKey()).thenReturn("sk-real-key");
         when(gateway.internalChat(anyLong(), anyString(), anyString(), anyMap()))
                 .thenThrow(new RuntimeException("AI down"));
-        IContentAiAuditService service = new ContentAiAuditServiceImpl(lostFoundMapper, null, null, null, null, gateway, holder, mockConfig(true));
+        IContentAiAuditService service = new ContentAiAuditServiceImpl(lostFoundMapper, null, null, null, null, gateway, holder, mockConfig(true), new ObjectMapper());
 
         LostFound content = new LostFound();
         content.setId(4L);

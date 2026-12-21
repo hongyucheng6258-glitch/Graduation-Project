@@ -1,4 +1,4 @@
-import * as THREE from './three.module.js';
+import * as THREE from 'three';
 import { SERVICES, GROUPS, SCENE_THEMES, getRoomProfile } from './campus-data.js';
 
 /** The spatial layer owns movement and geometry. Service content stays in the app. */

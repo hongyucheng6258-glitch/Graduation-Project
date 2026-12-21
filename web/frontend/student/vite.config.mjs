@@ -47,6 +47,7 @@ export default defineConfig({
           if (!id.includes('node_modules')) return
           if (id.includes('element-plus') || id.includes('@element-plus')) return 'vendor-element'
           if (id.includes('markdown-it') || id.includes('highlight.js')) return 'vendor-markdown'
+          if (id.includes('/three/')) return 'vendor-three'
           if (id.includes('/vue/') || id.includes('vue-router') || id.includes('pinia') || id.includes('@vue/')) return 'vendor-vue'
         }
       }

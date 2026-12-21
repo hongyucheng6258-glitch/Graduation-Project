@@ -6,7 +6,6 @@ import com.campus.platform.module.activity.service.IActivityScheduleService;
 import com.campus.platform.module.activity.service.ActivityWaitlist;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.activity.mapper.ActivityMemberMapper;
 import com.campus.platform.module.activity.mapper.ActivitySigninMapper;
 import com.campus.platform.module.activity.dto.ActivityPublishDTO;
@@ -24,7 +23,8 @@ import com.campus.platform.module.ai.service.IContentAiAuditService;
 import com.campus.platform.module.message.service.IMessageService;
 import com.campus.platform.utils.ImageListJson;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.campus.platform.module.activity.converter.ActivityConverter;
+
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -109,8 +109,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
                 && dto.getSignupDeadline().isAfter(dto.getEndTime())) {
             throw new BizException(ResultCode.BAD_REQUEST, "报名截止时间不能晚于活动结束时间");
         }
-        Activity activity = new Activity();
-        BeanUtil.copyProperties(dto, activity);
+        Activity activity = ActivityConverter.INSTANCE.toEntity(dto);
         activity.setUserId(userId);
         activity.setImages(ImageListJson.toJson(dto.getImages()));
         activity.setAuditStatus(Constants.AUDIT_PENDING);
@@ -228,15 +227,13 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         if (activity.getAuditStatus() != Constants.AUDIT_PASS && !isOwner) {
             throw new BizException(ResultCode.AUDIT_PENDING);
         }
-        ActivityDetailVO vo = new ActivityDetailVO();
-        BeanUtil.copyProperties(toVO(activity), vo);
+        ActivityDetailVO vo = ActivityConverter.INSTANCE.toDetailVO(toVO(activity));
         vo.setIsOwner(isOwner);
         vo.setSigninOpen(signinService.signinOpen(activity, campusNow()));
         if (currentUid != null && !isOwner) {
-            ActivityMember my = memberMapper.selectOne(MapperQueries.limit(new LambdaQueryWrapper<ActivityMember>()
+            ActivityMember my = memberMapper.selectOne(new LambdaQueryWrapper<ActivityMember>()
                     .eq(ActivityMember::getActivityId, id)
-                    .eq(ActivityMember::getUserId, currentUid)
-                    , 1));
+                    .eq(ActivityMember::getUserId, currentUid), false);
             vo.setMySignupStatus(my == null ? null : my.getStatus());
             vo.setSignedIn(signinMapper.selectCount(new LambdaQueryWrapper<ActivitySignin>()
                     .eq(ActivitySignin::getActivityId, id)
@@ -361,8 +358,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
                         .eq(ActivitySignin::getActivityId, activityId))
                 .stream().collect(Collectors.toMap(ActivitySignin::getUserId, s -> true));
         java.util.function.Function<ActivityMember, MemberVO> toVo = m -> {
-            MemberVO vo = new MemberVO();
-            BeanUtil.copyProperties(m, vo);
+            MemberVO vo = ActivityConverter.INSTANCE.toMemberVO(m);
             User u = userMap.get(m.getUserId());
             vo.setNickname(u == null ? "" : u.getNickname());
             vo.setAvatar(u == null ? null : u.getAvatar());
@@ -491,8 +487,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
                 activityMapper.selectBatchIds(records.stream().map(ActivityMember::getActivityId).toList())
                         .stream().collect(Collectors.toMap(Activity::getId, Function.identity()));
         return PageResult.of(page, m -> {
-            MemberVO vo = new MemberVO();
-            BeanUtil.copyProperties(m, vo);
+            MemberVO vo = ActivityConverter.INSTANCE.toMemberVO(m);
             Activity a = actMap.get(m.getActivityId());
             vo.setActivityTitle(a == null ? "活动已删除" : a.getTitle());
             return vo;
@@ -576,8 +571,7 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
 
     private ActivityVO toVO(Activity activity, User publisher, long memberCount, long pending,
                             long activeOffers, LocalDateTime now) {
-        ActivityVO vo = new ActivityVO();
-        BeanUtil.copyProperties(activity, vo);
+        ActivityVO vo = ActivityConverter.INSTANCE.toVO(activity);
         vo.setImageList(ImageListJson.parseJson(activity.getImages()));
         vo.setPublisherNickname(publisher == null ? "" : publisher.getNickname());
         vo.setPublisherAvatar(publisher == null ? null : publisher.getAvatar());

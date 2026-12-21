@@ -31,7 +31,8 @@ public class IdleEstimateServiceImpl implements IIdleEstimateService {
 
     @Resource
     private IAiGatewayService aiGatewayService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Resource
+    private ObjectMapper objectMapper;
 
     @Override
     public IdleEstimateVO estimate(Long userId, String title, String description, String category, String expectItem) {

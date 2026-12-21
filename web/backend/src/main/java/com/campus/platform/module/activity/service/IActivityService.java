@@ -1,6 +1,5 @@
 package com.campus.platform.module.activity.service;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.activity.mapper.ActivityMemberMapper;
 import com.campus.platform.module.activity.mapper.ActivitySigninMapper;
 import com.campus.platform.module.activity.dto.ActivityPublishDTO;
@@ -16,7 +15,6 @@ import com.campus.platform.module.activity.vo.MemberVO;
 import com.campus.platform.module.ai.service.IContentAiAuditService;
 import com.campus.platform.module.message.service.IMessageService;
 import com.campus.platform.utils.ImageListJson;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;

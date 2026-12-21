@@ -9,12 +9,14 @@ import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.auth.service.ICaptchaService;
 import com.campus.platform.module.auth.vo.CaptchaVO;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
+import com.campus.platform.config.PlatformCaptchaProperties;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.Collections;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -32,27 +34,22 @@ public class CaptchaServiceImpl implements ICaptchaService {
     /** 去除易混淆字符 0/O、1/l/I */
     private static final String CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";
     private static final int CODE_LENGTH = 4;
+    /** 原子读取并删除验证码（兼容所有 Redis 版本，避免 GET 与 DEL 之间的并发重放窗口） */
+    private static final DefaultRedisScript<String> GET_AND_DELETE = new DefaultRedisScript<>(
+            "local v = redis.call('GET', KEYS[1]); if v then redis.call('DEL', KEYS[1]) end; return v", String.class);
 
     @Resource(name = "stringRedisTemplate")
     private StringRedisTemplate redisTemplate;
 
-    @Value("${platform.captcha.expire-seconds:300}")
-    private long expireSeconds;
-
-    /** 验证码开关：false 时跳过校验（便于自动化测试/本地联调） */
-    @Value("${platform.captcha.enabled:true}")
-    private boolean enabled;
-
-    /** 运算验证码出现比例（0~1），其余为图形验证码 */
-    @Value("${platform.captcha.math-ratio:0.5}")
-    private double mathRatio;
+    @Resource
+    private PlatformCaptchaProperties captchaProperties;
 
     /**
      * 生成验证码：随机选择图形或运算模式，答案写入 Redis（TTL 过期）。
      */
     @Override
     public CaptchaVO generate() {
-        if (ThreadLocalRandom.current().nextDouble() < mathRatio) {
+        if (ThreadLocalRandom.current().nextDouble() < captchaProperties.mathRatio()) {
             return generateMath();
         }
         return generateImage();
@@ -65,7 +62,7 @@ public class CaptchaServiceImpl implements ICaptchaService {
         captcha.setGenerator(new cn.hutool.captcha.generator.RandomGenerator(CHARS, CODE_LENGTH));
         captcha.createCode();
         String captchaId = IdUtil.fastSimpleUUID();
-        redisTemplate.opsForValue().set(KEY_PREFIX + captchaId, MODE_IMAGE + ":" + captcha.getCode(), Duration.ofSeconds(expireSeconds));
+        redisTemplate.opsForValue().set(KEY_PREFIX + captchaId, MODE_IMAGE + ":" + captcha.getCode(), Duration.ofSeconds(captchaProperties.expireSeconds()));
         return new CaptchaVO(captchaId, MODE_IMAGE, "data:image/png;base64," + captcha.getImageBase64(), null);
     }
 
@@ -95,7 +92,7 @@ public class CaptchaServiceImpl implements ICaptchaService {
             }
         }
         String captchaId = IdUtil.fastSimpleUUID();
-        redisTemplate.opsForValue().set(KEY_PREFIX + captchaId, MODE_MATH + ":" + result, Duration.ofSeconds(expireSeconds));
+        redisTemplate.opsForValue().set(KEY_PREFIX + captchaId, MODE_MATH + ":" + result, Duration.ofSeconds(captchaProperties.expireSeconds()));
         return new CaptchaVO(captchaId, MODE_MATH, null, expr);
     }
 
@@ -105,15 +102,15 @@ public class CaptchaServiceImpl implements ICaptchaService {
      */
     @Override
     public void validateAndConsume(String captchaId, String code) {
-        if (!enabled) {
+        if (!captchaProperties.enabled()) {
             return;
         }
         if (StrUtil.isBlank(captchaId) || StrUtil.isBlank(code)) {
             throw new BizException(ResultCode.BAD_REQUEST, "验证码不能为空");
         }
         String key = KEY_PREFIX + captchaId;
-        String saved = redisTemplate.opsForValue().get(key);
-        redisTemplate.delete(key);
+        // Lua 脚本原子执行 GET + DEL：并发提交同一验证码时也只有一个请求能拿到答案
+        String saved = redisTemplate.execute(GET_AND_DELETE, Collections.singletonList(key));
         if (saved == null || !matches(saved, code)) {
             throw new BizException(ResultCode.BAD_REQUEST, "验证码错误或已过期");
         }

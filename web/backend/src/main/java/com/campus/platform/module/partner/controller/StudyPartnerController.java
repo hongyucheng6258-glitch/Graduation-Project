@@ -1,5 +1,7 @@
 package com.campus.platform.module.partner.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.common.PageResult;
 import com.campus.platform.common.Result;
 import com.campus.platform.common.UserContext;
@@ -15,6 +17,7 @@ import java.util.List;
 
 /** 学习搭子 */
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/partner")
 public class StudyPartnerController {
 
@@ -32,16 +35,16 @@ public class StudyPartnerController {
     public Result<PageResult<StudyPartnerVO>> list(
             @RequestParam(required = false) String subject,
             @RequestParam(required = false) String keyword,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(partnerService.list(subject, keyword, pageNum, pageSize));
     }
 
     /** 我的发布 */
     @GetMapping("/my")
     public Result<PageResult<StudyPartnerVO>> my(
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(partnerService.myList(UserContext.getUid(), pageNum, pageSize));
     }
 

@@ -2,6 +2,8 @@ package com.campus.platform.module.ai.rag;
 
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.ResultCode;
+import com.campus.platform.config.CampusAgentRagProperties;
+import com.campus.platform.config.CampusAiServiceProperties;
 import com.campus.platform.module.ai.mapper.KnowledgeMapper.ChunkRow;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -30,7 +32,7 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class PythonRagClient {
     private static final MediaType JSON = MediaType.get("application/json");
-    private final OkHttpClient http = new OkHttpClient.Builder().followRedirects(false).build();
+    private final OkHttpClient http;
     private final ObjectMapper json;
     private final boolean enabled;
     private final boolean fallback;
@@ -40,22 +42,17 @@ public class PythonRagClient {
     private final long searchTimeoutMs;
     private final long indexTimeoutMs;
 
-    PythonRagClient(ObjectMapper json,
-                    @Value("${campus.agent.rag.provider:local}") String provider,
-                    @Value("${campus.agent.rag.fallback:true}") boolean fallback,
-                    @Value("${campus.agent.rag.chunk-chars:640}") int chunkChars,
-                    @Value("${campus.ai-service.url:http://ai-service:8000}") String baseUrl,
-                    @Value("${campus.ai-service.token:}") String token,
-                    @Value("${campus.ai-service.search-timeout-ms:25000}") long searchTimeoutMs,
-                    @Value("${campus.ai-service.index-timeout-ms:120000}") long indexTimeoutMs) {
+    PythonRagClient(ObjectMapper json, OkHttpClient http,
+                    CampusAgentRagProperties ragProperties, CampusAiServiceProperties aiServiceProperties) {
         this.json = json;
-        this.enabled = "python".equalsIgnoreCase(provider);
-        this.fallback = fallback;
-        this.chunkChars = chunkChars;
-        this.baseUrl = baseUrl.replaceAll("/+$", "");
-        this.token = token;
-        this.searchTimeoutMs = searchTimeoutMs;
-        this.indexTimeoutMs = indexTimeoutMs;
+        this.http = http;
+        this.enabled = "python".equalsIgnoreCase(ragProperties.provider());
+        this.fallback = ragProperties.fallback();
+        this.chunkChars = ragProperties.chunkChars();
+        this.baseUrl = aiServiceProperties.url().replaceAll("/+$", "");
+        this.token = aiServiceProperties.token();
+        this.searchTimeoutMs = aiServiceProperties.searchTimeoutMs();
+        this.indexTimeoutMs = aiServiceProperties.indexTimeoutMs();
         if (enabled && token.isBlank()) {
             throw new IllegalArgumentException("启用 Python 检索服务时必须配置 campus.ai-service.token");
         }

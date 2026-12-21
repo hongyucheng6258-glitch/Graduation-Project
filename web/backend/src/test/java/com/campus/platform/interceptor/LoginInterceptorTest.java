@@ -40,6 +40,13 @@ class LoginInterceptorTest {
 
     private static final String BEARER = "Bearer TOKEN_X";
 
+    private com.campus.platform.common.BizException rejected(MockHttpServletRequest req,
+                                                            MockHttpServletResponse resp) {
+        return org.assertj.core.api.Assertions.catchThrowableOfType(
+                () -> interceptor.preHandle(req, resp, new Object()),
+                com.campus.platform.common.BizException.class);
+    }
+
     @org.junit.jupiter.api.BeforeEach
     void stubAnonymousToken() {
         // 没有 token 的请求：Sa-Token 解析结果为空
@@ -66,7 +73,7 @@ class LoginInterceptorTest {
         var request = requestWithBearer();
         request.setMethod("POST");
         request.setRequestURI("/api/chat/ws-ticket");
-        assertThat(interceptor.preHandle(request, new MockHttpServletResponse(), new Object())).isFalse();
+        assertThat(rejected(request, new MockHttpServletResponse()).getCode()).isEqualTo(403);
 
         request.setMethod("PUT");
         request.setRequestURI("/api/user/password");
@@ -94,36 +101,32 @@ class LoginInterceptorTest {
 
         @Test
         @DisplayName("无 token 访问受保护接口应 401")
-        void noToken_shouldReturn401() throws Exception {
+        void noToken_shouldReturn401() {
             MockHttpServletResponse resp = new MockHttpServletResponse();
-            boolean pass = interceptor.preHandle(new MockHttpServletRequest(), resp, new Object());
+            var ex = rejected(new MockHttpServletRequest(), resp);
 
-            assertThat(pass).isFalse();
-            assertThat(resp.getContentAsString()).contains("401");
+            assertThat(ex.getCode()).isEqualTo(401);
             assertThat(UserContext.get()).isNull();
         }
 
         @Test
         @DisplayName("token 无效/过期应 401 而非 500")
-        void invalidToken_shouldReturn401() throws Exception {
+        void invalidToken_shouldReturn401() {
             when(tokenService.studentId("TOKEN_X")).thenThrow(new RuntimeException("invalid token"));
 
             MockHttpServletResponse resp = new MockHttpServletResponse();
-            boolean pass = interceptor.preHandle(requestWithBearer(), resp, new Object());
+            var ex = rejected(requestWithBearer(), resp);
 
-            assertThat(pass).isFalse();
-            assertThat(resp.getContentAsString()).contains("401");
+            assertThat(ex.getCode()).isEqualTo(401);
             assertThat(UserContext.get()).isNull();
         }
 
         @Test
         @DisplayName("管理员 token 在学生端解析不到会话，应 401（双账号体系隔离）")
-        void adminToken_shouldNotPassStudentInterceptor() throws Exception {
+        void adminToken_shouldNotPassStudentInterceptor() {
             when(tokenService.studentId("TOKEN_X")).thenReturn(null);
 
-            boolean pass = interceptor.preHandle(requestWithBearer(), new MockHttpServletResponse(), new Object());
-
-            assertThat(pass).isFalse();
+            assertThat(rejected(requestWithBearer(), new MockHttpServletResponse()).getCode()).isEqualTo(401);
         }
 
         @Test
@@ -195,25 +198,23 @@ class LoginInterceptorTest {
 
         @Test
         @DisplayName("匿名 POST 写操作必须拒绝")
-        void anonymousWrite_shouldBeRejected() throws Exception {
+        void anonymousWrite_shouldBeRejected() {
             MockHttpServletRequest req = getRequest("/api/post");
             req.setMethod("POST");
 
             MockHttpServletResponse resp = new MockHttpServletResponse();
-            boolean pass = interceptor.preHandle(req, resp, new Object());
+            var ex = rejected(req, resp);
 
-            assertThat(pass).isFalse();
-            assertThat(resp.getContentAsString()).contains("401");
+            assertThat(ex.getCode()).isEqualTo(401);
         }
 
         @Test
         @DisplayName("个人端点 /api/post/my 不属于公开读取，匿名应 401")
-        void anonymousMyEndpoint_shouldBeRejected() throws Exception {
+        void anonymousMyEndpoint_shouldBeRejected() {
             MockHttpServletResponse resp = new MockHttpServletResponse();
-            boolean pass = interceptor.preHandle(getRequest("/api/post/my"), resp, new Object());
+            var ex = rejected(getRequest("/api/post/my"), resp);
 
-            assertThat(pass).isFalse();
-            assertThat(resp.getContentAsString()).contains("401");
+            assertThat(ex.getCode()).isEqualTo(401);
         }
 
         @Test
@@ -247,17 +248,15 @@ class LoginInterceptorTest {
 
         @Test
         @DisplayName("过期令牌访问受保护端点仍应 401")
-        void invalidTokenOnProtected_shouldReturn401() throws Exception {
+        void invalidTokenOnProtected_shouldReturn401() {
             MockHttpServletRequest req = new MockHttpServletRequest();
             req.setRequestURI("/api/chat/1/messages");
             req.addHeader("Authorization", BEARER);
             when(tokenService.studentId("TOKEN_X")).thenThrow(new RuntimeException("expired"));
 
-            MockHttpServletResponse resp = new MockHttpServletResponse();
-            boolean pass = interceptor.preHandle(req, resp, new Object());
+            var ex = rejected(req, new MockHttpServletResponse());
 
-            assertThat(pass).isFalse();
-            assertThat(resp.getContentAsString()).contains("401");
+            assertThat(ex.getCode()).isEqualTo(401);
         }
     }
 
@@ -269,7 +268,7 @@ class LoginInterceptorTest {
 
         @Test
         @DisplayName("临时密码未修改时，受保护接口一律 403，只放行改密接口")
-        void pendingChange_shouldOnlyAllowPasswordUpdate() throws Exception {
+        void pendingChange_shouldOnlyAllowPasswordUpdate() {
             when(tokenService.studentId("TOKEN_X")).thenReturn(42L);
             when(userMapper.requiresPasswordChange(42L)).thenReturn(true);
 
@@ -278,8 +277,7 @@ class LoginInterceptorTest {
             protectedReq.setRequestURI("/api/idle");
 
             MockHttpServletResponse resp = new MockHttpServletResponse();
-            assertThat(interceptor.preHandle(protectedReq, resp, new Object())).isFalse();
-            assertThat(resp.getContentAsString()).contains("403");
+            assertThat(rejected(protectedReq, resp).getCode()).isEqualTo(403);
 
             MockHttpServletRequest passwordReq = requestWithBearer();
             passwordReq.setMethod("PUT");

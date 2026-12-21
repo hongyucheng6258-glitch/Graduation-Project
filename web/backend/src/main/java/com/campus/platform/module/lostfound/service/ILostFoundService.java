@@ -1,6 +1,5 @@
 package com.campus.platform.module.lostfound.service;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.lostfound.dto.ClaimDTO;
 import com.campus.platform.module.lostfound.dto.LostFoundPublishDTO;
 import com.campus.platform.module.lostfound.entity.LostFoundClaim;
@@ -12,7 +11,6 @@ import com.campus.platform.module.lostfound.entity.LostFound;
 import com.campus.platform.module.ai.service.IContentAiAuditService;
 import com.campus.platform.utils.ImageListJson;
 import com.campus.platform.module.message.service.IMessageService;
-import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;

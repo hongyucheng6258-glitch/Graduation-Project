@@ -86,6 +86,11 @@ public class AiConfigHolder {
                 yield StrUtil.isBlank(apiKey) ? defaultApiKey : apiKey;
             }
             case "model_name" -> System.getenv("AI_MODEL") != null ? System.getenv("AI_MODEL") : defaultModel;
+            // 模型协议类型：auto（默认，按 base_url 自动识别）/ openai / dashscope
+            case "provider" -> {
+                String provider = System.getenv("AI_PROVIDER");
+                yield StrUtil.isBlank(provider) ? "auto" : provider;
+            }
             case "temperature" -> String.valueOf(defaultTemperature);
             case "max_tokens" -> String.valueOf(defaultMaxTokens);
             case "timeout_ms" -> String.valueOf(defaultTimeoutMs);
@@ -111,6 +116,11 @@ public class AiConfigHolder {
 
     public String getModel() {
         return get("model_name");
+    }
+
+    /** 模型协议类型：auto（默认）/ openai / dashscope，可由 ai_config 表 provider 键或环境变量 AI_PROVIDER 覆盖 */
+    public String getProvider() {
+        return get("provider");
     }
 
     public double getTemperature() {

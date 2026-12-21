@@ -2,6 +2,7 @@ package com.campus.platform.module.ai.rag;
 
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.ResultCode;
+import com.campus.platform.config.CampusAgentRagProperties;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -24,8 +25,7 @@ import java.util.concurrent.TimeUnit;
 @ConditionalOnProperty(name = "campus.agent.rag.enabled", havingValue = "true")
 public class KnowledgeVectorClient {
     private static final MediaType JSON = MediaType.get("application/json");
-    private final OkHttpClient http = new OkHttpClient.Builder().callTimeout(Duration.ofSeconds(25))
-            .followRedirects(false).build();
+    private final OkHttpClient http;
     private final ObjectMapper json;
     private final String embeddingUrl;
     private final String embeddingModel;
@@ -34,25 +34,14 @@ public class KnowledgeVectorClient {
     private final int maxQueryChars;
     private volatile boolean collectionReady;
 
-    KnowledgeVectorClient(ObjectMapper json,
-                          @Value("${campus.agent.rag.embedding-url:http://127.0.0.1:11434}") String embeddingUrl,
-                          @Value("${campus.agent.rag.embedding-model:bge-m3}") String embeddingModel,
-                          @Value("${campus.agent.rag.qdrant-url:http://127.0.0.1:6333}") String qdrantUrl,
-                          @Value("${campus.agent.rag.collection:campus_bge_m3_v1}") String collection,
-                          @Value("${campus.agent.rag.min-score:0.40}") double minScore,
-                          @Value("${campus.agent.rag.query-chars:2200}") int maxQueryChars) {
-        if (!collection.matches("[A-Za-z0-9_-]+")) {
-            throw new IllegalArgumentException("知识库集合名无效");
-        }
+    KnowledgeVectorClient(ObjectMapper json, OkHttpClient okHttpClient, CampusAgentRagProperties properties) {
         this.json = json;
-        this.embeddingUrl = embeddingUrl.replaceAll("/+$", "") + "/api/embed";
-        this.embeddingModel = embeddingModel;
-        this.collectionUrl = qdrantUrl.replaceAll("/+$", "") + "/collections/" + collection;
-        this.minScore = minScore;
-        if (maxQueryChars < 160 || maxQueryChars > 3000) {
-            throw new IllegalArgumentException("知识库查询长度须在 160 至 3000 字符之间");
-        }
-        this.maxQueryChars = maxQueryChars;
+        this.http = okHttpClient.newBuilder().callTimeout(Duration.ofSeconds(25)).build();
+        this.embeddingUrl = properties.embeddingUrl().replaceAll("/+$", "") + "/api/embed";
+        this.embeddingModel = properties.embeddingModel();
+        this.collectionUrl = properties.qdrantUrl().replaceAll("/+$", "") + "/collections/" + properties.collection();
+        this.minScore = properties.minScore();
+        this.maxQueryChars = properties.queryChars();
     }
 
     List<JsonNode> embed(List<String> input) {

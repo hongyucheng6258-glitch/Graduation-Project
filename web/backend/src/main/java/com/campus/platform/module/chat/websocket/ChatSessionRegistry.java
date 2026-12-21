@@ -4,8 +4,10 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.handler.ConcurrentWebSocketSessionDecorator;
 
 import java.io.IOException;
 import java.util.Set;
@@ -18,6 +20,10 @@ import java.util.concurrent.ConcurrentHashMap;
  * register / unregister 全部在 {@link ConcurrentHashMap#compute} 的 per-bin 锁内完成，
  * 容量判断+添加、空集合删除+注册交错都不再有竞态。
  *
+ * <p>并发发送：业务线程（推送）与 IO 线程（入站应答）可能同时向同一会话写消息。
+ * 通过 Spring 提供的 {@link ConcurrentWebSocketSessionDecorator} 串行化发送，
+ * 替代手写 {@code synchronized (session)}（在虚拟线程下会 pin 载体线程）。
+ *
  * <p>多实例能力说明：本注册表为<b>单机内存态</b>。多实例部署时需要配合
  * ① 网关粘性会话（同一用户路由到同一实例）或
  * ② 集中式 Pub/Sub（如 Redis Pub/Sub）广播投递，本类仅负责单实例内的会话管理。
@@ -27,8 +33,20 @@ import java.util.concurrent.ConcurrentHashMap;
 @RequiredArgsConstructor
 public class ChatSessionRegistry {
     private static final int MAX_CONNECTIONS_PER_USER = 5;
+    /** 单条消息发送超时上限（毫秒）与待发送缓冲上限（字节） */
+    private static final int SEND_TIME_LIMIT_MS = 10_000;
+    private static final int BUFFER_SIZE_LIMIT = 512 * 1024;
+
     private final ObjectMapper objectMapper;
     private final ConcurrentHashMap<Long, Set<WebSocketSession>> sessions = new ConcurrentHashMap<>();
+    /** sessionId -> 并发安全装饰器；按需创建，避免为注册但从未推送的会话分配缓冲 */
+    private final ConcurrentHashMap<String, WebSocketSession> concurrentSessions = new ConcurrentHashMap<>();
+
+    /** 获取（或创建）会话的并发安全发送视图，入站应答与推送共用同一个装饰器 */
+    public WebSocketSession concurrent(WebSocketSession session) {
+        return concurrentSessions.computeIfAbsent(session.getId(),
+                id -> new ConcurrentWebSocketSessionDecorator(session, SEND_TIME_LIMIT_MS, BUFFER_SIZE_LIMIT));
+    }
 
     /**
      * 注册会话：容量检查 + 清理已关闭连接 + 添加在同一个 compute 临界区内完成，
@@ -55,6 +73,7 @@ public class ChatSessionRegistry {
 
     /** 注销会话：移除 + 空集合删除与注册互斥（同一 computeIfPresent 临界区）。 */
     public void unregister(WebSocketSession session) {
+        concurrentSessions.remove(session.getId());
         Object value = session.getAttributes().get("chatUserId");
         if (!(value instanceof Long userId)) {
             return;
@@ -72,9 +91,11 @@ public class ChatSessionRegistry {
         if (removed == null) return;
         for (WebSocketSession session : removed) {
             try {
-                if (session.isOpen()) session.close(org.springframework.web.socket.CloseStatus.POLICY_VIOLATION);
+                if (session.isOpen()) concurrent(session).close(CloseStatus.POLICY_VIOLATION);
             } catch (IOException error) {
                 log.debug("关闭私信连接失败, sessionId={}", session.getId(), error);
+            } finally {
+                concurrentSessions.remove(session.getId());
             }
         }
     }
@@ -87,9 +108,7 @@ public class ChatSessionRegistry {
             for (WebSocketSession session : userSessions) {
                 if (!session.isOpen()) continue;
                 try {
-                    synchronized (session) {
-                        session.sendMessage(new TextMessage(json));
-                    }
+                    concurrent(session).sendMessage(new TextMessage(json));
                 } catch (IOException error) {
                     log.warn("私信 WebSocket 推送失败, userId={}, sessionId={}", userId, session.getId(), error);
                 }

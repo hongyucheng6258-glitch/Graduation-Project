@@ -29,7 +29,7 @@ class AgentModelLiveTest {
         ReflectionTestUtils.setField(config, "defaultBaseUrl", requiredEnv("AI_BASE_URL"));
         ReflectionTestUtils.setField(config, "defaultModel", requiredEnv("AI_MODEL"));
         ReflectionTestUtils.setField(config, "defaultMaxTokens", 2048);
-        AgentModelClient client = new AgentModelClient(config, json);
+        AgentModelClient client = new AgentModelClient(config, json, new okhttp3.OkHttpClient());
         var tools = List.of(AgentModelClientTest.probeTool(json));
         ObjectNode user = json.createObjectNode().put("role", "user")
                 .put("content", "请调用 get_probe_code 获取当前验收码，然后在最终答复中原样写出返回的验收码。");

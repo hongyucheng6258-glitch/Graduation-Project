@@ -31,7 +31,8 @@ public class AiAssistServiceImpl implements IAiAssistService {
 
     @Resource
     private IAiGatewayService aiGatewayService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Resource
+    private ObjectMapper objectMapper;
 
     /** 内容类型 → 中文名 */
     private String typeName(String type) {

@@ -1,6 +1,5 @@
 package com.campus.platform.module.ai.service;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.ai.mapper.WrongQuestionGeneratedMapper;
 import com.campus.platform.module.ai.mapper.WrongQuestionReviewMapper;
 import com.campus.platform.module.ai.entity.WrongQuestionGenerated;

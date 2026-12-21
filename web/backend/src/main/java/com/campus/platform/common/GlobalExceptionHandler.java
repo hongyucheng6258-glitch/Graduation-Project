@@ -1,20 +1,29 @@
 package com.campus.platform.common;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.MessageSourceResolvable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
-import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
  * 全局异常处理器：统一将各类异常转换为 {@link Result} 响应体。
+ * 拦截器（登录、管理员、维护模式）抛出的异常也由这里统一写出。
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -27,6 +36,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BizException.class)
     public Result<Void> handleBiz(BizException e) {
         return Result.fail(e.getCode(), e.getMessage());
+    }
+
+    /**
+     * 维护模式：HTTP 503，保持维护提示语义。
+     */
+    @ExceptionHandler(MaintenanceException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public Result<Void> handleMaintenance(MaintenanceException e) {
+        return Result.fail(503, "系统维护中，请稍后再试");
     }
 
     /**
@@ -50,6 +68,30 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 方法参数校验失败（@Validated + @RequestParam 上的 @Min/@Max/@Pattern 等）。
+     */
+    @ExceptionHandler(ConstraintViolationException.class)
+    public Result<Void> handleConstraintViolation(ConstraintViolationException e) {
+        String msg = e.getConstraintViolations().stream()
+                .findFirst()
+                .map(ConstraintViolation::getMessage)
+                .orElse(ResultCode.BAD_REQUEST.getMessage());
+        return Result.fail(ResultCode.BAD_REQUEST, msg);
+    }
+
+    /**
+     * Spring 6.1 内建控制器方法参数校验失败（未使用 @Validated 时抛出）。
+     */
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public Result<Void> handleMethodValidation(HandlerMethodValidationException e) {
+        String msg = e.getAllErrors().stream()
+                .findFirst()
+                .map(MessageSourceResolvable::getDefaultMessage)
+                .orElse(ResultCode.BAD_REQUEST.getMessage());
+        return Result.fail(ResultCode.BAD_REQUEST, msg);
+    }
+
+    /**
      * 缺少必填请求参数。
      */
     @ExceptionHandler(MissingServletRequestParameterException.class)
@@ -60,6 +102,16 @@ public class GlobalExceptionHandler {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class, IllegalArgumentException.class})
     public Result<Void> handleBadRequest(Exception e) {
         return Result.fail(ResultCode.BAD_REQUEST, "请求参数格式错误");
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public Result<Void> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
+        return Result.fail(ResultCode.BAD_REQUEST, "不支持的请求方法");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public Result<Void> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException e) {
+        return Result.fail(ResultCode.BAD_REQUEST, "不支持的请求内容类型");
     }
 
     /**

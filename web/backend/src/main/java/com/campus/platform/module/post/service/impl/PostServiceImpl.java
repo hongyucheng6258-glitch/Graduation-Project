@@ -20,7 +20,7 @@ import com.campus.platform.module.favorite.mapper.FavoriteMapper;
 import com.campus.platform.module.message.service.IMessageService;
 import com.campus.platform.utils.ImageListJson;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.campus.platform.module.post.converter.PostConverter;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.ai.gateway.SensitiveWordService;
@@ -128,8 +128,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements IP
                                           Map<Long, Boolean> likes, Map<Long, Boolean> favorites,
                                           boolean compactImages) {
         return PageResult.of(page, post -> {
-            PostVO postView = new PostVO();
-            BeanUtil.copyProperties(post, postView);
+            PostVO postView = PostConverter.INSTANCE.toPostVO(post);
             List<String> images = ImageListJson.parseJson(post.getImages());
             if (compactImages) {
                 images = listedImages(post.getId(), images);
@@ -184,8 +183,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements IP
     @Override
     public PostVO detail(Long currentUid, Long postId) {
         Post post = checkVisible(postId);
-        PostVO vo = new PostVO();
-        BeanUtil.copyProperties(post, vo);
+        PostVO vo = PostConverter.INSTANCE.toPostVO(post);
         vo.setImageList(ImageListJson.parseJson(post.getImages()));
         User u = userMapper.selectById(post.getUserId());
         vo.setNickname(u == null ? "" : u.getNickname());
@@ -286,8 +284,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements IP
                 userMapper.selectBatchIds(records.stream().map(PostComment::getUserId).distinct().toList())
                         .stream().collect(Collectors.toMap(User::getId, Function.identity()));
         return PageResult.of(page, c -> {
-            CommentVO vo = new CommentVO();
-            BeanUtil.copyProperties(c, vo);
+            CommentVO vo = PostConverter.INSTANCE.toCommentVO(c);
             User u = userMap.get(c.getUserId());
             vo.setNickname(u == null ? "" : u.getNickname());
             vo.setAvatar(u == null ? null : u.getAvatar());

@@ -4,7 +4,6 @@ import com.campus.platform.module.idle.service.IIdleService;
 import com.campus.platform.module.idle.service.IIdleHandoffService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import com.campus.platform.module.idle.mapper.IdleAppointmentMapper;
 import com.campus.platform.module.idle.vo.PendingAppointmentVO;
 import com.campus.platform.module.idle.mapper.IdleReviewMapper;
@@ -22,7 +21,7 @@ import com.campus.platform.module.idle.entity.IdleItem;
 import com.campus.platform.module.ai.service.IContentAiAuditService;
 import com.campus.platform.module.message.service.IMessageService;
 
-import cn.hutool.core.bean.BeanUtil;
+import com.campus.platform.module.idle.converter.IdleConverter;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
@@ -188,24 +187,21 @@ public class IdleServiceImpl extends ServiceImpl<IdleItemMapper, IdleItem> imple
         item.setViewCount(item.getViewCount() + 1);
         idleItemMapper.incrementViewCount(id);
 
-        IdleDetailVO detail = new IdleDetailVO();
-        BeanUtil.copyProperties(toVO(item), detail);
+        IdleDetailVO detail = IdleConverter.INSTANCE.toDetailVO(toVO(item));
         detail.setIsOwner(isOwner);
         // 当前用户对该物品的进行中预约
         if (currentUid != null && !isOwner) {
-            IdleAppointment myAppointment = appointmentMapper.selectOne(MapperQueries.limit(new LambdaQueryWrapper<IdleAppointment>()
+            IdleAppointment myAppointment = appointmentMapper.selectOne(new LambdaQueryWrapper<IdleAppointment>()
                     .eq(IdleAppointment::getItemId, id)
                     .eq(IdleAppointment::getBuyerId, currentUid)
-                    .in(IdleAppointment::getStatus, Constants.APPOINT_PENDING, Constants.APPOINT_ACCEPTED)
-                    , 1));
+                    .in(IdleAppointment::getStatus, Constants.APPOINT_PENDING, Constants.APPOINT_ACCEPTED), false);
             detail.setMyAppointmentId(myAppointment == null ? null : myAppointment.getId());
         }
         // 卖家查看待确认或已接受的预约。
         if (isOwner) {
-            IdleAppointment pending = appointmentMapper.selectOne(MapperQueries.limit(new LambdaQueryWrapper<IdleAppointment>()
+            IdleAppointment pending = appointmentMapper.selectOne(new LambdaQueryWrapper<IdleAppointment>()
                     .eq(IdleAppointment::getItemId, id)
-                    .in(IdleAppointment::getStatus, Constants.APPOINT_PENDING, Constants.APPOINT_ACCEPTED)
-                    , 1));
+                    .in(IdleAppointment::getStatus, Constants.APPOINT_PENDING, Constants.APPOINT_ACCEPTED), false);
             if (pending != null) {
                 User buyer = userMapper.selectById(pending.getBuyerId());
                 PendingAppointmentVO pv = new PendingAppointmentVO();
@@ -219,13 +215,12 @@ public class IdleServiceImpl extends ServiceImpl<IdleItemMapper, IdleItem> imple
         }
         // 当前用户可评价的已完成预约（买/卖双方都可评价）
         if (currentUid != null) {
-            IdleAppointment reviewable = appointmentMapper.selectOne(MapperQueries.limit(new LambdaQueryWrapper<IdleAppointment>()
+            IdleAppointment reviewable = appointmentMapper.selectOne(new LambdaQueryWrapper<IdleAppointment>()
                     .eq(IdleAppointment::getItemId, id)
                     .eq(IdleAppointment::getStatus, Constants.APPOINT_FINISHED)
                     .and(w -> w.eq(IdleAppointment::getBuyerId, currentUid)
                             .or()
-                            .eq(IdleAppointment::getSellerId, currentUid))
-                    , 1));
+                            .eq(IdleAppointment::getSellerId, currentUid)), false);
             if (reviewable != null) {
                 detail.setReviewAppointmentId(reviewable.getId());
                 Long reviewed = reviewMapper.selectCount(new LambdaQueryWrapper<IdleReview>()
@@ -499,8 +494,7 @@ public class IdleServiceImpl extends ServiceImpl<IdleItemMapper, IdleItem> imple
                         .stream().collect(Collectors.toMap(IdleReview::getAppointmentId, r -> true));
 
         return PageResult.of(page, a -> {
-            AppointmentVO vo = new AppointmentVO();
-            BeanUtil.copyProperties(a, vo);
+            AppointmentVO vo = IdleConverter.INSTANCE.toAppointmentVO(a);
             IdleItem item = itemMap.get(a.getItemId());
             vo.setItemTitle(item == null ? "物品已删除" : item.getTitle());
             vo.setItemImage(ImageListJson.firstImage(item == null ? null : item.getImages()));
@@ -559,8 +553,7 @@ public class IdleServiceImpl extends ServiceImpl<IdleItemMapper, IdleItem> imple
     }
 
     private IdleItemVO toVO(IdleItem item, User publisher) {
-        IdleItemVO vo = new IdleItemVO();
-        BeanUtil.copyProperties(item, vo);
+        IdleItemVO vo = IdleConverter.INSTANCE.toItemVO(item);
         vo.setImageList(ImageListJson.parseJson(item.getImages()));
         vo.setPublisherNickname(publisher == null ? "" : publisher.getNickname());
         vo.setPublisherAvatar(publisher == null ? null : publisher.getAvatar());

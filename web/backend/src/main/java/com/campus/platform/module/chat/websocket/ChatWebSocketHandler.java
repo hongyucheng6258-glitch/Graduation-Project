@@ -33,7 +33,7 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
             session.close(CloseStatus.POLICY_VIOLATION.withReason("连接数超过限制"));
             return;
         }
-        session.sendMessage(new TextMessage(objectMapper.writeValueAsString(Map.of("type", "chat.connected"))));
+        registry.concurrent(session).sendMessage(new TextMessage(objectMapper.writeValueAsString(Map.of("type", "chat.connected"))));
     }
 
     @Override
@@ -103,7 +103,8 @@ public class ChatWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void send(WebSocketSession session, Object payload) throws Exception {
-        session.sendMessage(new TextMessage(objectMapper.writeValueAsString(payload)));
+        // 与会话推送共用同一个并发装饰器，避免 IO 线程与业务线程同时写同一连接
+        registry.concurrent(session).sendMessage(new TextMessage(objectMapper.writeValueAsString(payload)));
     }
 
     private String requiredText(JsonNode node, String field) {

@@ -1,6 +1,5 @@
 package com.campus.platform.module.ai.service;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.Constants;
 import com.campus.platform.module.activity.entity.Activity;

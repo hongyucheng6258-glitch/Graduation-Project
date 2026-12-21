@@ -1,6 +1,6 @@
 package com.campus.platform.module.ai.agent;
 
-import com.campus.platform.common.mapper.MapperQueries;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.ResultCode;
@@ -28,17 +28,17 @@ public class AgentConversation {
             return List.of();
         }
         check(uid, sessionId);
-        return messages.selectList(MapperQueries.limit(new LambdaQueryWrapper<AiMessage>()
-                .eq(AiMessage::getSessionId, sessionId).orderByDesc(AiMessage::getId), 12))
+        return messages.selectPage(new Page<>(1, 12, false), new LambdaQueryWrapper<AiMessage>()
+                .eq(AiMessage::getSessionId, sessionId).orderByDesc(AiMessage::getId)).getRecords()
                 .stream().sorted(java.util.Comparator.comparing(AiMessage::getId)).toList();
     }
 
     String latestIdleSearch(Long sessionId) {
         if (sessionId == null) return "";
-        var context = messages.selectOne(MapperQueries.limit(new LambdaQueryWrapper<AiMessage>()
+        var context = messages.selectOne(new LambdaQueryWrapper<AiMessage>()
                 .eq(AiMessage::getSessionId, sessionId).eq(AiMessage::getRole, "context")
                 .like(AiMessage::getContent, "\"idleSearch\":")
-                .orderByDesc(AiMessage::getId), 1));
+                .orderByDesc(AiMessage::getId), false);
         return context == null ? "" : context.getContent();
     }
 

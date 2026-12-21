@@ -1,9 +1,9 @@
 package com.campus.platform.module.activity.service.impl;
 
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.activity.service.IActivityRecommendService;
 import com.campus.platform.module.activity.service.IActivityScheduleService;
 import jakarta.annotation.Resource;
-import com.campus.platform.common.mapper.MapperQueries;
 import cn.hutool.core.util.StrUtil;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.BizException;
@@ -39,7 +39,8 @@ public class ActivityRecommendServiceImpl implements IActivityRecommendService {
     private ActivityMemberMapper memberMapper;
     @Resource
     private IAiGatewayService aiGatewayService;
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    @Resource
+    private ObjectMapper objectMapper;
 
     @Override
     public List<ActivityRecommendVO> recommend(Long userId) {
@@ -48,11 +49,10 @@ public class ActivityRecommendServiceImpl implements IActivityRecommendService {
                     "AI 服务暂不可用（未配置 API Key），可稍后重试");
         }
         // 1. 我的报名历史（已通过）
-        List<ActivityMember> myMembers = memberMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<ActivityMember>()
+        List<ActivityMember> myMembers = memberMapper.selectPage(new Page<>(1, 20, false), new LambdaQueryWrapper<ActivityMember>()
                 .eq(ActivityMember::getUserId, userId)
                 .eq(ActivityMember::getStatus, Constants.MEMBER_APPROVED)
-                .orderByDesc(ActivityMember::getId)
-                , 20));
+                .orderByDesc(ActivityMember::getId)).getRecords();
         Set<Long> joinedIds = new HashSet<>();
         for (ActivityMember m : myMembers) {
             joinedIds.add(m.getActivityId());
@@ -69,14 +69,13 @@ public class ActivityRecommendServiceImpl implements IActivityRecommendService {
         }
         // 2. 候选活动（报名中/已满员且未结束，排除我报过的）
         LocalDateTime now = LocalDateTime.now(IActivityScheduleService.CAMPUS_ZONE).withNano(0);
-        List<Activity> candidates = activityMapper.selectList(MapperQueries.limit(new LambdaQueryWrapper<Activity>()
+        List<Activity> candidates = activityMapper.selectPage(new Page<>(1, 40, false), new LambdaQueryWrapper<Activity>()
                 .eq(Activity::getAuditStatus, Constants.AUDIT_PASS)
                 .and(w -> w.eq(Activity::getStatus, Constants.ACTIVITY_SIGNING)
                         .or().eq(Activity::getStatus, Constants.ACTIVITY_FULL))
                 .and(w -> w.isNull(Activity::getEndTime)
                         .or().gt(Activity::getEndTime, now))
-                .notIn(!joinedIds.isEmpty(), Activity::getId, joinedIds)
-                , 40));
+                .notIn(!joinedIds.isEmpty(), Activity::getId, joinedIds)).getRecords();
         if (candidates.isEmpty()) {
             return Collections.emptyList();
         }

@@ -2,6 +2,7 @@
 
 请求与响应格式与该服务保持一致：{"model", "truncate", "input": [...]} →
 {"model", "embeddings": [[...]]}；单次批量上限 16 条，与 Java 的 BATCH_SIZE 一致。
+使用 httpx.AsyncClient 原生异步调用，避免同步客户端阻塞事件循环或占用线程池。
 """
 
 import httpx
@@ -15,20 +16,20 @@ class EmbedClient:
     def __init__(self, base_url: str, model: str, timeout: float):
         self._url = base_url.rstrip("/") + "/api/embed"
         self._model = model
-        self._client = httpx.Client(timeout=timeout)
+        self._client = httpx.AsyncClient(timeout=timeout)
 
-    def embed(self, texts: list[str]) -> list[list[float]]:
+    async def embed(self, texts: list[str]) -> list[list[float]]:
         vectors: list[list[float]] = []
         for start in range(0, len(texts), BATCH_SIZE):
-            vectors.extend(self._embed_batch(texts[start : start + BATCH_SIZE]))
+            vectors.extend(await self._embed_batch(texts[start : start + BATCH_SIZE]))
         if len(vectors) != len(texts):
             raise unavailable("向量模型返回了无效的向量")
         return vectors
 
-    def _embed_batch(self, texts: list[str]) -> list[list[float]]:
+    async def _embed_batch(self, texts: list[str]) -> list[list[float]]:
         body = {"model": self._model, "truncate": False, "input": texts}
         try:
-            response = self._client.post(self._url, json=body)
+            response = await self._client.post(self._url, json=body)
         except httpx.HTTPError as exc:
             raise unavailable("向量模型不可用或响应超时") from exc
         if response.status_code >= 400:
@@ -44,5 +45,8 @@ class EmbedClient:
                 raise unavailable("向量模型返回了空向量")
         return embeddings
 
-    def dimension(self) -> int:
-        return len(self.embed(["维度探测"])[0])
+    async def dimension(self) -> int:
+        return len((await self.embed(["维度探测"]))[0])
+
+    async def aclose(self) -> None:
+        await self._client.aclose()

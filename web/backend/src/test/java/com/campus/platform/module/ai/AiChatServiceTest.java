@@ -71,6 +71,9 @@ class AiChatServiceTest {
     @Mock
     private WrongQuestionGeneratedMapper wrongQuestionGeneratedMapper;
 
+    @org.mockito.Spy
+    private com.fasterxml.jackson.databind.ObjectMapper objectMapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
     @InjectMocks
     private AiChatServiceImpl service;
 

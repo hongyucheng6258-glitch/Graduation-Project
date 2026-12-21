@@ -1,5 +1,7 @@
 package com.campus.platform.module.message.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.module.message.service.IMessageService;
 import com.campus.platform.module.message.vo.UnreadCountVO;
 import com.campus.platform.module.message.entity.Message;
@@ -11,6 +13,7 @@ import jakarta.annotation.Resource;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/message")
 public class MessageController {
     @Resource
@@ -19,8 +22,8 @@ public class MessageController {
     @GetMapping("/list")
     public Result<PageResult<Message>> list(
             @RequestParam(required = false) String type,
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(messageService.list(UserContext.getUid(), type, pageNum, pageSize));
     }
 

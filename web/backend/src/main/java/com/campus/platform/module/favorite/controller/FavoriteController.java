@@ -1,5 +1,7 @@
 package com.campus.platform.module.favorite.controller;
 
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Max;
 import com.campus.platform.common.PageResult;
 import com.campus.platform.common.Result;
 import com.campus.platform.common.UserContext;
@@ -12,6 +14,7 @@ import org.springframework.web.bind.annotation.*;
  * 统一收藏接口：收藏 / 取消 / 状态 / 我的收藏。
  */
 @RestController
+@org.springframework.validation.annotation.Validated
 @RequestMapping("/api/favorite")
 public class FavoriteController {
 
@@ -37,8 +40,8 @@ public class FavoriteController {
 
     @GetMapping("/my")
     public Result<PageResult<FavoriteVO>> my(
-            @RequestParam(defaultValue = "1") Integer pageNum,
-            @RequestParam(defaultValue = "10") Integer pageSize) {
+            @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
+            @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         return Result.ok(favoriteService.myFavorites(UserContext.getUid(), pageNum, pageSize));
     }
 }

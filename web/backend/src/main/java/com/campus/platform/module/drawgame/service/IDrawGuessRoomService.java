@@ -1,6 +1,5 @@
 package com.campus.platform.module.drawgame.service;
 
-import com.campus.platform.common.mapper.MapperQueries;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.campus.platform.common.BizException;
