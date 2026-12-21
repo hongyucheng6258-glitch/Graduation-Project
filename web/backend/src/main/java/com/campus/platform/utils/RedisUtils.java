@@ -1,9 +1,12 @@
 package com.campus.platform.utils;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.redis.connection.ReturnType;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 
+import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -50,18 +53,24 @@ public class RedisUtils {
         return Boolean.TRUE.equals(redisTemplate.hasKey(key));
     }
 
+    /** 首次自增时在同一脚本里补 PEXPIRE，避免 INCR 与 EXPIRE 之间崩溃留下永久无 TTL 的计数 key。 */
+    private static final byte[] INCR_WITH_TTL_SCRIPT = (
+            "local current = redis.call('INCR', KEYS[1])\n" +
+            "if current == 1 then redis.call('PEXPIRE', KEYS[1], ARGV[1]) end\n" +
+            "return current").getBytes(StandardCharsets.UTF_8);
+
     /**
-     * 自增并设置过期时间（首次自增时设置）。
+     * 自增并设置过期时间（首次自增时设置），INCR 与 PEXPIRE 由 Redis 单脚本原子执行。
      * 用于 AI 每日限流计数：key=ai:rate:{uid}:{yyyyMMdd}
      *
      * @return 自增后的值
      */
     public Long incr(String key, long timeout, TimeUnit unit) {
-        Long value = redisTemplate.opsForValue().increment(key);
-        if (value != null && value == 1L) {
-            redisTemplate.expire(key, timeout, unit);
-        }
-        return value;
+        long ttlMillis = Math.max(1L, unit.toMillis(timeout));
+        byte[] keyBytes = key.getBytes(StandardCharsets.UTF_8);
+        byte[] ttlBytes = Long.toString(ttlMillis).getBytes(StandardCharsets.UTF_8);
+        return redisTemplate.execute((RedisCallback<Long>) connection ->
+                (Long) connection.eval(INCR_WITH_TTL_SCRIPT, ReturnType.INTEGER, 1, keyBytes, ttlBytes));
     }
 
     public void hSet(String key, String hashKey, Object value) {
