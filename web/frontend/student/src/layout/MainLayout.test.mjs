@@ -11,10 +11,19 @@ const post = await readFile(new URL('../views/social/PostSquare.vue', import.met
 
 test('顶部搜索提供分类选择和明确搜索按钮', () => {
   assert.match(layout, /v-model="searchType"/)
-  assert.match(layout, /<option value="all">全部<\/option>/)
-  assert.match(layout, /<option value="activity">活动<\/option>/)
+  assert.match(layout, /<el-option label="全部" value="all" \/>/)
+  assert.match(layout, /<el-option label="活动" value="activity" \/>/)
+  assert.match(layout, /<el-option label="闲置" value="idle" \/>/)
+  assert.match(layout, /<el-option label="失物" value="lost" \/>/)
+  assert.match(layout, /<el-option label="动态" value="post" \/>/)
   assert.match(layout, /class="[^"]*search-submit[^"]*"/)
   assert.doesNotMatch(layout, /搜索活动、闲置、失物、同学/)
+})
+
+test('顶部分类下拉使用 Element Plus 弹层而不是原生 select', () => {
+  assert.match(layout, /class="search-type-select"/)
+  assert.match(layout, /placement="bottom-start"/)
+  assert.doesNotMatch(layout, /<select[^>]*id="campus-search-type"/)
 })
 
 test('分类搜索跳转到对应模块并携带关键词', () => {

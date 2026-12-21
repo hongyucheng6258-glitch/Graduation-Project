@@ -98,13 +98,19 @@
             <!-- 搜索（桌面显示完整表单，窄屏收为图标） -->
             <form class="header-search" role="search" @submit.prevent="onSearch">
               <label class="sr-only" for="campus-search-type">搜索范围</label>
-              <select id="campus-search-type" v-model="searchType" aria-label="搜索范围">
-                <option value="all">全部</option>
-                <option value="activity">活动</option>
-                <option value="idle">闲置</option>
-                <option value="lost">失物</option>
-                <option value="post">动态</option>
-              </select>
+              <el-select
+                id="campus-search-type"
+                v-model="searchType"
+                class="search-type-select"
+                aria-label="搜索范围"
+                placement="bottom-start"
+              >
+                <el-option label="全部" value="all" />
+                <el-option label="活动" value="activity" />
+                <el-option label="闲置" value="idle" />
+                <el-option label="失物" value="lost" />
+                <el-option label="动态" value="post" />
+              </el-select>
               <div class="header-search-input">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
                 <input v-model="keyword" type="search" :placeholder="searchPlaceholder" aria-label="搜索关键词" />
@@ -503,7 +509,7 @@ onUnmounted(() => {
 /* 顶栏搜索 */
 .header-search {
   display: grid;
-  grid-template-columns: minmax(64px, max-content) minmax(90px, 132px) auto;
+  grid-template-columns: 84px minmax(90px, 132px) auto;
   align-items: center;
   height: 38px;
   border: 1px solid var(--line);
@@ -517,17 +523,34 @@ onUnmounted(() => {
   background: var(--surface);
   box-shadow: 0 0 0 3px var(--brand-soft);
 }
-.header-search select {
-  min-width: 0;
-  padding: 0 10px;
-  border: 0;
-  border-right: 1px solid var(--line);
-  outline: none;
-  background: transparent;
-  color: var(--ink-2);
-  font: 600 var(--fs-cap)/1 var(--font-sans);
-  cursor: pointer;
+/* 分类下拉使用 Element Plus 弹层（挂到 body 并由 Popper 对齐触发器），
+   避免 macOS 原生 select 弹层盖住控件、看起来没对齐的问题 */
+.header-search .search-type-select {
+  width: 100%;
   height: 100%;
+  border-right: 1px solid var(--line);
+}
+.header-search .search-type-select :deep(.el-select__wrapper) {
+  min-height: 0;
+  height: 100%;
+  padding: 0 8px 0 10px;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  gap: 4px;
+  font: 600 var(--fs-cap)/1 var(--font-sans);
+  color: var(--ink-2);
+}
+.header-search .search-type-select :deep(.el-select__wrapper:hover),
+.header-search .search-type-select :deep(.el-select__wrapper.is-focused) {
+  box-shadow: none;
+}
+.header-search .search-type-select :deep(.el-select__selected-item) {
+  color: var(--ink-2);
+  font: inherit;
+}
+.header-search .search-type-select :deep(.el-select__caret) {
+  color: var(--ink-3);
 }
 .header-search-input { position: relative; min-width: 0; display: flex; align-items: center; }
 .header-search-input svg {
