@@ -2,7 +2,12 @@ package com.campus.platform.module.admin;
 
 import com.campus.platform.module.activity.mapper.ActivityMapper;
 import com.campus.platform.module.admin.service.impl.StatsServiceImpl;
+import com.campus.platform.module.admin.vo.StatsChartItemVO;
 import com.campus.platform.module.admin.vo.StatsOverviewVO;
+import com.campus.platform.module.admin.vo.StatsPieVO;
+import com.campus.platform.module.admin.vo.StatsTrendVO;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.campus.platform.module.ai.mapper.AiCallLogMapper;
 import com.campus.platform.module.idle.mapper.IdleItemMapper;
 import com.campus.platform.module.lostfound.mapper.LostFoundMapper;
@@ -107,6 +112,40 @@ class StatsServiceCacheTest {
         // idle 自身一次 + ai 子集一次；第二次调用命中缓存后不再增加
         verify(idleItemMapper, times(2)).selectCount(any());
         verify(reportMapper, times(1)).selectCount(any());
+    }
+
+    @Test
+    @DisplayName("缓存经 JSON 往返后数值仍为 Long，不因反序列化成 Object 而漂移为 Integer")
+    void cachedStatsPreserveLongTypesAfterJsonRoundTrip() throws Exception {
+        ObjectMapper mapper = new ObjectMapper();
+        org.mockito.Mockito.doAnswer(inv -> {
+            TypeReference<?> type = inv.getArgument(1);
+            Supplier<?> loader = inv.getArgument(3);
+            String json = mapper.writeValueAsString(loader.get());
+            return mapper.readValue(json, type);
+        }).when(redisCache).get(anyString(), any(), any(), any());
+        when(idleItemMapper.selectCount(null)).thenReturn(5L);
+        when(activityMapper.selectCount(null)).thenReturn(4L);
+        when(lostFoundMapper.selectCount(null)).thenReturn(3L);
+        when(postMapper.selectCount(null)).thenReturn(2L);
+        when(aiCallLogMapper.selectCount(null)).thenReturn(1L);
+        when(lostFoundMapper.selectCount(any())).thenReturn(1L);
+        when(reportMapper.countByReasonType()).thenReturn(List.of(Map.of("reasonType", "spam", "total", 2L)));
+        when(userMapper.selectCount(any())).thenReturn(10L);
+        when(userMapper.countObservedActiveByDay(any(), any())).thenReturn(List.of());
+        when(aiCallLogMapper.countByDay(any(), any())).thenReturn(List.of());
+        when(userMapper.countByDay(any(), any())).thenReturn(List.of());
+
+        List<StatsChartItemVO> modules = statsService.moduleStats();
+        StatsPieVO pie = statsService.pieStats();
+        StatsTrendVO trend = statsService.trend();
+
+        assertThat(modules.get(0).getValue()).isInstanceOf(Long.class).isEqualTo(5L);
+        assertThat(pie.getLostStatus().get(0).getValue()).isInstanceOf(Long.class);
+        assertThat(pie.getReportTypes().get(0).getValue()).isInstanceOf(Long.class).isEqualTo(2L);
+        assertThat(trend.getDates()).hasSize(30);
+        assertThat(trend.getAiCalls().get(0)).isInstanceOf(Long.class);
+        assertThat(trend.getUserGrowth().get(0)).isInstanceOf(Long.class);
     }
 
     @Test

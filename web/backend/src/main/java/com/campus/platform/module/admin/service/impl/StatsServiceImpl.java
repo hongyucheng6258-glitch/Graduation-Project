@@ -5,7 +5,10 @@ import com.campus.platform.utils.RedisCache;
 import com.fasterxml.jackson.core.type.TypeReference;
 import java.time.Duration;
 import jakarta.annotation.Resource;
+import com.campus.platform.module.admin.vo.StatsChartItemVO;
 import com.campus.platform.module.admin.vo.StatsOverviewVO;
+import com.campus.platform.module.admin.vo.StatsPieVO;
+import com.campus.platform.module.admin.vo.StatsTrendVO;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.Constants;
@@ -67,8 +70,9 @@ public class StatsServiceImpl implements IStatsService {
     private static final Duration STATS_TTL = Duration.ofSeconds(30);
     private static final TypeReference<StatsOverviewVO> OVERVIEW_TYPE = new TypeReference<>() {};
     private static final TypeReference<Map<String, Long>> PENDING_TYPE = new TypeReference<>() {};
-    private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
-    private static final TypeReference<List<Map<String, Object>>> LIST_MAP_TYPE = new TypeReference<>() {};
+    private static final TypeReference<StatsTrendVO> TREND_TYPE = new TypeReference<>() {};
+    private static final TypeReference<List<StatsChartItemVO>> MODULE_TYPE = new TypeReference<>() {};
+    private static final TypeReference<StatsPieVO> PIE_TYPE = new TypeReference<>() {};
 
     /**
      * 管理端待办数（第3项修复：后端准确 COUNT，不再由前端翻页推算）。
@@ -150,15 +154,16 @@ public class StatsServiceImpl implements IStatsService {
      * 返回 {dates:[], dailyActiveUsers:[], userGrowth:[], aiCalls:[]}
      */
     @Override
-    public Map<String, Object> trend() {
-        return redisCache.get("admin-stats:trend", MAP_TYPE, STATS_TTL, this::loadTrend);
+    public StatsTrendVO trend() {
+        return redisCache.get("admin-stats:trend", TREND_TYPE, STATS_TTL, this::loadTrend);
     }
 
-    private Map<String, Object> loadTrend() {
-        List<String> dates = new ArrayList<>();
-        List<Long> userGrowth = new ArrayList<>();
-        List<Long> aiCalls = new ArrayList<>();
-        List<Long> dailyActiveUsers = new ArrayList<>();
+    private StatsTrendVO loadTrend() {
+        StatsTrendVO result = new StatsTrendVO();
+        List<String> dates = result.getDates();
+        List<Long> userGrowth = result.getUserGrowth();
+        List<Long> aiCalls = result.getAiCalls();
+        List<Long> dailyActiveUsers = result.getDailyActiveUsers();
         LocalDate today = LocalDate.now();
         LocalDate firstDay = today.minusDays(29);
         LocalDateTime start = firstDay.atStartOfDay();
@@ -178,11 +183,6 @@ public class StatsServiceImpl implements IStatsService {
             aiCalls.add(callsByDay.getOrDefault(day, 0L));
             dailyActiveUsers.add(activeByDay.getOrDefault(day, 0L));
         }
-        Map<String, Object> result = new HashMap<>();
-        result.put("dates", dates);
-        result.put("dailyActiveUsers", dailyActiveUsers);
-        result.put("userGrowth", userGrowth);
-        result.put("aiCalls", aiCalls);
         return result;
     }
 
@@ -191,17 +191,17 @@ public class StatsServiceImpl implements IStatsService {
      * 返回 [{name:'闲置',value:n}, ...]
      */
     @Override
-    public List<Map<String, Object>> moduleStats() {
-        return redisCache.get("admin-stats:module", LIST_MAP_TYPE, STATS_TTL, this::loadModuleStats);
+    public List<StatsChartItemVO> moduleStats() {
+        return redisCache.get("admin-stats:module", MODULE_TYPE, STATS_TTL, this::loadModuleStats);
     }
 
-    private List<Map<String, Object>> loadModuleStats() {
-        List<Map<String, Object>> list = new ArrayList<>();
-        list.add(bar("闲置互换", idleItemMapper.selectCount(null)));
-        list.add(bar("活动组队", activityMapper.selectCount(null)));
-        list.add(bar("失物招领", lostFoundMapper.selectCount(null)));
-        list.add(bar("动态广场", postMapper.selectCount(null)));
-        list.add(bar("AI会话", aiCallLogMapper.selectCount(null)));
+    private List<StatsChartItemVO> loadModuleStats() {
+        List<StatsChartItemVO> list = new ArrayList<>();
+        list.add(new StatsChartItemVO("闲置互换", idleItemMapper.selectCount(null)));
+        list.add(new StatsChartItemVO("活动组队", activityMapper.selectCount(null)));
+        list.add(new StatsChartItemVO("失物招领", lostFoundMapper.selectCount(null)));
+        list.add(new StatsChartItemVO("动态广场", postMapper.selectCount(null)));
+        list.add(new StatsChartItemVO("AI会话", aiCallLogMapper.selectCount(null)));
         return list;
     }
 
@@ -210,42 +210,30 @@ public class StatsServiceImpl implements IStatsService {
      * 返回 {lostStatus:[{name,value}], reportTypes:[{name,value}]}
      */
     @Override
-    public Map<String, Object> pieStats() {
-        return redisCache.get("admin-stats:pie", MAP_TYPE, STATS_TTL, this::loadPieStats);
+    public StatsPieVO pieStats() {
+        return redisCache.get("admin-stats:pie", PIE_TYPE, STATS_TTL, this::loadPieStats);
     }
 
-    private Map<String, Object> loadPieStats() {
-        Map<String, Object> result = new HashMap<>();
+    private StatsPieVO loadPieStats() {
+        StatsPieVO result = new StatsPieVO();
         // 失物：进行中/已完成/已下架
-        List<Map<String, Object>> lostStatus = new ArrayList<>();
-        lostStatus.add(pie("进行中", lostFoundMapper.selectCount(
+        List<StatsChartItemVO> lostStatus = result.getLostStatus();
+        lostStatus.add(new StatsChartItemVO("进行中", lostFoundMapper.selectCount(
                 new LambdaQueryWrapper<LostFound>().eq(LostFound::getStatus, Constants.LF_DOING))));
-        lostStatus.add(pie("已完成", lostFoundMapper.selectCount(
+        lostStatus.add(new StatsChartItemVO("已完成", lostFoundMapper.selectCount(
                 new LambdaQueryWrapper<LostFound>().eq(LostFound::getStatus, Constants.LF_DONE))));
-        lostStatus.add(pie("已下架", lostFoundMapper.selectCount(
+        lostStatus.add(new StatsChartItemVO("已下架", lostFoundMapper.selectCount(
                 new LambdaQueryWrapper<LostFound>().eq(LostFound::getStatus, Constants.LF_OFF))));
-        result.put("lostStatus", lostStatus);
         // 举报类型分布：数据库聚合，避免整表加载到 JVM
-        List<Map<String, Object>> reportTypes = new ArrayList<>();
+        List<StatsChartItemVO> reportTypes = result.getReportTypes();
         for (Map<String, Object> row : reportMapper.countByReasonType()) {
             Object type = row.get("reasonType");
             Object total = row.get("total");
             if (type != null) {
-                reportTypes.add(pie(String.valueOf(type), total instanceof Number n ? n.longValue() : 0L));
+                reportTypes.add(new StatsChartItemVO(String.valueOf(type),
+                        total instanceof Number n ? n.longValue() : 0L));
             }
         }
-        result.put("reportTypes", reportTypes);
         return result;
-    }
-
-    private Map<String, Object> bar(String name, Long value) {
-        Map<String, Object> m = new HashMap<>();
-        m.put("name", name);
-        m.put("value", value);
-        return m;
-    }
-
-    private Map<String, Object> pie(String name, Long value) {
-        return bar(name, value);
     }
 }

@@ -1,6 +1,9 @@
 package com.campus.platform.module.admin.service;
 
+import com.campus.platform.module.admin.vo.StatsChartItemVO;
 import com.campus.platform.module.admin.vo.StatsOverviewVO;
+import com.campus.platform.module.admin.vo.StatsPieVO;
+import com.campus.platform.module.admin.vo.StatsTrendVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.Constants;
 import com.campus.platform.common.DailyCount;
@@ -39,9 +42,9 @@ public interface IStatsService {
 
     StatsOverviewVO overview();
 
-    Map<String, Object> trend();
+    StatsTrendVO trend();
 
-    List<Map<String, Object>> moduleStats();
+    List<StatsChartItemVO> moduleStats();
 
-    Map<String, Object> pieStats();
+    StatsPieVO pieStats();
 }

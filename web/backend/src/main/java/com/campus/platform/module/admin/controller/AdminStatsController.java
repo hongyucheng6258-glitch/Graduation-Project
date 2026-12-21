@@ -1,6 +1,9 @@
 package com.campus.platform.module.admin.controller;
 
+import com.campus.platform.module.admin.vo.StatsChartItemVO;
 import com.campus.platform.module.admin.vo.StatsOverviewVO;
+import com.campus.platform.module.admin.vo.StatsPieVO;
+import com.campus.platform.module.admin.vo.StatsTrendVO;
 import com.campus.platform.module.admin.service.IStatsService;
 
 import com.campus.platform.common.Result;
@@ -28,17 +31,17 @@ public class AdminStatsController {
     }
 
     @GetMapping("/trend")
-    public Result<Map<String, Object>> trend() {
+    public Result<StatsTrendVO> trend() {
         return Result.ok(statsService.trend());
     }
 
     @GetMapping("/module")
-    public Result<List<Map<String, Object>>> moduleStats() {
+    public Result<List<StatsChartItemVO>> moduleStats() {
         return Result.ok(statsService.moduleStats());
     }
 
     @GetMapping("/pie")
-    public Result<Map<String, Object>> pieStats() {
+    public Result<StatsPieVO> pieStats() {
         return Result.ok(statsService.pieStats());
     }
 }
