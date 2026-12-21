@@ -111,8 +111,13 @@ public class AiChatServiceImpl implements IAiChatService {
         if (!Constants.SCENE_PDF.equals(session.getScene())) {
             throw new BizException(ResultCode.BAD_REQUEST, "当前会话不是PDF会话");
         }
-        session.setDocId(docId);
-        aiSessionMapper.updateById(session);
+        if (session.getDocId() != null && !docId.equals(session.getDocId())) {
+            throw new BizException(ResultCode.BAD_REQUEST, "当前 PDF 会话已绑定其他文档，请新建会话");
+        }
+        if (!docId.equals(session.getDocId())) {
+            session.setDocId(docId);
+            aiSessionMapper.updateById(session);
+        }
         return session;
     }
 
@@ -187,6 +192,9 @@ public class AiChatServiceImpl implements IAiChatService {
         AiSession session = checkOwner(userId, sessionId);
         if (!Constants.SCENE_PDF.equals(session.getScene())) {
             throw new BizException(ResultCode.BAD_REQUEST, "当前会话不是PDF会话");
+        }
+        if (session.getDocId() != null && !dto.getDocId().equals(session.getDocId())) {
+            throw new BizException(ResultCode.BAD_REQUEST, "当前 PDF 会话已绑定其他文档，请新建会话");
         }
         if (!dto.getDocId().equals(session.getDocId())) {
             session.setDocId(dto.getDocId());
@@ -508,10 +516,13 @@ public class AiChatServiceImpl implements IAiChatService {
         }
     }
 
-    /** 若无会话则自动创建（chat 场景） */
+    /** 若无会话则自动创建；已有会话必须归属当前用户且场景与本次请求一致。 */
     private Long ensureSession(Long userId, Long sessionId, String scene) {
         if (sessionId != null) {
-            checkOwner(userId, sessionId);
+            AiSession session = checkOwner(userId, sessionId);
+            if (!scene.equals(session.getScene())) {
+                throw new BizException(ResultCode.BAD_REQUEST, "当前会话场景不匹配，请新建会话");
+            }
             return sessionId;
         }
         SessionCreateDTO create = new SessionCreateDTO();

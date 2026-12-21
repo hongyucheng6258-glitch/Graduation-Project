@@ -383,6 +383,53 @@ class AiChatServiceTest {
         verify(wrongQuestionGeneratedMapper, never()).insert(any(WrongQuestionGenerated.class));
     }
 
+    // ---------- 会话场景/文档绑定一致性 ----------
+
+    @Test
+    @DisplayName("普通聊天不能复用 PDF 场景会话")
+    void chatAsk_shouldRejectPdfSession() {
+        AiSession pdfSession = session(Constants.SCENE_PDF);
+        pdfSession.setDocId(DOC_ID);
+        when(aiSessionMapper.selectById(SESSION_ID)).thenReturn(pdfSession);
+        com.campus.platform.module.ai.dto.AiChatDTO dto = new com.campus.platform.module.ai.dto.AiChatDTO();
+        dto.setSessionId(SESSION_ID);
+        dto.setQuestion("问题");
+
+        assertThatThrownBy(() -> service.askStream(USER_ID, dto))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("场景不匹配");
+        verify(aiGatewayService, never()).streamChat(anyLong(), any(), any(), any(), anyMap());
+    }
+
+    @Test
+    @DisplayName("PDF 会话已绑定文档时不得改绑另一文档")
+    void pdfAsk_shouldRejectRebindingDifferentDocument() {
+        AiSession session = session(Constants.SCENE_PDF);
+        session.setDocId(1234L);
+        when(aiSessionMapper.selectById(SESSION_ID)).thenReturn(session);
+        when(pdfDocumentMapper.selectById(DOC_ID)).thenReturn(document(USER_ID));
+
+        assertThatThrownBy(() -> service.pdfAsk(USER_ID, request()))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("已绑定其他文档");
+        verify(aiSessionMapper, never()).updateById(any(AiSession.class));
+        verify(aiGatewayService, never()).chat(anyLong(), any(), any(), any(), anyMap());
+    }
+
+    @Test
+    @DisplayName("bindPdfDocument 不得把已有文档的会话改绑到另一文档")
+    void bindPdfDocument_shouldRejectRebindingDifferentDocument() {
+        AiSession session = session(Constants.SCENE_PDF);
+        session.setDocId(1234L);
+        when(pdfDocumentMapper.selectById(DOC_ID)).thenReturn(document(USER_ID));
+        when(aiSessionMapper.selectById(SESSION_ID)).thenReturn(session);
+
+        assertThatThrownBy(() -> service.bindPdfDocument(USER_ID, SESSION_ID, DOC_ID))
+                .isInstanceOf(BizException.class)
+                .hasMessageContaining("已绑定其他文档");
+        verify(aiSessionMapper, never()).updateById(any(AiSession.class));
+    }
+
     private PdfAskDTO request() {
         PdfAskDTO dto = new PdfAskDTO();
         dto.setDocId(DOC_ID);
