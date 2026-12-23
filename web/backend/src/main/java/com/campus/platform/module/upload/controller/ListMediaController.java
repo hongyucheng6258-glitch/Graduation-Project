@@ -1,5 +1,6 @@
 package com.campus.platform.module.upload.controller;
 
+import com.campus.platform.module.upload.service.PublicationImages;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.Constants;
 import com.campus.platform.common.ResultCode;
@@ -25,10 +26,14 @@ public class ListMediaController {
     private final LostFoundMapper lost;
     private final UserMapper users;
     private final NoticeMapper notices;
+    private final PublicationImages pictures;
 
     @GetMapping("/api/media/{resource}/{id}/{index}")
     public ResponseEntity<byte[]> image(@PathVariable String resource, @PathVariable long id,
                                         @PathVariable int index) {
+        if ("picture".equals(resource) && index == 0) {
+            return ListedImages.response(pictures.read(id, null, false));
+        }
         if ("avatar".equals(resource)) {
             var user = users.selectById(id);
             return ListedImages.response(user != null && index == 0
@@ -57,7 +62,7 @@ public class ListMediaController {
             default -> null;
         };
         if (images == null) throw new BizException(ResultCode.NOT_FOUND, "图片不存在");
-        return ListedImages.response(ListedImages.at(images, index));
+        return ListedImages.response(pictures.resolvePublic(ListedImages.at(images, index)));
     }
 
     private boolean approved(Integer status) {

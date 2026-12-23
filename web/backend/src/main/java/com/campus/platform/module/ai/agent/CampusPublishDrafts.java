@@ -1,6 +1,7 @@
 package com.campus.platform.module.ai.agent;
 
 import com.campus.platform.common.BizException;
+import com.campus.platform.module.upload.service.PublicationImages;
 import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.lostfound.dto.LostFoundPublishDTO;
 import com.campus.platform.module.lostfound.service.ILostFoundService;
@@ -45,7 +46,6 @@ public class CampusPublishDrafts implements AgentToolSource {
     private final IStudyPartnerService partners;
     private final IQuestionService questions;
     private final CampusResourceTools resources;
-    private final IdlePublishDrafts idleDrafts;
 
     @Override
     public List<AgentTool> tools() {
@@ -136,7 +136,7 @@ public class CampusPublishDrafts implements AgentToolSource {
             ids.add(image.asLong());
         }
         var dto = json.convertValue(form, LostFoundPublishDTO.class);
-        dto.setImages(idleDrafts.ownedImages(uid, ids));
+        dto.setImages(PublicationImages.references(ids));
         return lostFound.publish(uid, dto).getId();
     }
 

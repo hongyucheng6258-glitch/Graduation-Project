@@ -452,10 +452,15 @@ public class ChatServiceImpl implements IChatService {
 
     @Override
     public List<BlockedUserVO> blockList(Long userId) {
-        return blockMapper.selectList(new LambdaQueryWrapper<UserBlock>()
+        var ids = blockMapper.selectList(new LambdaQueryWrapper<UserBlock>()
                         .eq(UserBlock::getUserId, userId)
                         .orderByDesc(UserBlock::getId)).stream()
-                .map(block -> userMapper.selectById(block.getBlockedUserId()))
+                .map(UserBlock::getBlockedUserId).toList();
+        if (ids.isEmpty()) return List.of();
+        var users = userMapper.selectList(new LambdaQueryWrapper<User>()
+                .select(User::getId, User::getNickname, User::getAvatar, User::getBio)
+                .in(User::getId, ids)).stream().collect(Collectors.toMap(User::getId, Function.identity()));
+        return ids.stream().map(users::get)
                 .filter(Objects::nonNull)
                 .map(BlockedUserVO::from)
                 .toList();

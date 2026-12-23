@@ -37,10 +37,10 @@
           <span class="tip">（0 表示不限）</span>
         </el-form-item>
         <el-form-item label="图片">
-          <UploadImg v-model="form.images" :max="3" />
+          <UploadImg reference @uploading="imageUploading = $event" v-model="form.images" :max="3" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="submitting" @click="submit">提交审核</el-button>
+          <el-button type="primary" :disabled="imageUploading" :loading="submitting" @click="submit">提交审核</el-button>
           <el-button @click="$router.back()">取消</el-button>
         </el-form-item>
       </el-form>
@@ -75,6 +75,7 @@ const emptyForm = () => ({
   startTime: '', endTime: '', signupDeadline: '', maxMembers: 0, images: []
 })
 const form = reactive(emptyForm())
+const imageUploading = ref(false)
 const submitting = ref(false)
 let loadVersion = 0
 onBeforeUnmount(() => { loadVersion += 1 })

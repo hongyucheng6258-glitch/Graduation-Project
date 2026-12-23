@@ -1,0 +1,797 @@
+[
+  {
+    "target": 1,
+    "q": "失物招领里怎么登记寻物或拾到信息？",
+    "answerable": true,
+    "ms": 1141.3,
+    "answer": "进入「失物招领 → 登记信息」，按情况选择寻物或拾到，填写时间、地点及物品外观；公开信息应足够识别，身份证号、完整学号、钥匙纹路等细节不宜直接发布。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "target": 1,
+    "q": "拾到物品发布时哪些细节不宜直接公开？",
+    "answerable": true,
+    "ms": 531.3,
+    "answer": "身份证号、完整学号、钥匙纹路等细节不宜直接发布。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "target": 1,
+    "q": "申请认领时需要提供什么样的特征？",
+    "answerable": true,
+    "ms": 1156.3,
+    "answer": "需要提供只有失主容易确认的特征，例如物品内部颜色或大致丢失时间。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "target": 1,
+    "q": "认领申请提交后由谁来核实？",
+    "answerable": true,
+    "ms": 781.8,
+    "answer": "提交后等发布者核实。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "target": 1,
+    "q": "什么时候应该点击确认已找回？",
+    "answerable": true,
+    "ms": 1004.0,
+    "answer": "失主实际拿回物品之后，再从原帖点击「确认已找回」。在物品交还前，不要提前确认。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "target": 1,
+    "q": "物品交还前可以提前确认已找回吗？",
+    "answerable": true,
+    "ms": 625.2,
+    "answer": "不可以。失主实际拿回物品之后，再从原帖点击「确认已找回」。在物品交还前，不要提前确认。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "target": 1,
+    "q": "失物登记需要填写哪些基本信息？",
+    "answerable": true,
+    "ms": 877.0,
+    "answer": "进入「失物招领 → 登记信息」，按情况选择寻物或拾到，填写时间、地点及物品外观。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "target": 1,
+    "q": "认领状态为待归还后下一步做什么？",
+    "answerable": true,
+    "ms": 588.2,
+    "answer": "失主实际拿回物品之后，再从原帖点击「确认已找回」；在物品交还前，不要提前确认。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 1
+      }
+    ]
+  },
+  {
+    "target": 2,
+    "q": "发布学习搭子时应该写清哪些内容？",
+    "answerable": true,
+    "ms": 656.9,
+    "answer": "发布时写清学习目标、频率和可协商的时段。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "target": 2,
+    "q": "在互助问答提问时怎么描述问题背景？",
+    "answerable": true,
+    "ms": 525.7,
+    "answer": "写清题目背景、遇到的卡点和已经尝试的方法，便于同学给出有针对性的解释。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "target": 2,
+    "q": "互助问答里谁可以采纳回答？",
+    "answerable": true,
+    "ms": 745.5,
+    "answer": "提问者可在问题详情采纳解决问题的回答。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "target": 2,
+    "q": "AI 答案和课程要求冲突时以哪个为准？",
+    "answerable": true,
+    "ms": 854.6,
+    "answer": "AI 答案可以作为解题参考，课程要求、评分规则和提交安排以任课老师或课程公告为准。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "target": 2,
+    "q": "联系学习搭子前应该做什么核对？",
+    "answerable": true,
+    "ms": 597.8,
+    "answer": "联系前先打开发布者主页核对，避免公开分享个人联系方式。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "target": 2,
+    "q": "学习搭子可以公开分享个人联系方式吗？",
+    "answerable": true,
+    "ms": 760.2,
+    "answer": "不可以。在「学习搭子」中，联系前先打开发布者主页核对，避免公开分享个人联系方式。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "target": 2,
+    "q": "怎么让校园向导帮忙找已有的学习搭子帖子？",
+    "answerable": true,
+    "ms": 564.0,
+    "answer": "可以让校园向导按关键词搜索，推荐平台中已有的帖子，再到原帖核对。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "target": 2,
+    "q": "互助问答被回答之后可以做什么？",
+    "answerable": true,
+    "ms": 599.3,
+    "answer": "别人回答后，可以追问细节；作为提问者，可在问题详情采纳解决问题的回答。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "target": 3,
+    "q": "发校园动态从哪里进入？",
+    "answerable": true,
+    "ms": 558.9,
+    "answer": "从「动态广场 → 发动态」进入，填写正文，可附图片。提交后按系统提示查看审核结果。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "target": 3,
+    "q": "发布带个人信息的合照前要注意什么？",
+    "answerable": true,
+    "ms": 483.7,
+    "answer": "发布截图、合照或带个人信息的内容前，应先确认自己有权公开。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "target": 3,
+    "q": "分享动态的链接在内容被撤下后会怎样？",
+    "answerable": true,
+    "ms": 486.4,
+    "answer": "分享按钮复制原动态链接，接收者打开链接后可定位到对应动态；内容被撤下后，链接可能无法查看。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "target": 3,
+    "q": "在哪里可以给动态评论、点赞和收藏？",
+    "answerable": true,
+    "ms": 524.1,
+    "answer": "在每条动态底部可查看评论、点赞、收藏或分享。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "target": 3,
+    "q": "怎么联系动态作者或者举报动态？",
+    "answerable": true,
+    "ms": 593.0,
+    "answer": "动态右上角的更多菜单可联系作者或举报。举报时选择符合情况的原因，并补充可核实的说明。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "target": 3,
+    "q": "举报时需要填写什么内容？",
+    "answerable": true,
+    "ms": 684.3,
+    "answer": "举报时选择符合情况的原因，补充可核实的说明。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "target": 3,
+    "q": "涉及隐私的材料应该通过什么途径提交？",
+    "answerable": true,
+    "ms": 731.8,
+    "answer": "对可能涉及隐私的材料，用站内途径提交，避免在公开评论中再次扩散。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "target": 3,
+    "q": "动态提交后在哪里查看审核结果？",
+    "answerable": true,
+    "ms": 605.4,
+    "answer": "提交后按系统提示查看审核结果。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 3
+      }
+    ]
+  },
+  {
+    "target": 4,
+    "q": "校园向导从哪里进入？",
+    "answerable": true,
+    "ms": 441.0,
+    "answer": "从「AI 学习 → 校园向导」进入。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 4,
+    "q": "查具体活动时建议提供什么信息？",
+    "answerable": true,
+    "ms": 1155.3,
+    "answer": "查具体活动时，建议带上名称、关键词或日期；实时状态以原帖及业务页面为准。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 4,
+    "q": "PDF 问答对上传的 PDF 有什么要求？",
+    "answerable": true,
+    "ms": 624.4,
+    "answer": "上传含可选中文字的 PDF，等待索引就绪后再提问；图片型扫描件应先转成可检索的文本 PDF。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 4,
+    "q": "收到页码引用后应该做什么？",
+    "answerable": true,
+    "ms": 1070.2,
+    "answer": "点引用核对原页。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 4,
+    "q": "图片型扫描件要怎么处理才能检索？",
+    "answerable": true,
+    "ms": 583.7,
+    "answer": "图片型扫描件应先转成可检索的文本 PDF。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 4,
+    "q": "发布草稿和报名确认卡需要怎么操作？",
+    "answerable": true,
+    "ms": 908.3,
+    "answer": "发布草稿：可以在校园向导描述想举办的活动，生成发布草稿；进入活动表单补齐时间、地点、名额和报名截止，核对后提交。草稿不等于发布，提交后的进度在「我的报名 → 我的发布」查看。报名确认卡：在校园向导的报名确认卡点击确认，确认卡只是提交入口，提交后仍要在「我的报名」查看处理结果。发布草稿、报名确认卡需要按页面提示核对并手动操作。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 5
+      },
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 4,
+    "q": "个人课件和管理员发布的公共资料分别在哪里使用？",
+    "answerable": true,
+    "ms": 836.2,
+    "answer": "个人课件在 PDF 问答使用；管理员发布的公共知识库资料可由校园向导查询。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 4,
+    "q": "实时状态以什么为准？",
+    "answerable": true,
+    "ms": 771.5,
+    "answer": "实时状态以原帖及业务页面为准。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 4,
+    "q": "管理员发布的公共知识库资料可以通过校园向导查询吗？",
+    "answerable": true,
+    "ms": 467.9,
+    "answer": "可以，管理员发布的公共知识库资料可由校园向导查询。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 5,
+    "q": "报名之前要核对哪些信息？",
+    "answerable": true,
+    "ms": 757.0,
+    "answer": "打开「校园活动」及活动详情，核对时间、地点、报名截止和名额。活动是否开放、是否已满，以详情页当前状态为准。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "target": 5,
+    "q": "活动是否已满以哪里为准？",
+    "answerable": true,
+    "ms": 697.2,
+    "answer": "以活动详情页当前状态为准。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "target": 5,
+    "q": "提交报名后在哪里查看处理结果？",
+    "answerable": true,
+    "ms": 693.7,
+    "answer": "提交报名后仍要在「我的报名」查看处理结果。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "target": 5,
+    "q": "报名通过后怎么签到？",
+    "answerable": true,
+    "ms": 731.5,
+    "answer": "报名通过后，按组织者现场提供的签到二维码或签到内容操作。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "target": 5,
+    "q": "已签到的报名可以取消吗？",
+    "answerable": true,
+    "ms": 562.9,
+    "answer": "已签到的报名不可在详情取消。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "target": 5,
+    "q": "怎么用校园向导生成活动发布草稿？",
+    "answerable": true,
+    "ms": 957.7,
+    "answer": "可以在校园向导描述想举办的活动，生成发布草稿。进入活动表单补齐时间、地点、名额和报名截止，核对后提交。草稿不等于发布，提交后的进度在「我的报名 → 我的发布」查看。发布草稿需要按页面提示核对并手动操作。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      },
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "target": 5,
+    "q": "草稿提交后在哪里查看发布进度？",
+    "answerable": true,
+    "ms": 550.4,
+    "answer": "提交后的进度在「我的报名 → 我的发布」查看。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "target": 5,
+    "q": "活动报名截止时间和名额在哪里填写？",
+    "answerable": true,
+    "ms": 679.1,
+    "answer": "发布活动时，在活动表单中补齐时间、地点、名额和报名截止，核对后提交。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 5
+      }
+    ]
+  },
+  {
+    "target": 6,
+    "q": "挑选闲置物品时要查看哪些信息？",
+    "answerable": true,
+    "ms": 579.5,
+    "answer": "在「闲置互换」查看物品描述、图片、在架状态和发布者希望交换的东西。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 6
+      }
+    ]
+  },
+  {
+    "target": 6,
+    "q": "在闲置详情怎么发起预约？",
+    "answerable": true,
+    "ms": 888.6,
+    "answer": "在闲置详情点击预约，也可通过校园向导提供的预约确认卡提交。已发起表示等待卖家确认。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 6
+      }
+    ]
+  },
+  {
+    "target": 6,
+    "q": "预约发起后处于什么状态？",
+    "answerable": true,
+    "ms": 862.7,
+    "answer": "已发起表示等待卖家确认。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 6
+      }
+    ]
+  },
+  {
+    "target": 6,
+    "q": "买卖双方在哪里分别查看预约？",
+    "answerable": true,
+    "ms": 526.3,
+    "answer": "买卖双方可在「闲置互换 → 我的预约」分别查看自己发起或收到的预约。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 6
+      }
+    ]
+  },
+  {
+    "target": 6,
+    "q": "预约被接受后怎么约定交接时间和地点？",
+    "answerable": true,
+    "ms": 728.3,
+    "answer": "预约被接受后，双方可以通过站内私信约定公开地点和时间。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 6
+      }
+    ]
+  },
+  {
+    "target": 6,
+    "q": "什么时候可以确认交易完成？",
+    "answerable": true,
+    "ms": 631.2,
+    "answer": "预约被接受后，双方可以通过站内私信约定公开地点和时间。线下核对物品状态，实际交换后再确认完成。系统将预约标为已完成后，可在「我的预约」进行交易评价。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 6
+      }
+    ]
+  },
+  {
+    "target": 6,
+    "q": "交易评价在哪里进行？",
+    "answerable": true,
+    "ms": 504.6,
+    "answer": "系统将预约标为已完成后，可在「我的预约」进行交易评价。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 6
+      }
+    ]
+  },
+  {
+    "target": 6,
+    "q": "准备交换前为什么要再打开原帖核对？",
+    "answerable": true,
+    "ms": 677.0,
+    "answer": "因为实时状态以原帖及业务页面为准，准备交换前应再打开原帖核对现状。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 6
+      },
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 4
+      }
+    ]
+  },
+  {
+    "target": 6,
+    "q": "校园向导推荐学习搭子帖子后要去哪里核对？",
+    "answerable": true,
+    "ms": 904.7,
+    "answer": "先打开发布者主页核对；涉及已有帖子时，也可以让校园向导按关键词搜索，再到原帖核对。",
+    "citations": [
+      {
+        "documentId": 10,
+        "fileName": "评测合并指南.pdf",
+        "page": 2
+      }
+    ]
+  },
+  {
+    "target": 0,
+    "q": "这份资料规定图书馆空调维修合同的金额是多少元？",
+    "answerable": false,
+    "ms": 474.3,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  },
+  {
+    "target": 0,
+    "q": "校园一卡通挂失电话是多少？",
+    "answerable": false,
+    "ms": 470.7,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  },
+  {
+    "target": 0,
+    "q": "实验室危险化学品采购需要经过哪些审批？",
+    "answerable": false,
+    "ms": 441.0,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  },
+  {
+    "target": 0,
+    "q": "学校食堂每天的营业时间是几点到几点？",
+    "answerable": false,
+    "ms": 793.1,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  },
+  {
+    "target": 0,
+    "q": "校园网密码忘记后应该去哪里重置？",
+    "answerable": false,
+    "ms": 378.7,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  },
+  {
+    "target": 0,
+    "q": "校医务室周末是否开门？",
+    "answerable": false,
+    "ms": 619.1,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  },
+  {
+    "target": 0,
+    "q": "体育馆游泳池的门票价格是多少？",
+    "answerable": false,
+    "ms": 12.9,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  },
+  {
+    "target": 0,
+    "q": "校园快递站的营业时间是什么？",
+    "answerable": false,
+    "ms": 305.4,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  },
+  {
+    "target": 0,
+    "q": "学生宿舍报修电话是多少？",
+    "answerable": false,
+    "ms": 475.5,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  },
+  {
+    "target": 0,
+    "q": "图书馆每学期最多可以借多少本书？",
+    "answerable": false,
+    "ms": 461.5,
+    "answer": "资料中未查到足以回答这个问题的依据。",
+    "citations": []
+  }
+]

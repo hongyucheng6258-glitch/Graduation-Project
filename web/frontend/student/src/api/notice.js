@@ -9,6 +9,6 @@ export function noticeDetail(id, config) {
   return request.get(`/notice/${id}`, config)
 }
 
-export function homeAggregate() {
-  return request.get('/home/aggregate')
+export function homeAggregate(params) {
+  return request.get('/home/aggregate', { params })
 }

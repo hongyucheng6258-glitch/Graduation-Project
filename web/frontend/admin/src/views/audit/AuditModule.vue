@@ -63,6 +63,8 @@
             <span v-if="row.signupDeadline">报名截止 {{ formatTime(row.signupDeadline) }}</span>
             <span v-if="row.maxMembers != null">人数上限 {{ row.maxMembers || '不限' }}</span>
           </div>
+          <p v-if="row.loadingPictures" role="status">正在读取审核图片…</p>
+          <p v-if="row.previewError" role="alert">部分图片加载失败，请刷新后再审核。</p>
           <p v-if="displayDesc(row)" class="review-desc">{{ displayDesc(row) }}</p>
 
           <!-- AI 预审建议 -->
@@ -84,7 +86,7 @@
 
         <!-- 操作 -->
         <div class="review-actions">
-          <button v-if="row.auditStatus !== 1" class="btn btn-primary btn-sm" :disabled="acting" @click="pass(row)">
+          <button v-if="row.auditStatus !== 1" class="btn btn-primary btn-sm" :disabled="acting || row.loadingPictures" @click="pass(row)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6 9 17l-5-5"/></svg>
             通过
           </button>
@@ -122,9 +124,9 @@ import { useAdminPendingStore } from '../../store/adminPending'
 import { listPage } from '../../layout/adminNavigation.mjs'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { auditAll, auditList, auditPass, auditReject, auditRecordDetail } from '../../api/audit'
+import { auditPicture, auditAll, auditList, auditPass, auditReject, auditRecordDetail } from '../../api/audit'
 import { formatTime } from '../../utils/date'
-import { normalizeImages, firstValidImage } from '../../utils/image'
+import { pictureId, normalizeImages, firstValidImage } from '../../utils/image'
 import { searchRecordId } from '../../utils/searchQuery.mjs'
 
 const pending = useAdminPendingStore()
@@ -208,6 +210,24 @@ function switchView(view) {
   handleViewChange(view)
 }
 
+async function loadReviewImages(row, urls, version) {
+  row.loadingPictures = true
+  for (const url of urls) {
+    if (version !== requestVersion) return
+    const id = pictureId(url)
+    try {
+      const src = id ? await auditPicture(id) : url
+      if (version === requestVersion) {
+        row.imageList.push(src)
+        imageErrors.value[row.id] = false
+      }
+    } catch {
+      if (version === requestVersion) row.previewError = true
+    }
+  }
+  row.loadingPictures = false
+}
+
 async function load() {
   const version = ++requestVersion
   const recordId = focusedId.value
@@ -220,7 +240,16 @@ async function load() {
     const res = recordId && hasDetailApi ? { list: [{ ...await auditRecordDetail(props.type, recordId), id: recordId }], total: 1 }
       : await (recordId ? auditAll : requestFn)({ type: props.type, record: recordId, pageNum: pageNum.value, pageSize })
     if (version !== requestVersion) return
+    imageErrors.value = {}
     list.value = res.list
+    for (const row of list.value) {
+      if (row.auditStatus === 1 && row.status !== 3) continue
+      const urls = normalizeImages(row)
+      if (!urls.some(pictureId)) continue
+      row.images = null
+      row.imageList = []
+      loadReviewImages(row, urls, version)
+    }
     total.value = res.total
   } catch (error) {
     if (version !== requestVersion) return

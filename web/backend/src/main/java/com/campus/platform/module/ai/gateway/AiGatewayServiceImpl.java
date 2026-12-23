@@ -434,7 +434,7 @@ public class AiGatewayServiceImpl implements IAiGatewayService {
 
     /** 构建 PDF 文档上下文（截取前 8000 字符避免 token 超限） */
     private String buildPdfContext(Long userId, Long docId) {
-        PdfDocument doc = pdfDocumentMapper.selectById(docId);
+        PdfDocument doc = pdfDocumentMapper.findPromptText(docId);
         if (doc == null || !userId.equals(doc.getUserId()) || StrUtil.isBlank(doc.getTextContent())) {
             return null;
         }

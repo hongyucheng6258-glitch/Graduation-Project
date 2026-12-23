@@ -65,8 +65,8 @@
             aria-label="动态正文" placeholder="分享校园生活…" maxlength="2000" show-word-limit />
           <AiAssistPanel type="post" type-name="动态" @fill="applyAssist" />
           <div class="publish-ops">
-            <UploadImg v-model="newImages" :max="9" />
-            <el-button class="publish-button" type="primary" :loading="publishing" @click="publish">发布动态</el-button>
+            <UploadImg reference @uploading="imageUploading = $event" v-model="newImages" :max="9" />
+            <el-button class="publish-button" type="primary" :disabled="imageUploading" :loading="publishing" @click="publish">发布动态</el-button>
           </div>
         </div>
       </div>
@@ -188,6 +188,7 @@ const composerInput = ref(null)
 const discoverOpen = ref(false)
 const newPost = ref('')
 const newImages = ref([])
+const imageUploading = ref(false)
 const publishing = ref(false)
 const expandedPostId = ref(null)
 const targetPost = ref(null)

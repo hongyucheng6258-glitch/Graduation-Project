@@ -56,7 +56,7 @@ flowchart LR
     Agent -.provider=local 默认直连.-> Qdrant
 ```
 
-- **后端**使用 Java 21、Spring Boot、MyBatis-Plus、JWT、BCrypt 和 Spring WebSocket。MySQL 保存业务记录、上传资源、文档切片和提示词版本，Redis 用于验证码、缓存与限流。
+- **后端**使用 Java 21、Spring Boot、MyBatis-Plus、Sa-Token、BCrypt 和 Spring WebSocket。MySQL 保存业务记录、上传资源、文档切片和提示词版本，Redis 用于验证码、缓存与限流。
 - **检索服务**使用 Python 3.11、FastAPI、PyMuPDF 和 Qdrant 客户端，只负责 PDF 解析、切片、向量化与向量检索；不直连 MySQL，切片正文仍由 Java 落库。
 - **数据库访问**由 Mapper 层负责。常规增删改查使用 MyBatis-Plus，自定义 SQL 放在对应的 Mapper。Service 负责业务规则和事务。
 - **前端**使用 Vue 3、Vite、Pinia、Vue Router、Element Plus 和 ECharts。Three.js 渲染校园场景，Tesseract.js 支持浏览器内的错题 OCR。
@@ -65,7 +65,7 @@ flowchart LR
 ### Java + Python 双后端
 
 业务后端保持单一写入口，Python 服务是只做检索的内部下游：不映射宿主机端口，只接受 Java 的
-`X-Service-Token` 请求，使用独立向量集合（默认 `campus_bge_small_onnx_v1_py`），与现有集合完全隔离。
+`X-Service-Token` 请求。Python 默认向 `campus_bge_small_onnx_v1_py` 写入，Java 向 `campus_bge_small_onnx_v1` 写入。两端使用同一模型、向量维度与余弦距离，查询时各自读取两个集合，按得分合并候选。Java 批量核验文档版本与可见范围。
 
 | 能力 | Java | Python |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ flowchart LR
 | PDF 解析、切片、向量化、向量检索 | 保留为降级路径 | 负责 |
 | 提示词、答案生成、引用格式、Function Calling | 负责 | — |
 
-默认 `CAMPUS_AGENT_RAG_PROVIDER=local`，行为与引入服务前一致。切换与回退：
+默认使用 `CAMPUS_AGENT_RAG_PROVIDER=local`。以下开关在叠加 Python 服务时生效。
 
 ```bash
 # 启用 Python 检索（.env 中需设置 CAMPUS_AI_SERVICE_TOKEN）
@@ -84,9 +84,15 @@ CAMPUS_AGENT_RAG_FALLBACK=true
 # 回退：改回 local 并重启 backend，无需数据迁移
 ```
 
-服务异常时会自动回退本地实现，问答不中断（HTTP 200，日志记录“回退本地检索”）。实现细节与
-验证记录见 [AI 检索服务双后端拆分方案](./文档/02-系统设计/AI检索服务双后端拆分方案.md)，
+开启降级时，Python 检索异常会触发 Java 直连查询。默认开启混合检索，Java 将向量候选与 MySQL 中文全文索引的候选按排名合并。向量查询失败且允许降级时，若有符合权限的关键词结果，可继续使用这些结果。升级时需要同时重建两个服务，并保持原集合名称。手动部署请参阅[部署说明](./部署说明.md)。早期架构与
+历史验证见 [AI 检索服务双后端拆分方案](./文档/02-系统设计/AI检索服务双后端拆分方案.md)，
 服务说明见 [web/ai-service/README.md](./web/ai-service/README.md)。
+
+### 图片与 PDF 处理
+
+- 学生端发布闲置、活动、失物和动态时使用图片资源 ID。原图在上传表中保留一份，业务表使用短地址。历史 Base64 图片仍可读取和编辑。
+- 学生端 PDF 问答使用后台解析。上传后可切换会话，返回时自动查询进度。解析成功后，开启了 RAG 的环境会继续建索引。旧客户端和管理端仍支持同步上传。
+- 升级涉及 Flyway V4 和 V5。参见[部署说明](./部署说明.md#数据库升级与首次安装)与[本机压测和检索验证](./tests/performance/README.md)。
 
 ## Docker 快速启动
 
@@ -184,6 +190,8 @@ node --test @frontendTests @runnerTests
 
 | 测试入口 | 用途 |
 | --- | --- |
+| [publication-pdf.cjs](./tests/browser/e2e/publication-pdf.cjs) | 隔离环境下验证四类图文发布、管理端预览、后台解析与失败重试 |
+| [home-regression.cjs](./tests/browser/e2e/home-regression.cjs) | 在隔离环境验证首页请求与收藏、今日复习、主页重试、审核刷新、举报摘要 |
 | [run-all.cjs](./tests/browser/e2e/run-all.cjs) | 登录、审核、活动、闲置、失物、社交、AI、3D 与并发等端到端回归 |
 | [search-and-assistant-ui.cjs](./tests/browser/e2e/search-and-assistant-ui.cjs) | 搜索分页返回、分类重试、助手故障入口、动态图片与 WebGL 降级 |
 | [campus-workflows.cjs](./tests/browser/e2e/campus-workflows.cjs) | 多账号浏览器验证候补顺延、发布者审批、闲置改约、提醒和双方交接 |

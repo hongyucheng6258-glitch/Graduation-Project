@@ -43,14 +43,36 @@ public interface KnowledgeMapper {
     List<Status> findVisible(@Param("id") long id, @Param("userId") Long userId);
 
     @Select("""
+            <script>
+            SELECT /*+ MAX_EXECUTION_TIME(800) */ c.id FROM kb_chunk c
+            JOIN kb_document d ON d.id=c.document_id AND d.active_version=c.version
+            WHERE MATCH(c.body) AGAINST(#{query} IN NATURAL LANGUAGE MODE)
+              AND d.state NOT IN ('DELETED','PURGED')
+              AND ((#{internal}=1 AND d.scope='ADMIN') OR
+                   (#{internal}=0 AND (d.scope='PUBLIC' OR (d.scope='PRIVATE' AND d.owner_id=#{userId}))))
+              <if test="docId != null">AND d.id=#{docId}</if>
+            ORDER BY MATCH(c.body) AGAINST(#{query} IN NATURAL LANGUAGE MODE) DESC,c.id LIMIT 15
+            </script>
+            """)
+    List<String> keywordIds(@Param("query") String query, @Param("internal") int internal,
+                            @Param("userId") Long userId, @Param("docId") Long docId);
+
+    @Select("""
+            <script>
             SELECT d.id,p.file_name,c.page_number,c.body,c.version FROM kb_chunk c
             JOIN kb_document d ON d.id=c.document_id AND d.active_version=c.version
             JOIN pdf_document p ON p.id=d.pdf_id AND p.user_id=d.owner_id
-            WHERE c.id=#{id} AND d.state NOT IN ('DELETED','PURGED')
+            WHERE c.id IN
+                <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+                AND d.state NOT IN ('DELETED','PURGED')
                 AND ((#{internal}=1 AND d.scope='ADMIN') OR
                     (#{internal}=0 AND (d.scope='PUBLIC' OR (d.scope='PRIVATE' AND d.owner_id=#{userId,jdbcType=BIGINT}))))
+                <if test="docId != null">AND d.id=#{docId}</if>
+            ORDER BY FIELD(c.id, <foreach collection="ids" item="id" separator=",">#{id}</foreach>)
+            </script>
             """)
-    List<Evidence> findEvidence(@Param("id") String id, @Param("internal") int internal, @Param("userId") Long userId);
+    List<Evidence> findEvidence(@Param("ids") List<String> ids, @Param("internal") int internal,
+                                @Param("userId") Long userId, @Param("docId") Long docId);
 
     @Select("""
             SELECT id,pdf_id,state,error_message,active_version,scope,owner_id

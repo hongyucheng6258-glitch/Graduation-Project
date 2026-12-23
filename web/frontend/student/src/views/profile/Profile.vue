@@ -216,6 +216,7 @@ import { myFavorites, unfavorite } from '../../api/favorite'
 import { myReports as fetchMyReports } from '../../api/report'
 import EmptyBox from '../../components/EmptyBox.vue'
 import ItemCard from '../../components/ItemCard.vue'
+import { loadOwnerPictures } from '../../utils/ownerPictures'
 import { firstContentImage } from '../../utils/content-assets.mjs'
 import { messageTarget } from '../../utils/message-navigation.mjs'
 
@@ -357,6 +358,7 @@ onMounted(async () => {
 async function loadMyIdle() {
   const res = await fetchMyIdle({ pageNum: 1, pageSize: 50 })
   myIdle.value = res.list
+  myIdle.value.slice(0, 3).forEach(item => loadOwnerPictures(item, 1))
   idleTotal.value = res.total ?? myIdle.value.length
 }
 

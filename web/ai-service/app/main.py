@@ -36,7 +36,8 @@ from .vector_store import VectorStore
 SETTINGS: Settings = load_settings()
 EMBEDDER = EmbedClient(SETTINGS.embedding_url, SETTINGS.embedding_model, SETTINGS.embedding_timeout)
 STORE = VectorStore(
-    SETTINGS.qdrant_url, SETTINGS.collection, SETTINGS.top_k, SETTINGS.min_score, SETTINGS.qdrant_timeout
+    SETTINGS.qdrant_url, SETTINGS.collection, SETTINGS.top_k, SETTINGS.min_score, SETTINGS.qdrant_timeout,
+    SETTINGS.local_collection,
 )
 # PDF 解析与向量库调用仍走线程池；并发闸门改用 asyncio.Semaphore，与异步事件循环配合
 JOBS = asyncio.Semaphore(SETTINGS.max_concurrent_jobs)

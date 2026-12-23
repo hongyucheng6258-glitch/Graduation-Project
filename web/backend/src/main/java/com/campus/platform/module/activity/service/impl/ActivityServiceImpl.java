@@ -1,5 +1,6 @@
 package com.campus.platform.module.activity.service.impl;
 
+import com.campus.platform.module.upload.service.PublicationImages;
 import com.campus.platform.module.activity.service.IActivityService;
 import com.campus.platform.module.activity.service.IActivitySigninService;
 import com.campus.platform.module.activity.service.IActivityScheduleService;
@@ -22,6 +23,7 @@ import com.campus.platform.module.activity.vo.MemberVO;
 import com.campus.platform.module.ai.service.IContentAiAuditService;
 import com.campus.platform.module.message.service.IMessageService;
 import com.campus.platform.utils.ImageListJson;
+import com.campus.platform.utils.ConcurrentPageCount;
 
 import com.campus.platform.module.activity.converter.ActivityConverter;
 
@@ -58,6 +60,9 @@ import java.util.stream.Collectors;
 @Service
 public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> implements IActivityService {
 
+    @Resource
+    private PublicationImages pictures;
+    private final ConcurrentPageCount publicCount = new ConcurrentPageCount();
     @Resource
     private ActivityMapper activityMapper;
     @Resource
@@ -111,10 +116,11 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
         }
         Activity activity = ActivityConverter.INSTANCE.toEntity(dto);
         activity.setUserId(userId);
-        activity.setImages(ImageListJson.toJson(dto.getImages()));
+        activity.setImages(ImageListJson.forPublication(dto.getImages(), 3));
         activity.setAuditStatus(Constants.AUDIT_PENDING);
         activity.setStatus(Constants.ACTIVITY_SIGNING);
-        activityMapper.insert(activity);
+        pictures.persist(userId, Constants.BIZ_ACTIVITY, dto.getImages(),
+                () -> activityMapper.insert(activity), activity::getId);
         contentAiAuditService.audit(Constants.BIZ_ACTIVITY, activity, userId, dto.getTitle(), dto.getDescription());
         return activity;
     }
@@ -162,10 +168,12 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
             throw new BizException(ResultCode.BAD_REQUEST, "人数上限不能小于待审批及已通过的报名人数");
         }
         activity.setMaxMembers(capacity);
-        activity.setImages(ImageListJson.toJson(dto.getImages()));
+        activity.setImages(ImageListJson.forPublication(dto.getImages(), 3));
         activity.setAuditStatus(Constants.AUDIT_PENDING);
         activity.setAuditReason(null);
-        activityMapper.updateById(activity);
+        if (activity.getImages() == null) activity.setImages("[]");
+        pictures.persist(userId, Constants.BIZ_ACTIVITY, dto.getImages(),
+                () -> activityMapper.updateById(activity), activity::getId);
         if (versionedAudit) {
             activityMapper.updateAuditRevision(id, UUID.randomUUID().toString());
         }
@@ -198,21 +206,22 @@ public class ActivityServiceImpl extends ServiceImpl<ActivityMapper, Activity> i
     public PageResult<ActivityVO> list(String keyword, String category, int pageNum, int pageSize,
                                       LocalDateTime startInclusive, LocalDateTime endExclusive) {
         LocalDateTime now = campusNow();
-        Page<Activity> page = activityMapper.selectPage(new Page<>(pageNum, pageSize),
-                new LambdaQueryWrapper<Activity>()
-                        .eq(Activity::getAuditStatus, Constants.AUDIT_PASS)
-                        .and(w -> w.eq(Activity::getStatus, Constants.ACTIVITY_SIGNING)
-                                .or().eq(Activity::getStatus, Constants.ACTIVITY_FULL))
-                        // 时间已结束的活动不再展示（endTime 为空视为长期活动）
-                        .and(w -> w.isNull(Activity::getEndTime)
-                                .or().gt(Activity::getEndTime, now))
-                        .and(StrUtil.isNotBlank(keyword), w -> w
-                                .like(Activity::getTitle, keyword)
-                                .or().like(Activity::getDescription, keyword))
-                        .eq(StrUtil.isNotBlank(category), Activity::getCategory, category)
-                        .ge(startInclusive != null, Activity::getStartTime, startInclusive)
-                        .lt(endExclusive != null, Activity::getStartTime, endExclusive)
-                        .orderByDesc(Activity::getId));
+        var query = new LambdaQueryWrapper<Activity>()
+                .eq(Activity::getAuditStatus, Constants.AUDIT_PASS)
+                .and(w -> w.eq(Activity::getStatus, Constants.ACTIVITY_SIGNING)
+                        .or().eq(Activity::getStatus, Constants.ACTIVITY_FULL))
+                // 时间已结束的活动不再展示（endTime 为空视为长期活动）
+                .and(w -> w.isNull(Activity::getEndTime)
+                        .or().gt(Activity::getEndTime, now))
+                .and(StrUtil.isNotBlank(keyword), w -> w
+                        .like(Activity::getTitle, keyword)
+                        .or().like(Activity::getDescription, keyword))
+                .eq(StrUtil.isNotBlank(category), Activity::getCategory, category)
+                .ge(startInclusive != null, Activity::getStartTime, startInclusive)
+                .lt(endExclusive != null, Activity::getStartTime, endExclusive);
+        boolean unfiltered = StrUtil.isBlank(keyword) && StrUtil.isBlank(category) && startInclusive == null && endExclusive == null;
+        Page<Activity> paging = publicCount.page(pageNum, pageSize, unfiltered, () -> activityMapper.selectCount(query));
+        Page<Activity> page = activityMapper.selectPage(paging, query.orderByDesc(Activity::getId));
         return toPage(page);
     }
 

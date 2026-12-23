@@ -16,6 +16,17 @@ import org.apache.ibatis.annotations.Update;
  */
 @Mapper
 public interface LostFoundMapper extends BaseMapper<LostFound> {
+    // Return just the cover reference for inline uploads; keep legacy URLs readable.
+    @Select("""
+            SELECT id,type,title,happen_time,create_time,location,
+                   CASE WHEN LEFT(images,13)='["data:image/' THEN JSON_ARRAY(CONCAT('/api/media/lostfound/',id,'/0'))
+                        ELSE images END AS images
+            FROM lost_found
+            WHERE audit_status=#{approved} AND status=#{status} ORDER BY id DESC LIMIT 2
+            """)
+    java.util.List<LostFound> homeCards(@Param("approved") int approved, @Param("status") int status);
+
+
 
     /** 行级排他锁查询：SELECT ... FOR UPDATE（须在事务内调用） */
     @Select("SELECT * FROM lost_found WHERE id = #{id} FOR UPDATE")

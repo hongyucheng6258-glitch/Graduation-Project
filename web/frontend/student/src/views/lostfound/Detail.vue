@@ -133,6 +133,7 @@ import { formatTime } from '../../utils/date'
 import { useUserStore } from '../../store/user'
 import { startChat } from '../../utils/startChat'
 import { firstContentImage } from '../../utils/content-assets.mjs'
+import { loadOwnerPictures } from '../../utils/ownerPictures'
 import { normalizeImages } from '../../utils/image'
 import WtEventArt from '../../components/wt/WtEventArt.vue'
 import WtDetailState from '../../components/wt/WtDetailState.vue'
@@ -174,6 +175,7 @@ async function load() {
   loadError.value = ''
   try {
     lf.value = await lostFoundDetail(id, { silent: true })
+    if (lf.value.isOwner) loadOwnerPictures(lf.value)
     if (!lf.value.isOwner) {
       try {
         myClaim.value = await fetchMyClaim(id)

@@ -42,9 +42,13 @@ public class RagConsistencyEval {
     public static void main(String[] args) throws Exception {
         String token = System.getenv("CAMPUS_AI_SERVICE_TOKEN");
         var mapper = new ObjectMapper();
-        var local = new KnowledgeVectorClient(mapper, "http://embedding:11434", "bge-small-zh-v1.5-onnx",
-                "http://qdrant:6333", "campus_eval_local", 0.40, 400);
-        var python = new PythonRagClient(mapper, "python", false, CHUNK, "http://ai-service:8000", token, 25000, 120000);
+        var http = new okhttp3.OkHttpClient();
+        var rag = new com.campus.platform.config.CampusAgentRagProperties(true, "python", false, CHUNK,
+                "http://embedding:11434", "bge-small-zh-v1.5-onnx", "http://qdrant:6333",
+                "campus_eval_local", 0.40, 400);
+        var local = new KnowledgeVectorClient(mapper, http, rag, "campus_eval_local");
+        var python = new PythonRagClient(mapper, http, rag, new com.campus.platform.config.CampusAiServiceProperties(
+                "http://ai-service:8000", token, 25000, 120000));
 
         byte[] content = Files.readAllBytes(Path.of("/tmp/combined-guide.pdf"));
 

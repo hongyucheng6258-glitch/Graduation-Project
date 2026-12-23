@@ -15,6 +15,17 @@ import org.apache.ibatis.annotations.Update;
  */
 @Mapper
 public interface IdleItemMapper extends BaseMapper<IdleItem> {
+    // Return just the cover reference for inline uploads; keep legacy URLs readable.
+    @Select("""
+            SELECT id,title,status,category,expect_item,
+                   CASE WHEN LEFT(images,13)='["data:image/' THEN JSON_ARRAY(CONCAT('/api/media/idle/',id,'/0'))
+                        ELSE images END AS images
+            FROM idle_item
+            WHERE audit_status=#{approved} AND status=#{status} ORDER BY id DESC LIMIT 3
+            """)
+    java.util.List<IdleItem> homeCards(@Param("approved") int approved, @Param("status") int status);
+
+
     @Select("SELECT id,user_id,title,audit_status,audit_reason,ai_risk_level FROM idle_item WHERE id=#{id} FOR UPDATE")
     IdleItem lockForAudit(@Param("id") Long id);
 

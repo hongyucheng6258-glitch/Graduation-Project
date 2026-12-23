@@ -18,6 +18,7 @@ services:
       - "8000"
     environment:
       CAMPUS_AI_SERVICE_TOKEN: ${CAMPUS_AI_SERVICE_TOKEN:?Set CAMPUS_AI_SERVICE_TOKEN in .env}
+      CAMPUS_AGENT_RAG_COLLECTION: campus_bge_small_onnx_v1
       CAMPUS_AI_RAG_COLLECTION: ${CAMPUS_AI_RAG_COLLECTION:-campus_bge_small_onnx_v1_py}
       CAMPUS_AI_MAX_JOBS: ${CAMPUS_AI_MAX_JOBS:-2}
       # 以下取值必须与 docker-compose.agent.yml 中 backend 的 RAG 配置一致，

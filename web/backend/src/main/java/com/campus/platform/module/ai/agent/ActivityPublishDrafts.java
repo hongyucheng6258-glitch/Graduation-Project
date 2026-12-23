@@ -166,6 +166,8 @@ public class ActivityPublishDrafts implements AgentToolSource {
 
     private void checkOwnedImages(Long uid, List<String> images) {
         for (String url : images) {
+            // Reference ownership is verified atomically by PublicationImages at insert.
+            if (url.startsWith("/api/media/picture/")) continue;
             boolean owned = drafts.ownsImage(uid, url);
             if (!owned) {
                 throw new BizException(ResultCode.BAD_REQUEST, "图片资源不存在或不属于当前用户");

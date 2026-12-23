@@ -1,0 +1,45 @@
+{
+  "promptVersion": 0,
+  "checks": [
+    {
+      "name": "公共资料：活动签到",
+      "passed": true,
+      "elapsedMs": 716
+    },
+    {
+      "name": "公共资料：失物归还",
+      "passed": true,
+      "elapsedMs": 953
+    },
+    {
+      "name": "个人 PDF：馆藏检索",
+      "passed": true,
+      "elapsedMs": 499
+    },
+    {
+      "name": "个人 PDF：其他学生无法问答或打开文件",
+      "passed": true,
+      "elapsedMs": 26
+    },
+    {
+      "name": "管理资料：实验原始数据",
+      "passed": true,
+      "elapsedMs": 593
+    },
+    {
+      "name": "管理资料：学生无法检索",
+      "passed": true,
+      "elapsedMs": 24
+    },
+    {
+      "name": "无依据问题：不编造答案或页码",
+      "passed": true,
+      "elapsedMs": 475
+    },
+    {
+      "name": "撤回资料：撤回前可引用，撤回后无法查询",
+      "passed": true,
+      "elapsedMs": 547
+    }
+  ]
+}

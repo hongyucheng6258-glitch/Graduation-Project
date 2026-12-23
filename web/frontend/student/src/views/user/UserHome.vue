@@ -2,8 +2,8 @@
   <WtPageHeader title="他人主页" subtitle="了解 TA 的发布与评价，放心交流" eyebrow="我的" />
 
   <div class="user-home" v-loading="loading">
-    <WtDetailState v-if="notFound" :title="state.title" :description="state.description" :retryable="state.retryable" to="/social" link-text="去动态广场看看" @retry="loadProfile" />
-    <div v-if="profile">
+    <WtDetailState v-if="state" :title="state.title" :description="state.description" :retryable="state.retryable" to="/social" link-text="去动态广场看看" @retry="loadProfile" />
+    <div v-else-if="profile">
       <!-- 信息卡 -->
       <div class="home-banner">
         <el-avatar :size="88" :src="profile.avatar" class="banner-avatar">{{ profile.nickname?.charAt(0) }}</el-avatar>
@@ -100,7 +100,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import EmptyBox from '../../components/EmptyBox.vue'
@@ -158,48 +158,56 @@ const idles = ref([])
 const posts = ref([])
 const reviews = ref([])
 const more = ref([])
-const notFound = ref('')
-const state = reactive({ missing: true, title: '', description: '', retryable: false })
+const state = ref(null)
+let profileVersion = 0
+let tabVersion = 0
 
 async function loadProfile() {
+  const version = ++profileVersion
+  const id = uid.value
   loading.value = true
+  state.value = null
+  profile.value = null
   try {
-    profile.value = await userProfile(uid.value, { silent: true })
-  } catch (e) {
-    profile.value = null
-    Object.assign(state, detailState(e, '用户不存在', 'TA 可能已注销账号，或者链接不完整。'))
-    notFound.value = state.description
+    const result = await userProfile(id, { silent: true })
+    if (version !== profileVersion) return
+    profile.value = result
+    await loadTab(tab.value)
+  } catch (error) {
+    if (version === profileVersion) {
+      state.value = detailState(error, '用户不存在', 'TA 可能已注销账号，或者链接不完整。')
+    }
   } finally {
-    loading.value = false
+    if (version === profileVersion) loading.value = false
   }
+}
+
+const tabs = {
+  idle: [idles, userIdles],
+  post: [posts, userPosts],
+  review: [reviews, userReviews],
+  more: [more, async id => (await Promise.all([userActivities(id), userLostfounds(id)])).flat()]
 }
 
 async function loadTab(name) {
+  const version = ++tabVersion
+  const [items, fetch] = tabs[name]
   try {
-    if (name === 'idle') idles.value = await userIdles(uid.value)
-    else if (name === 'post') posts.value = await userPosts(uid.value)
-    else if (name === 'review') reviews.value = await userReviews(uid.value)
-    else if (name === 'more') {
-      const [a, l] = await Promise.all([userActivities(uid.value), userLostfounds(uid.value)])
-      more.value = [...a.map(x => ({ ...x })), ...l.map(x => ({ ...x }))]
-    }
-  } catch (e) {
-    ElMessage.error(e.message || '加载失败')
+    const result = await fetch(uid.value)
+    if (version === tabVersion) items.value = result
+  } catch (error) {
+    if (version === tabVersion) ElMessage.error(error.message || '加载失败')
   }
 }
 
-watch(tab, (v) => loadTab(v))
-
-onMounted(async () => {
-  await loadProfile()
-  if (profile.value) loadTab(tab.value)
-})
-
-watch(uid, async () => {
+watch(tab, name => { if (profile.value) loadTab(name) })
+watch(uid, () => {
+  tabVersion++
   tab.value = 'idle'
-  await loadProfile()
-  if (profile.value) loadTab('idle')
-})
+  reportVisible.value = false
+  for (const [items] of Object.values(tabs)) items.value = []
+  loadProfile()
+}, { immediate: true })
 
 function goDetail(item) {
   const map = {

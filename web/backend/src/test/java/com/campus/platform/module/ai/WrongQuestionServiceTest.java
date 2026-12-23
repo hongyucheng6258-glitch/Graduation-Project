@@ -223,9 +223,12 @@ class WrongQuestionServiceTest {
     @Test
     @DisplayName("统计概览：总数、各状态数量、本周复习次数")
     void stats_shouldAggregate() {
-        // total/pending/reviewing/basic/mastered/todayPending 共 6 次 selectCount
-        when(wrongQuestionMapper.selectCount(any(Wrapper.class)))
-                .thenReturn(10L, 3L, 2L, 1L, 4L, 6L);
+        var stats = new WrongQuestionStatsVO();
+        stats.setTotal(10L);
+        stats.setPending(3L);
+        stats.setMastered(4L);
+        stats.setTodayPending(6L);
+        when(wrongQuestionMapper.statistics(eq(USER_ID), any())).thenReturn(stats);
         when(wrongQuestionReviewMapper.selectCount(any(Wrapper.class))).thenReturn(5L);
 
         WrongQuestionStatsVO vo = service.stats(USER_ID);

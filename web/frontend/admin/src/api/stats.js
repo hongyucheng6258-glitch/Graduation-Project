@@ -18,6 +18,6 @@ export function statsPie() {
 }
 
 /** 各类型待办数（后端准确 COUNT；ai 为待审子集，不参与角标合计） */
-export function statsPendingCounts() {
-  return request.get('/stats/pending-counts')
+export function statsPendingCounts(skipDedupe = false) {
+  return request.get('/stats/pending-counts', { skipDedupe })
 }

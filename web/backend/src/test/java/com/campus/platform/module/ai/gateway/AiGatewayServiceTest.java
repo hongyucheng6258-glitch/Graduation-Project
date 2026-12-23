@@ -206,7 +206,7 @@ class AiGatewayServiceTest {
         document.setId(7L);
         document.setUserId(UID);
         document.setTextContent("进程是资源分配的基本单位。");
-        when(pdfDocumentMapper.selectById(7L)).thenReturn(document);
+        when(pdfDocumentMapper.findPromptText(7L)).thenReturn(document);
 
         gateway.chat(UID, Constants.SCENE_PDF, "进程是什么", null, Map.of("docId", "7"));
 

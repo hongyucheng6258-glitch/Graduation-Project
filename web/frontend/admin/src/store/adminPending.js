@@ -15,7 +15,7 @@ export const useAdminPendingStore = defineStore('adminPending', () => {
     const request = ++version
     loading.value = true
     try {
-      const data = await statsPendingCounts()
+      const data = await statsPendingCounts(afterMutation)
       if (request !== version) return
       counts.value = data || {}
       failed.value = false

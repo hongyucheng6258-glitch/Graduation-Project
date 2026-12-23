@@ -29,10 +29,10 @@
           <el-input v-model="form.contact" placeholder="手机号/微信号/QQ" />
         </el-form-item>
         <el-form-item label="图片">
-          <UploadImg v-model="form.images" :max="6" />
+          <UploadImg reference @uploading="imageUploading = $event" v-model="form.images" :max="6" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="submitting" @click="submit">提交审核</el-button>
+          <el-button type="primary" :disabled="imageUploading" :loading="submitting" @click="submit">提交审核</el-button>
           <el-button @click="$router.back()">取消</el-button>
         </el-form-item>
       </el-form>
@@ -84,6 +84,7 @@ const router = useRouter()
 const route = useRoute()
 const editId = route.query.id ? Number(route.query.id) : 0
 const form = reactive({ type: 0, title: '', description: '', location: '', happenTime: '', contact: '', images: [] })
+const imageUploading = ref(false)
 const submitting = ref(false)
 const matching = ref(false)
 const matchedDone = ref(false)

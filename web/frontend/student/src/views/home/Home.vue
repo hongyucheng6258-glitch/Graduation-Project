@@ -293,7 +293,7 @@ async function loadAggregate() {
   aggregateLoading.value = true
   aggregateError.value = false
   try {
-    const data = await homeAggregate()
+    const data = await homeAggregate({ compact: true })
     idleItems.value = (data.idleItems || []).slice(0, 3)
     lostItems.value = (data.lostFounds || []).slice(0, 2)
   } catch {
@@ -310,29 +310,19 @@ async function loadActivities() {
   try {
     const categories = activeFilter.value.categories
     const pages = await Promise.all((categories.length ? categories : [undefined])
-      .map(category => listActivity({ category, pageNum: 1, pageSize: 3 })))
+      .map(category => listActivity({ category, pageNum: 1, pageSize: 3, includeFavorites: userStore.isLoggedIn })))
     if (requestId !== activityRequest) return
     activities.value = pages.flatMap(page => page.list || [])
       .sort((left, right) => Number(right.id) - Number(left.id)).slice(0, 3)
     if (userStore.isLoggedIn) {
-      for (const item of activities.value) refreshFavorite(item.id)
+      for (const { id, favorited } of activities.value) {
+        if (typeof favorited === 'boolean' && !saving.has(id)) saved[id] = favorited
+      }
     }
   } catch {
     if (requestId === activityRequest) activityError.value = true
   } finally {
     if (requestId === activityRequest) loadingActivities.value = false
-  }
-}
-
-async function refreshFavorite(id) {
-  if (saving.has(id)) return
-  saving.add(id)
-  try {
-    saved[id] = await favoriteStatus('activity', id)
-  } catch {
-    delete saved[id]
-  } finally {
-    saving.delete(id)
   }
 }
 
@@ -373,7 +363,7 @@ onMounted(async () => {
   if (userStore.isLoggedIn) {
     try {
       const stats = await wrongStats()
-      wrongCount.value = stats.pendingReview ?? stats.reviewing ?? stats.total ?? 0
+      wrongCount.value = stats.todayPending ?? 0
     } catch {
       // 保留错题本入口。
     }

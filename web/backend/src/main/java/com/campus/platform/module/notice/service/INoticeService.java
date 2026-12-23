@@ -17,4 +17,6 @@ public interface INoticeService {
 
     /** 首页聚合（公告轮播 + 各模块最新3条） */
     HomeAggregateVO homeAggregate();
+
+    HomeAggregateVO homeCards();
 }

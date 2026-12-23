@@ -1,5 +1,6 @@
 package com.campus.platform.module.post.service.impl;
 
+import com.campus.platform.module.upload.service.PublicationImages;
 import com.campus.platform.module.post.service.IPostService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
@@ -19,6 +20,7 @@ import com.campus.platform.module.favorite.entity.Favorite;
 import com.campus.platform.module.favorite.mapper.FavoriteMapper;
 import com.campus.platform.module.message.service.IMessageService;
 import com.campus.platform.utils.ImageListJson;
+import com.campus.platform.utils.ConcurrentPageCount;
 
 import com.campus.platform.module.post.converter.PostConverter;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -52,6 +54,9 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements IP
     private static final Pattern INLINE_IMAGE = Pattern.compile("^data:(image/(?:jpeg|jpg|png|gif|webp));base64,", Pattern.CASE_INSENSITIVE);
 
     @Resource
+    private PublicationImages pictures;
+    private final ConcurrentPageCount publicCount = new ConcurrentPageCount();
+    @Resource
     private PostMapper postMapper;
     @Resource
     private PostCommentMapper commentMapper;
@@ -77,11 +82,12 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements IP
         Post post = new Post();
         post.setUserId(userId);
         post.setContent(dto.getContent());
-        post.setImages(ImageListJson.toJson(dto.getImages()));
+        post.setImages(ImageListJson.forPublication(dto.getImages(), 9));
         post.setLikeCount(0);
         post.setCommentCount(0);
         post.setAuditStatus(Constants.AUDIT_PENDING);
-        postMapper.insert(post);
+        pictures.persist(userId, Constants.BIZ_POST, dto.getImages(),
+                () -> postMapper.insert(post), post::getId);
         contentAiAuditService.audit(Constants.BIZ_POST, post, userId, null, dto.getContent());
         return post;
     }
@@ -95,11 +101,12 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements IP
     @Override
     public PageResult<PostVO> list(Long currentUid, String keyword, int pageNum, int pageSize, boolean compactImages) {
         String normalizedKeyword = keyword == null ? null : keyword.trim();
-        Page<Post> page = postMapper.selectPage(new Page<>(pageNum, pageSize),
-                new LambdaQueryWrapper<Post>()
-                        .eq(Post::getAuditStatus, Constants.AUDIT_PASS)
-                        .like(normalizedKeyword != null && !normalizedKeyword.isEmpty(), Post::getContent, normalizedKeyword)
-                        .orderByDesc(Post::getId));
+        var query = new LambdaQueryWrapper<Post>()
+                .eq(Post::getAuditStatus, Constants.AUDIT_PASS)
+                .like(normalizedKeyword != null && !normalizedKeyword.isEmpty(), Post::getContent, normalizedKeyword);
+        boolean unfiltered = normalizedKeyword == null || normalizedKeyword.isEmpty();
+        Page<Post> paging = publicCount.page(pageNum, pageSize, unfiltered, () -> postMapper.selectCount(query));
+        Page<Post> page = postMapper.selectPage(paging, query.orderByDesc(Post::getId));
         List<Post> posts = page.getRecords();
         Map<Long, User> authors = Map.of();
         Map<Long, Boolean> likes = Map.of();
@@ -169,6 +176,7 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements IP
             throw new BizException(ResultCode.NOT_FOUND, "动态图片不存在");
         }
         String image = images.get(index);
+        if (image.startsWith("/api/media/picture/")) image = pictures.resolvePublic(image);
         var match = INLINE_IMAGE.matcher(image);
         if (!match.lookingAt()) throw new BizException(ResultCode.NOT_FOUND, "动态图片不存在");
         try {

@@ -41,7 +41,7 @@ public class AdminRulesController {
     public Result<IKnowledgeService.Status> upload(@RequestParam MultipartFile file) {
         var admin = access.requireSuper();
         var uploaded = pdfService.upload(-admin.getId(), file);
-        return Result.ok(knowledge.enqueuePdf(pdfs.selectById(uploaded.getDocId()), SCOPE));
+        return Result.ok(knowledge.enqueuePdf(pdfs.findMetadata(uploaded.getDocId()), SCOPE));
     }
 
     @PostMapping("/{id}/reindex")

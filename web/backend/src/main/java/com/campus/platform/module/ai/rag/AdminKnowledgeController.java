@@ -44,7 +44,7 @@ public class AdminKnowledgeController {
     public Result<IKnowledgeService.Status> publish(@RequestParam MultipartFile file) {
         long owner = -UserContext.getUid();
         var uploaded = pdfService.upload(owner, file);
-        return Result.ok(knowledge.enqueuePdf(pdfs.selectById(uploaded.getDocId()), "PUBLIC"));
+        return Result.ok(knowledge.enqueuePdf(pdfs.findMetadata(uploaded.getDocId()), "PUBLIC"));
     }
 
     @DeleteMapping("/{id}")

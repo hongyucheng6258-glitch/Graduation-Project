@@ -40,7 +40,7 @@ function parseImageValue(value) {
 export function resolveAssetUrl(url, base = import.meta.env?.BASE_URL || '/') {
   if (typeof url !== 'string') return url
   const value = url.trim()
-  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/api/assets/')) return value
+  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/api/')) return value
   if (!base.endsWith('/')) base += '/'
   if (value.startsWith(base)) return value
   return base + value.replace(/^\//, '')
@@ -55,4 +55,8 @@ export function normalizeImages(item) {
 
 export function firstValidImage(item) {
   return normalizeImages(item)[0] || ''
+}
+
+export function pictureId(url) {
+  return /^\/api\/media\/picture\/([1-9]\d*)\/0$/.exec(url)?.[1]
 }

@@ -19,6 +19,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 @Component
@@ -30,16 +32,27 @@ public class KnowledgeVectorClient {
     private final String embeddingUrl;
     private final String embeddingModel;
     private final String collectionUrl;
+    private final List<String> readCollections;
     private final double minScore;
     private final int maxQueryChars;
     private volatile boolean collectionReady;
 
-    KnowledgeVectorClient(ObjectMapper json, OkHttpClient okHttpClient, CampusAgentRagProperties properties) {
+    KnowledgeVectorClient(ObjectMapper json, OkHttpClient okHttpClient, CampusAgentRagProperties properties,
+                          @Value("${CAMPUS_AI_RAG_COLLECTION:}") String pythonCollection) {
         this.json = json;
         this.http = okHttpClient.newBuilder().callTimeout(Duration.ofSeconds(25)).build();
         this.embeddingUrl = properties.embeddingUrl().replaceAll("/+$", "") + "/api/embed";
         this.embeddingModel = properties.embeddingModel();
-        this.collectionUrl = properties.qdrantUrl().replaceAll("/+$", "") + "/collections/" + properties.collection();
+        String base = properties.qdrantUrl().replaceAll("/+$", "") + "/collections/";
+        this.collectionUrl = base + properties.collection();
+        if (pythonCollection.isBlank() && "python".equalsIgnoreCase(properties.provider())) {
+            pythonCollection = "campus_bge_small_onnx_v1_py";
+        }
+        if (!pythonCollection.isBlank() && !pythonCollection.matches("[A-Za-z0-9_-]+")) {
+            throw new IllegalArgumentException("Python 向量集合名无效");
+        }
+        this.readCollections = pythonCollection.isBlank() || pythonCollection.equals(properties.collection())
+                ? List.of(collectionUrl) : List.of(collectionUrl, base + pythonCollection);
         this.minScore = properties.minScore();
         this.maxQueryChars = properties.queryChars();
     }
@@ -101,14 +114,24 @@ public class KnowledgeVectorClient {
         if (docId != null) {
             filter.withArray("must").add(condition("doc_id", docId));
         }
-        var response = request("POST", collectionUrl + "/points/query", body, "向量数据库", true, Set.of(), deadline);
-        if (response == null) {
-            return List.of();
+        // Collections use the same embedding model and cosine distance. Embed only once.
+        Map<String, Double> scores = new HashMap<>();
+        boolean available = false;
+        for (String url : readCollections) {
+            var response = request("POST", url + "/points/query", body, "向量数据库", true, Set.of(), deadline);
+            if (response == null) continue; // The other provider may never have indexed a document.
+            available = true;
+            var points = response.at("/result/points");
+            if (!points.isArray()) throw failure("向量检索结果无效");
+            for (var point : points) {
+                if (!point.hasNonNull("id") || !point.path("score").isNumber()) throw failure("向量检索结果无效");
+                scores.merge(point.get("id").asText(), point.get("score").asDouble(), Math::max);
+            }
         }
-        var points = response.path("result").path("points");
-        List<String> ids = new ArrayList<>();
-        points.forEach(point -> ids.add(point.path("id").asText()));
-        return ids;
+        if (!available && docId != null) throw failure("文档向量索引不可用，请稍后重试");
+        return scores.entrySet().stream()
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed().thenComparing(Map.Entry::getKey))
+                .limit(15).map(Map.Entry::getKey).toList();
     }
 
     void delete(long docId, String version) {
@@ -118,7 +141,9 @@ public class KnowledgeVectorClient {
         if (version != null) {
             must.add(condition("version", version));
         }
-        request("POST", collectionUrl + "/points/delete?wait=true", body, "向量数据库", true);
+        for (String url : readCollections) {
+            request("POST", url + "/points/delete?wait=true", body, "向量数据库", true);
+        }
     }
 
     private ObjectNode condition(String key, Object value) {

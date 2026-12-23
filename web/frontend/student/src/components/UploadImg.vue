@@ -13,8 +13,8 @@
       </el-button>
     </el-upload>
     <div class="preview-list">
-      <div v-for="(url, i) in modelValue" :key="url" class="preview-item">
-        <el-image :src="url" fit="contain" class="preview-img" :preview-src-list="modelValue" />
+      <div v-for="(url, i) in previews" :key="modelValue[i]" class="preview-item">
+        <el-image :src="url" fit="contain" class="preview-img" :preview-src-list="previews" :initial-index="i" />
         <el-icon class="remove" @click="remove(i)"><Close /></el-icon>
       </div>
     </div>
@@ -22,27 +22,55 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, onUnmounted, reactive, ref, watch } from 'vue'
 import { Plus, Close } from '@element-plus/icons-vue'
-import { uploadImage } from '../api/user'
+import { imageLimitMessage } from '../utils/imageUpload.mjs'
+import { pictureId } from '../../../shared/image.mjs'
+import { picturePreview, uploadImage } from '../api/user'
 
 const props = defineProps({
   // 图片URL数组（v-model）
   modelValue: { type: Array, default: () => [] },
-  max: { type: Number, default: 9 }
+  max: { type: Number, default: 9 },
+  reference: Boolean
 })
 const emit = defineEmits(['update:modelValue', 'uploaded', 'uploading'])
 const uploading = ref(false)
 
+const local = reactive(new Map())
+const previews = computed(() => props.modelValue.map(url => local.get(url) || url))
+let disposed = false
+function release(url) {
+  if (local.get(url)?.startsWith('blob:')) URL.revokeObjectURL(local.get(url))
+  local.delete(url)
+}
+watch(() => props.modelValue, urls => {
+  for (const url of local.keys()) if (!urls.includes(url)) release(url)
+  for (const url of urls) {
+    const id = pictureId(url)
+    if (!id || local.has(url)) continue
+    picturePreview(id).then(data => {
+      if (!disposed && props.modelValue.includes(url)) local.set(url, data)
+    }).catch(() => { /* A public image can still load normally. */ })
+  }
+}, { immediate: true })
+onUnmounted(() => {
+  disposed = true
+  for (const url of local.keys()) release(url)
+})
+
 async function doUpload({ file }) {
-  if (file.size > 5 * 1024 * 1024) {
-    ElMessage.warning('图片不能超过5MB')
+  const message = imageLimitMessage(file, props.modelValue, props.max)
+  if (message) {
+    ElMessage.warning(message)
     return
   }
   uploading.value = true
   emit('uploading', true)
   try {
-    const res = await uploadImage(file)
+    const res = await uploadImage(file, props.reference)
+    if (disposed) return
+    if (pictureId(res.url)) local.set(res.url, URL.createObjectURL(file))
     emit('uploaded', res)
     const nextList = props.max === 1
       ? [res.url]

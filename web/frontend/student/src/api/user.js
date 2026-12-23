@@ -14,10 +14,15 @@ export function updatePassword(data) {
 }
 
 /** 图片上传（FormData） */
-export function uploadImage(file) {
+export function picturePreview(id) {
+  return request.get(`/upload/picture/${id}`, { silent: true })
+}
+
+export function uploadImage(file, reference = false) {
   const form = new FormData()
   form.append('file', file)
   return request.post('/upload/image', form, {
+    params: reference ? { reference: true } : undefined,
     headers: { 'Content-Type': 'multipart/form-data' }
   })
 }

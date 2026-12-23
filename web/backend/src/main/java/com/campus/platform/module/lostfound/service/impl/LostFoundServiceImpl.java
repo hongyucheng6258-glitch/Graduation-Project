@@ -1,5 +1,6 @@
 package com.campus.platform.module.lostfound.service.impl;
 
+import com.campus.platform.module.upload.service.PublicationImages;
 import com.campus.platform.module.lostfound.service.ILostFoundService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import jakarta.annotation.Resource;
@@ -14,6 +15,7 @@ import com.campus.platform.module.lostfound.entity.LostFound;
 
 import com.campus.platform.module.ai.service.IContentAiAuditService;
 import com.campus.platform.utils.ImageListJson;
+import com.campus.platform.utils.ConcurrentPageCount;
 import com.campus.platform.module.message.service.IMessageService;
 
 import com.campus.platform.module.lostfound.converter.LostFoundConverter;
@@ -41,6 +43,9 @@ import java.util.Map;
 public class LostFoundServiceImpl extends ServiceImpl<LostFoundMapper, LostFound> implements ILostFoundService {
 
     @Resource
+    private PublicationImages pictures;
+    private final ConcurrentPageCount publicCount = new ConcurrentPageCount();
+    @Resource
     private LostFoundMapper lostFoundMapper;
     @Resource
     private UserMapper userMapper;
@@ -61,10 +66,11 @@ public class LostFoundServiceImpl extends ServiceImpl<LostFoundMapper, LostFound
         }
         LostFound lf = LostFoundConverter.INSTANCE.toEntity(dto);
         lf.setUserId(userId);
-        lf.setImages(ImageListJson.toJson(dto.getImages()));
+        lf.setImages(ImageListJson.forPublication(dto.getImages(), 6));
         lf.setAuditStatus(Constants.AUDIT_PENDING);
         lf.setStatus(Constants.LF_DOING);
-        lostFoundMapper.insert(lf);
+        pictures.persist(userId, Constants.BIZ_LOSTFOUND, dto.getImages(),
+                () -> lostFoundMapper.insert(lf), lf::getId);
         contentAiAuditService.audit(Constants.BIZ_LOSTFOUND, lf, userId, dto.getTitle(), dto.getDescription());
         return lf;
     }
@@ -72,15 +78,16 @@ public class LostFoundServiceImpl extends ServiceImpl<LostFoundMapper, LostFound
     /** 列表检索（公开，仅审核通过，type 筛选） */
     @Override
     public PageResult<LostFoundVO> list(Integer type, String keyword, int pageNum, int pageSize) {
-        Page<LostFound> page = lostFoundMapper.selectPage(new Page<>(pageNum, pageSize),
-                new LambdaQueryWrapper<LostFound>()
-                        .eq(LostFound::getAuditStatus, Constants.AUDIT_PASS)
-                        .eq(LostFound::getStatus, Constants.LF_DOING)
-                        .eq(type != null, LostFound::getType, type)
-                        .and(StrUtil.isNotBlank(keyword), w -> w
-                                .like(LostFound::getTitle, keyword)
-                                .or().like(LostFound::getDescription, keyword))
-                        .orderByDesc(LostFound::getId));
+        var query = new LambdaQueryWrapper<LostFound>()
+                .eq(LostFound::getAuditStatus, Constants.AUDIT_PASS)
+                .eq(LostFound::getStatus, Constants.LF_DOING)
+                .eq(type != null, LostFound::getType, type)
+                .and(StrUtil.isNotBlank(keyword), w -> w
+                        .like(LostFound::getTitle, keyword)
+                        .or().like(LostFound::getDescription, keyword));
+        boolean unfiltered = type == null && StrUtil.isBlank(keyword);
+        Page<LostFound> paging = publicCount.page(pageNum, pageSize, unfiltered, () -> lostFoundMapper.selectCount(query));
+        Page<LostFound> page = lostFoundMapper.selectPage(paging, query.orderByDesc(LostFound::getId));
         return toPage(page);
     }
 
@@ -122,10 +129,12 @@ public class LostFoundServiceImpl extends ServiceImpl<LostFoundMapper, LostFound
         lf.setLocation(dto.getLocation());
         lf.setHappenTime(dto.getHappenTime());
         lf.setContact(dto.getContact());
-        lf.setImages(ImageListJson.toJson(dto.getImages()));
+        lf.setImages(ImageListJson.forPublication(dto.getImages(), 6));
         lf.setAuditStatus(Constants.AUDIT_PENDING);
         lf.setAuditReason(null);
-        lostFoundMapper.updateById(lf);
+        if (lf.getImages() == null) lf.setImages("[]");
+        pictures.persist(userId, Constants.BIZ_LOSTFOUND, dto.getImages(),
+                () -> lostFoundMapper.updateById(lf), lf::getId);
         contentAiAuditService.audit(Constants.BIZ_LOSTFOUND, lf, userId, dto.getTitle(), dto.getDescription());
         return lf;
     }
@@ -189,9 +198,11 @@ public class LostFoundServiceImpl extends ServiceImpl<LostFoundMapper, LostFound
                 new LambdaQueryWrapper<LostFoundClaim>()
                         .eq(LostFoundClaim::getLostFoundId, lfId)
                         .orderByDesc(LostFoundClaim::getId));
+        var claimants = userMapper.findPublisherProfiles(page.getRecords().stream()
+                .map(LostFoundClaim::getClaimUserId).distinct().toList());
         return PageResult.of(page, c -> {
             ClaimVO vo = LostFoundConverter.INSTANCE.toClaimVO(c);
-            User u = userMapper.selectById(c.getClaimUserId());
+            User u = claimants.get(c.getClaimUserId());
             vo.setClaimNickname(u == null ? "" : u.getNickname());
             vo.setClaimAvatar(u == null ? null : u.getAvatar());
             return vo;

@@ -26,7 +26,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.DayOfWeek;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
@@ -176,35 +175,14 @@ public class WrongQuestionServiceImpl implements IWrongQuestionService {
     /** 顶部数据概览：总数 / 待复习 / 已掌握 / 本周复习次数 等 */
     @Override
     public WrongQuestionStatsVO stats(Long userId) {
-        WrongQuestionStatsVO vo = new WrongQuestionStatsVO();
-        vo.setTotal(count(userId, null));
-        vo.setPending(count(userId, Constants.WQ_STATUS_PENDING));
-        vo.setReviewing(count(userId, Constants.WQ_STATUS_REVIEWING));
-        vo.setBasic(count(userId, Constants.WQ_STATUS_BASIC));
-        vo.setMastered(count(userId, Constants.WQ_STATUS_MASTERED));
-        vo.setTodayPending(todayPendingCount(userId));
-
-        LocalDateTime weekStart = LocalDate.now().with(DayOfWeek.MONDAY).atStartOfDay();
+        LocalDateTime now = LocalDateTime.now();
+        WrongQuestionStatsVO vo = wrongQuestionMapper.statistics(userId, now);
+        LocalDateTime weekStart = now.toLocalDate().with(DayOfWeek.MONDAY).atStartOfDay();
         vo.setWeekReviewCount(wrongQuestionReviewMapper.selectCount(
                 new LambdaQueryWrapper<WrongQuestionReview>()
                         .eq(WrongQuestionReview::getUserId, userId)
                         .ge(WrongQuestionReview::getReviewTime, weekStart)));
         return vo;
-    }
-
-    /** 今日待复习数量：待复习状态 或 已到下次复习时间 */
-    private long todayPendingCount(Long userId) {
-        LocalDateTime now = LocalDateTime.now();
-        return wrongQuestionMapper.selectCount(new LambdaQueryWrapper<WrongQuestion>()
-                .eq(WrongQuestion::getUserId, userId)
-                .and(w -> w.eq(WrongQuestion::getStatus, Constants.WQ_STATUS_PENDING)
-                        .or().le(WrongQuestion::getNextReviewTime, now)));
-    }
-
-    private long count(Long userId, Integer status) {
-        return wrongQuestionMapper.selectCount(new LambdaQueryWrapper<WrongQuestion>()
-                .eq(WrongQuestion::getUserId, userId)
-                .eq(status != null, WrongQuestion::getStatus, status));
     }
 
     /** 今日待复习：待复习状态 或 已到下次复习时间 */

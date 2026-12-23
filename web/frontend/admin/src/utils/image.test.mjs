@@ -26,3 +26,7 @@ test('管理端静态资源使用应用前缀，上传图片使用同源接口�
   assert.equal(resolveAssetUrl('/admin/images/a.jpg', '/admin/'), '/admin/images/a.jpg')
   assert.equal(resolveAssetUrl('/api/assets/campus/avatar.png', '/admin/'), '/api/assets/campus/avatar.png')
 })
+
+test('管理端图片接口保持站点根路径', () => {
+  assert.equal(resolveAssetUrl('/api/media/picture/42/0', '/admin/'), '/api/media/picture/42/0')
+})

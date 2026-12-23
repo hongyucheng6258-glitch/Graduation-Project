@@ -50,8 +50,13 @@ export function pdfUpload(file) {
   const form = new FormData()
   form.append('file', file)
   return request.post('/pdf/upload', form, {
+    params: { async: true },
     headers: { 'Content-Type': 'multipart/form-data' }
   })
+}
+
+export function retryPdf(docId) {
+  return request.post(`/pdf/${docId}/retry`, null, { silent: true })
 }
 
 export function pdfDoc(docId) {

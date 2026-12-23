@@ -157,6 +157,7 @@ import { useUserStore } from '../../store/user'
 import { startChat } from '../../utils/startChat'
 import { firstContentImage } from '../../utils/content-assets.mjs'
 import { onImageError, isFallbackSrc } from '../../utils/content-assets.mjs'
+import { loadOwnerPictures } from '../../utils/ownerPictures'
 import { normalizeImages } from '../../utils/image'
 
 const route = useRoute()
@@ -196,6 +197,7 @@ async function load() {
   loadError.value = ''
   try {
     item.value = await idleDetail(id, { silent: true })
+    if (item.value.isOwner) loadOwnerPictures(item.value)
     if (userStore.isLoggedIn) {
       favorited.value = await favoriteStatus('idle', id)
     }

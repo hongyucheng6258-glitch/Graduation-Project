@@ -8,6 +8,7 @@ KnowledgeVectorClient.search 对齐，返回 point id 列表，正文仍由 Java
 
 from qdrant_client import QdrantClient
 from qdrant_client import models
+from qdrant_client.http.exceptions import UnexpectedResponse
 
 from .errors import unavailable
 
@@ -21,9 +22,11 @@ def _condition(key: str, value) -> models.FieldCondition:
 
 
 class VectorStore:
-    def __init__(self, base_url: str, collection: str, top_k: int, min_score: float, timeout: float):
+    def __init__(self, base_url: str, collection: str, top_k: int, min_score: float, timeout: float,
+                 local_collection: str = ""):
         self._client = QdrantClient(url=base_url, timeout=timeout)
         self._collection = collection
+        self._read_collections = list(dict.fromkeys(filter(None, (collection, local_collection))))
         self._top_k = top_k
         self._min_score = min_score
         self._ready = False
@@ -78,19 +81,33 @@ class VectorStore:
     def search(
         self, user_id: int, document_id: int | None, vector: list[float], internal: bool
     ) -> list[str]:
-        try:
-            query = self._client.query_points(
-                self._collection,
-                query=vector,
-                limit=self._top_k,
-                score_threshold=self._min_score,
-                query_filter=self._filter(user_id, document_id, internal),
-                with_payload=False,
-                with_vectors=False,
-            )
-        except Exception as exc:  # noqa: BLE001
-            raise unavailable("向量数据库不可用") from exc
-        return [str(point.id) for point in query.points]
+        scores: dict[str, float] = {}
+        available = False
+        access = self._filter(user_id, document_id, internal)
+        for collection in self._read_collections:
+            try:
+                query = self._client.query_points(
+                    collection,
+                    query=vector,
+                    limit=self._top_k,
+                    score_threshold=self._min_score,
+                    query_filter=access,
+                    with_payload=False,
+                    with_vectors=False,
+                )
+            except UnexpectedResponse as exc:
+                if exc.status_code == 404:
+                    continue
+                raise unavailable("向量数据库不可用") from exc
+            except Exception as exc:  # noqa: BLE001
+                raise unavailable("向量数据库不可用") from exc
+            available = True
+            for point in query.points:
+                key = str(point.id)
+                scores[key] = max(scores.get(key, float("-inf")), point.score)
+        if not available and document_id is not None:
+            raise unavailable("文档向量索引不可用，请稍后重试")
+        return sorted(scores, key=lambda key: (-scores[key], key))[:self._top_k]
 
     def delete(self, document_id: int, version: str | None) -> None:
         must = [_condition("doc_id", document_id)]

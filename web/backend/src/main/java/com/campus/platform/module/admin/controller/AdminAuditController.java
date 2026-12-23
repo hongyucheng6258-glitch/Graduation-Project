@@ -1,5 +1,6 @@
 package com.campus.platform.module.admin.controller;
 
+import com.campus.platform.module.upload.service.PublicationImages;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
 import com.campus.platform.module.admin.audit.AdminOperation;
@@ -22,6 +23,12 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class AdminAuditController {
     private final IAuditService auditService;
+    private final PublicationImages pictures;
+
+    @GetMapping("/picture/{id}")
+    public Result<String> picture(@PathVariable long id) {
+        return Result.ok(pictures.read(id, null, true));
+    }
 
     @GetMapping("/pending")
     public Result<PageResult<?>> pendingList(

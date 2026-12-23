@@ -1,11 +1,11 @@
 package com.campus.platform.module.ai.agent;
 
 import com.campus.platform.common.BizException;
+import com.campus.platform.module.upload.service.PublicationImages;
 import com.campus.platform.common.ResultCode;
 import com.campus.platform.config.SystemConfigHolder;
 import com.campus.platform.module.idle.dto.IdlePublishDTO;
 import com.campus.platform.module.idle.service.IIdleService;
-import com.campus.platform.module.upload.mapper.UploadResourceMapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.constraints.NotBlank;
@@ -18,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,7 +32,6 @@ public class IdlePublishDrafts implements AgentToolSource {
     private final AgentIdleDraftMapper drafts;
     private final ObjectMapper json;
     private final IIdleService idle;
-    private final UploadResourceMapper uploads;
     private final SystemConfigHolder config;
 
     @Override
@@ -74,7 +72,7 @@ public class IdlePublishDrafts implements AgentToolSource {
         }
         checkPublishing();
         var form = form(request);
-        form.setImages(ownedImages(uid, request.imageIds()));
+        form.setImages(PublicationImages.references(request.imageIds()));
         var item = idle.publish(uid, form);
         drafts.markSubmitted(id, item.getId(), form.getTitle(), form.getDescription(), form.getCategory(), form.getExpectItem());
         return requireDraft(uid, id, false);
@@ -93,25 +91,6 @@ public class IdlePublishDrafts implements AgentToolSource {
         dto.setCategory(category);
         dto.setExpectItem(clean(request.expectItem(), 128));
         return dto;
-    }
-
-    List<String> ownedImages(Long uid, List<Long> ids) {
-        if (ids == null || ids.isEmpty()) return List.of();
-        var urls = new ArrayList<String>(ids.size());
-        long encodedLength = 0;
-        for (Long id : ids) {
-            var image = uploads.selectById(id);
-            if (image == null || !uid.equals(image.getOwnerUserId()) || !"image".equals(image.getResourceType())) {
-                throw new BizException(ResultCode.BAD_REQUEST, "图片资源不存在或不属于当前用户");
-            }
-            String url = image.getResourceUrl();
-            encodedLength += url.length();
-            if (encodedLength > 15L * 1024 * 1024) {
-                throw new BizException(ResultCode.BAD_REQUEST, "图片总量过大，请压缩后再提交");
-            }
-            urls.add(url);
-        }
-        return urls;
     }
 
     private String clean(String value, int max) {

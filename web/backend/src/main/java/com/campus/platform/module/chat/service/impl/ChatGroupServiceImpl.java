@@ -83,9 +83,16 @@ public class ChatGroupServiceImpl implements IChatGroupService {
 
     @Override
     public List<Invitation> invitations(Long userId) {
-        return invites.selectList(new LambdaQueryWrapper<ChatGroupInvite>().eq(ChatGroupInvite::getInviteeId, userId)
-                .orderByDesc(ChatGroupInvite::getId)).stream().map(invite -> {
-            ChatConversation group = conversations.selectById(invite.getConversationId());
+        var ids = invites.selectList(new LambdaQueryWrapper<ChatGroupInvite>()
+                .eq(ChatGroupInvite::getInviteeId, userId).orderByDesc(ChatGroupInvite::getId))
+                .stream().map(ChatGroupInvite::getConversationId).toList();
+        if (ids.isEmpty()) return List.of();
+        var groups = conversations.selectList(new LambdaQueryWrapper<ChatConversation>()
+                .select(ChatConversation::getId, ChatConversation::getGroupName)
+                .in(ChatConversation::getId, ids)).stream()
+                .collect(java.util.stream.Collectors.toMap(ChatConversation::getId, group -> group));
+        return ids.stream().map(id -> {
+            ChatConversation group = groups.get(id);
             return group == null ? null : new Invitation(group.getId(), group.getGroupName());
         }).filter(Objects::nonNull).toList();
     }

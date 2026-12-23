@@ -10,7 +10,7 @@
 | --- | --- |
 | 文档上传、发布、撤回、权限校验、配额 | PDF 文本提取与切片 |
 | 切片正文落库（MySQL 唯一写入方） | 调用 embedding 服务生成向量 |
-| 提示词拼装、答案生成、引用格式 | 向量写入与检索（独立集合） |
+| 提示词拼装、答案生成、引用格式 | 向量写入本端集合，查询合并两端结果 |
 | Function Calling 业务工具 | 向量清理 |
 
 ## 内部接口
@@ -87,5 +87,8 @@ docker compose -f docker-compose.yml -f docker-compose.agent.yml \
 
 - `CAMPUS_AGENT_RAG_PROVIDER=local`（默认）：后端走原实现，本服务不参与请求。
 - `CAMPUS_AGENT_RAG_PROVIDER=python`：后端调用本服务。
-- `CAMPUS_AGENT_RAG_FALLBACK=true`：本服务异常时后端自动回退本地实现，问答不中断。
-- 回滚：把 provider 改回 `local` 并重启 backend 即可，无需数据迁移。
+- `CAMPUS_AGENT_RAG_FALLBACK=true`：Python 查询异常时，后端在剩余时间内直连同一 Embedding 和 Qdrant，重新检索两个集合。
+- `CAMPUS_AGENT_RAG_HYBRID=true` 时，Java 还会查询 MySQL 中文全文索引，合并排名后再读取有权访问的正文。该配置只在 Java 后端生效。
+- 回滚时把 provider 改回 `local`，保留 `CAMPUS_AI_RAG_COLLECTION` 并重建后端容器。
+- 手动部署须在两个进程中同时设置 `CAMPUS_AGENT_RAG_COLLECTION`（Java 集合）与 `CAMPUS_AI_RAG_COLLECTION`（Python 集合），使用相同的向量模型和余弦距离。Compose 已配置。切换模型前先重建兼容索引。
+- 可用 `python -m unittest discover -s tests` 执行分片及跨集合检索回归。

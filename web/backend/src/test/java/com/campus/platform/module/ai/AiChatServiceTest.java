@@ -83,7 +83,7 @@ class AiChatServiceTest {
         AiSession session = session(Constants.SCENE_PDF);
         PdfDocument document = document(USER_ID);
         when(aiSessionMapper.selectById(SESSION_ID)).thenReturn(session);
-        when(pdfDocumentMapper.selectById(DOC_ID)).thenReturn(document);
+        when(pdfDocumentMapper.findMetadata(DOC_ID)).thenReturn(document);
         when(aiGatewayService.chat(eq(USER_ID), eq(Constants.SCENE_PDF), eq("问题"),
                 eq(SESSION_ID), anyMap())).thenReturn("答案");
 
@@ -101,7 +101,7 @@ class AiChatServiceTest {
     void pdfAsk_shouldRejectNonPdfSession() {
         AiSession session = session(Constants.SCENE_CHAT);
         when(aiSessionMapper.selectById(SESSION_ID)).thenReturn(session);
-        when(pdfDocumentMapper.selectById(DOC_ID)).thenReturn(document(USER_ID));
+        when(pdfDocumentMapper.findMetadata(DOC_ID)).thenReturn(document(USER_ID));
 
         assertThatThrownBy(() -> service.pdfAsk(USER_ID, request()))
                 .hasMessageContaining("PDF");
@@ -110,7 +110,7 @@ class AiChatServiceTest {
     @Test
     @DisplayName("不属于当前用户的 PDF 文档不能用于问答")
     void pdfAsk_shouldRejectForeignDocument() {
-        when(pdfDocumentMapper.selectById(DOC_ID)).thenReturn(document(2002L));
+        when(pdfDocumentMapper.findMetadata(DOC_ID)).thenReturn(document(2002L));
 
         assertThatThrownBy(() -> service.pdfAsk(USER_ID, request()))
                 .hasMessageContaining("文档");
@@ -410,7 +410,7 @@ class AiChatServiceTest {
         AiSession session = session(Constants.SCENE_PDF);
         session.setDocId(1234L);
         when(aiSessionMapper.selectById(SESSION_ID)).thenReturn(session);
-        when(pdfDocumentMapper.selectById(DOC_ID)).thenReturn(document(USER_ID));
+        when(pdfDocumentMapper.findMetadata(DOC_ID)).thenReturn(document(USER_ID));
 
         assertThatThrownBy(() -> service.pdfAsk(USER_ID, request()))
                 .isInstanceOf(BizException.class)
@@ -424,7 +424,7 @@ class AiChatServiceTest {
     void bindPdfDocument_shouldRejectRebindingDifferentDocument() {
         AiSession session = session(Constants.SCENE_PDF);
         session.setDocId(1234L);
-        when(pdfDocumentMapper.selectById(DOC_ID)).thenReturn(document(USER_ID));
+        when(pdfDocumentMapper.findMetadata(DOC_ID)).thenReturn(document(USER_ID));
         when(aiSessionMapper.selectById(SESSION_ID)).thenReturn(session);
 
         assertThatThrownBy(() -> service.bindPdfDocument(USER_ID, SESSION_ID, DOC_ID))

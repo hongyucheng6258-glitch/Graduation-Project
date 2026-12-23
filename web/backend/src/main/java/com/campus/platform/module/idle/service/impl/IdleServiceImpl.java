@@ -1,5 +1,6 @@
 package com.campus.platform.module.idle.service.impl;
 
+import com.campus.platform.module.upload.service.PublicationImages;
 import com.campus.platform.module.idle.service.IIdleService;
 import com.campus.platform.module.idle.service.IIdleHandoffService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -28,6 +29,7 @@ import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.common.BizException;
 import com.campus.platform.utils.ImageListJson;
+import com.campus.platform.utils.ConcurrentPageCount;
 import com.campus.platform.utils.ListedImages;
 import com.campus.platform.common.Constants;
 import com.campus.platform.common.PageResult;
@@ -54,6 +56,9 @@ import java.util.stream.Collectors;
 @Service
 public class IdleServiceImpl extends ServiceImpl<IdleItemMapper, IdleItem> implements IIdleService {
 
+    @Resource
+    private PublicationImages pictures;
+    private final ConcurrentPageCount publicCount = new ConcurrentPageCount();
     @Resource
     private IdleItemMapper idleItemMapper;
     @Resource
@@ -84,13 +89,14 @@ public class IdleServiceImpl extends ServiceImpl<IdleItemMapper, IdleItem> imple
         item.setUserId(userId);
         item.setTitle(dto.getTitle());
         item.setDescription(dto.getDescription());
-        item.setImages(ImageListJson.toJson(dto.getImages()));
+        item.setImages(ImageListJson.forPublication(dto.getImages(), 9));
         item.setExpectItem(dto.getExpectItem());
         item.setCategory(dto.getCategory());
         item.setAuditStatus(Constants.AUDIT_PENDING);
         item.setStatus(Constants.IDLE_ON_SHELF);
         item.setViewCount(0);
-        idleItemMapper.insert(item);
+        pictures.persist(userId, Constants.BIZ_IDLE, dto.getImages(),
+                () -> idleItemMapper.insert(item), item::getId);
         if (versionedAudit) {
             String revision = UUID.randomUUID().toString();
             int marked = idleItemMapper.update(null, new UpdateWrapper<IdleItem>().eq("id", item.getId())
@@ -106,13 +112,14 @@ public class IdleServiceImpl extends ServiceImpl<IdleItemMapper, IdleItem> imple
     /** 列表检索（公开，仅审核通过 + 在架） */
     @Override
     public PageResult<IdleItemVO> list(String keyword, String category, int pageNum, int pageSize) {
-        Page<IdleItem> page = idleItemMapper.selectPage(new Page<>(pageNum, pageSize),
-                onShelf()
-                        .and(StrUtil.isNotBlank(keyword), w -> w
-                                .like(IdleItem::getTitle, keyword)
-                                .or().like(IdleItem::getDescription, keyword))
-                        .eq(StrUtil.isNotBlank(category), IdleItem::getCategory, category)
-                        .orderByDesc(IdleItem::getId));
+        var query = onShelf()
+                .and(StrUtil.isNotBlank(keyword), w -> w
+                        .like(IdleItem::getTitle, keyword)
+                        .or().like(IdleItem::getDescription, keyword))
+                .eq(StrUtil.isNotBlank(category), IdleItem::getCategory, category);
+        boolean unfiltered = StrUtil.isBlank(keyword) && StrUtil.isBlank(category);
+        Page<IdleItem> paging = publicCount.page(pageNum, pageSize, unfiltered, () -> idleItemMapper.selectCount(query));
+        Page<IdleItem> page = idleItemMapper.selectPage(paging, query.orderByDesc(IdleItem::getId));
         return toPage(page, true);
     }
 
@@ -243,7 +250,7 @@ public class IdleServiceImpl extends ServiceImpl<IdleItemMapper, IdleItem> imple
         IdleItem item = checkOwner(userId, id);
         item.setTitle(dto.getTitle());
         item.setDescription(dto.getDescription());
-        item.setImages(ImageListJson.toJson(dto.getImages()));
+        item.setImages(ImageListJson.forPublication(dto.getImages(), 9));
         item.setExpectItem(dto.getExpectItem());
         item.setCategory(dto.getCategory());
         item.setAuditStatus(Constants.AUDIT_PENDING);
@@ -253,12 +260,13 @@ public class IdleServiceImpl extends ServiceImpl<IdleItemMapper, IdleItem> imple
         item.setAiAuditTime(null);
         item.setAuditSource("manual");
         String revision = versionedAudit ? UUID.randomUUID().toString() : null;
-        idleItemMapper.update(null, new UpdateWrapper<IdleItem>().eq("id", id).eq("user_id", userId)
+        pictures.persist(userId, Constants.BIZ_IDLE, dto.getImages(),
+                () -> idleItemMapper.update(null, new UpdateWrapper<IdleItem>().eq("id", id).eq("user_id", userId)
                 .set("title", item.getTitle()).set("description", item.getDescription()).set("images", item.getImages())
                 .set("expect_item", item.getExpectItem()).set("category", item.getCategory())
                 .set("audit_status", Constants.AUDIT_PENDING).set("audit_reason", null)
                 .set("ai_risk_level", null).set("ai_audit_reason", null).set("ai_audit_time", null).set("audit_source", "manual")
-                .set(revision != null, "audit_revision", revision));
+                .set(revision != null, "audit_revision", revision)), item::getId);
         auditIdle(item, revision);
         return item;
     }

@@ -85,7 +85,9 @@ public class LostMatchServiceImpl implements ILostMatchService {
         for (LostFound c : candidates) {
             byId.put(c.getId(), c);
         }
-        Map<Long, String> nickCache = new HashMap<>();
+        var publishers = userMapper.findPublisherProfiles(matchedIds.stream()
+                .map(byId::get).filter(java.util.Objects::nonNull).limit(3)
+                .map(LostFound::getUserId).distinct().toList());
         List<LostMatchVO> result = new ArrayList<>();
         for (Long id : matchedIds) {
             if (result.size() >= 3) break;
@@ -98,11 +100,8 @@ public class LostMatchServiceImpl implements ILostMatchService {
             vo.setHappenTime(lf.getHappenTime());
             vo.setContact(lf.getContact());
             vo.setReason(reasons.get(id));
-            String nick = nickCache.computeIfAbsent(lf.getUserId(), uid -> {
-                User u = userMapper.selectById(uid);
-                return u == null ? "" : u.getNickname();
-            });
-            vo.setPublisherNickname(nick);
+            User publisher = publishers.get(lf.getUserId());
+            vo.setPublisherNickname(publisher == null ? "" : publisher.getNickname());
             result.add(vo);
         }
         return result;

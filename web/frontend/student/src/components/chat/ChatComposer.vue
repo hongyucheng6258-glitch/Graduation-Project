@@ -11,6 +11,7 @@
 <script setup>
 import { ref } from 'vue'
 import { Picture } from '@element-plus/icons-vue'
+import { MAX_IMAGE_BYTES } from '../../utils/imageUpload.mjs'
 import { uploadImage } from '../../api/user'
 
 const emit = defineEmits(['send'])
@@ -28,7 +29,7 @@ function submit() {
   text.value = ''
 }
 async function upload({ file }) {
-  if (file.size > 3 * 1024 * 1024) return ElMessage.warning('图片不能超过3MB')
+  if (file.size > MAX_IMAGE_BYTES) return ElMessage.warning('单张图片不能超过 3 MB')
   uploading.value = true
   try {
     const result = await uploadImage(file)

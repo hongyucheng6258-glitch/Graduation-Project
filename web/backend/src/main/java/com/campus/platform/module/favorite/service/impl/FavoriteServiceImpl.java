@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Set;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -81,6 +82,17 @@ public class FavoriteServiceImpl extends ServiceImpl<FavoriteMapper, Favorite> i
     public boolean isFavorited(Long userId, String type, Long targetId) {
         Long count = baseMapper.selectCount(favoriteQuery(userId, type, targetId));
         return count != null && count > 0;
+    }
+
+    @Override
+    public Set<Long> favoriteActivityIds(Long userId, List<Long> ids) {
+        if (userId == null || ids.isEmpty()) return Set.of();
+        return baseMapper.selectList(new LambdaQueryWrapper<Favorite>()
+                .select(Favorite::getTargetId)
+                .eq(Favorite::getUserId, userId)
+                .eq(Favorite::getTargetType, Constants.BIZ_ACTIVITY)
+                .in(Favorite::getTargetId, ids)).stream()
+                .map(Favorite::getTargetId).collect(Collectors.toSet());
     }
 
     private LambdaQueryWrapper<Favorite> favoriteQuery(Long userId, String type, Long targetId) {

@@ -21,12 +21,14 @@
     </template>
     <template #toolbar>
       <div v-if="tab === 'pdf'" class="pdf-bar">
-        <el-upload :show-file-list="false" :http-request="doPdfUpload" accept=".pdf">
+        <el-upload :disabled="pdfUploading" :show-file-list="false" :http-request="doPdfUpload" accept=".pdf">
           <el-button :loading="pdfUploading">上传PDF课件</el-button>
         </el-upload>
-        <span v-if="pdfDoc" class="pdf-info">{{ pdfDoc.fileName }}（{{ pdfDoc.pageCount }}页，{{ pdfIndexLabel }}）</span>
+        <span v-if="pdfDoc" class="pdf-info">{{ pdfDoc.fileName }}（{{ pdfDoc.status === 1 ? pdfDoc.pageCount + ' 页，' : '' }}{{ pdfIndexLabel }}）</span>
         <span v-else class="pdf-tip">上传文本型PDF后可针对文档内容提问</span>
-        <el-button v-if="pdfIndex?.state === 'FAILED'" text @click="startPdfIndex(pdfDoc)">重试索引</el-button>
+        <el-button v-if="pdfIndex?.state === 'PAUSED'" text @click="refreshPdf">刷新状态</el-button>
+        <el-button v-else-if="pdfDoc?.status === 2 && pdfDoc.attempts" text @click="retryParse">重试解析</el-button>
+        <el-button v-else-if="pdfIndex?.state === 'FAILED'" text @click="startPdfIndex(pdfDoc)">重试索引</el-button>
         <el-button v-else-if="pdfIndex?.state === 'READY'" text @click="startPdfIndex(pdfDoc, true)">重建索引</el-button>
       </div>
     </template>
@@ -109,6 +111,7 @@ import IdleGuideCards from '../../components/IdleGuideCards.vue'
 import SignupConflictNotice from '../activity/components/SignupConflictNotice.vue'
 import WtEmptyState from '../../components/wt/WtEmptyState.vue'
 import { useUserStore } from '../../store/user'
+import { usePdfSession } from './usePdfSession'
 import * as aiApi from '../../api/ai'
 import { idleDetail } from '../../api/idle'
 import { startChat } from '../../utils/startChat'
@@ -135,20 +138,18 @@ function cancelStream() {
   requestSeq += 1
 }
 const assistantShell = ref(null)
-// PDF 问答状态
-const pdfUploading = ref(false)
-const pdfDoc = ref(null)
-const pdfIndex = ref(null)
 const capabilities = ref({ enabled: false, ragEnabled: false })
 const contactingIdle = ref(null)
 const switching = ref(false)
 let viewRequest = 0
-let indexRequest = 0
-const pdfIndexLabel = computed(() => {
-  if (!capabilities.value.ragEnabled) return '已解析'
-  if (pdfIndex.value?.state === 'READY') return '可问答'
-  if (pdfIndex.value?.state === 'FAILED') return pdfIndex.value.error || '索引失败'
-  return '正在建立索引'
+const { pdfUploading, pdfDoc, pdfIndex, pdfIndexLabel, resetPdf, restorePdfDoc,
+  startPdfIndex, retryParse, refreshPdf, doPdfUpload } = usePdfSession({
+  capabilities, currentSession, sessions, messages,
+  beginUpload() {
+    cancelStream()
+    switching.value = false
+    viewRequest++
+  }
 })
 
 const sceneTabs = [
@@ -170,7 +171,7 @@ const sceneOf = () => (tab.value === 'pdf' ? 'pdf' : tab.value === 'guide' && ca
 
 onUnmounted(() => {
   viewRequest += 1
-  indexRequest += 1
+  resetPdf()
   cancelStream()
 })
 
@@ -189,13 +190,11 @@ watch(tab, () => {
   cancelStream()
   viewRequest += 1
   switching.value = false
-  indexRequest += 1
+  resetPdf()
   // 切换 Tab 重新加载对应场景会话，并清理另一场景的文档状态
   sessions.value = []
   currentSession.value = null
   messages.value = []
-  pdfDoc.value = null
-  pdfIndex.value = null
   if (!openingPublishGuide) loadSessions()
 })
 
@@ -215,21 +214,6 @@ async function loadSessions() {
   }
 }
 
-async function restorePdfDoc(session, view) {
-  if (tab.value !== 'pdf' || !session?.docId) {
-    pdfDoc.value = null
-    return
-  }
-  try {
-    const doc = await aiApi.pdfDoc(session.docId)
-    if (view !== viewRequest) return
-    pdfDoc.value = doc
-    startPdfIndex(pdfDoc.value)
-  } catch {
-    if (view === viewRequest) pdfDoc.value = null
-  }
-}
-
 async function newSession() {
   if (tab.value === 'guide' && !capabilities.value.enabled) {
     cancelStream()
@@ -246,14 +230,12 @@ async function newSession() {
 async function switchSession(s) {
   cancelStream()
   const view = ++viewRequest
-  indexRequest += 1
-  pdfDoc.value = null
-  pdfIndex.value = null
+  resetPdf()
   messages.value = []
   currentSession.value = s
   switching.value = true
   try {
-    await restorePdfDoc(s, view)
+    if (tab.value === 'pdf' && s.docId) restorePdfDoc(s.docId)
     if (view !== viewRequest) return
     const res = await aiApi.listMessages(s.id, 1, 50)
     if (view !== viewRequest) return
@@ -291,6 +273,10 @@ async function onSessionCmd(cmd, s) {
     await aiApi.deleteSession(s.id)
     sessions.value = sessions.value.filter((x) => x.id !== s.id)
     if (currentSession.value?.id === s.id) {
+      viewRequest++
+      resetPdf()
+      switching.value = false
+      cancelStream()
       currentSession.value = null
       messages.value = []
     }
@@ -340,6 +326,10 @@ async function send() {
   }
   if (tab.value === 'pdf' && !pdfDoc.value) {
     ElMessage.warning('请先上传PDF课件')
+    return
+  }
+  if (tab.value === 'pdf' && pdfDoc.value.status !== 1) {
+    ElMessage.warning(pdfIndexLabel.value)
     return
   }
   if (tab.value === 'pdf' && capabilities.value.ragEnabled && pdfIndex.value?.state !== 'READY') {
@@ -471,60 +461,6 @@ async function send() {
       }
     }
     scrollBottom()
-  }
-}
-
-/** 上传 PDF 并解析 */
-async function doPdfUpload({ file }) {
-  cancelStream()
-  const view = ++viewRequest
-  indexRequest += 1
-  switching.value = false
-  pdfDoc.value = null
-  pdfIndex.value = null
-  pdfUploading.value = true
-  try {
-    const doc = await aiApi.pdfUpload(file)
-    if (view !== viewRequest) return
-    // 上传成功后使用已有会话创建接口绑定文档，兼容尚未重启的旧后端版本。
-    // 保留旧会话及其历史消息，当前文档使用新的 PDF 会话承载。
-    const session = await aiApi.createSession({
-      scene: 'pdf',
-      docId: doc.docId,
-      title: currentSession.value?.title || 'PDF问答'
-    })
-    if (view !== viewRequest) return
-    pdfDoc.value = doc
-    startPdfIndex(doc)
-    sessions.value.unshift(session)
-    currentSession.value = session
-    messages.value = []
-    ElMessage.success(capabilities.value.ragEnabled ? 'PDF 已上传，正在建立索引' : '解析成功，可以开始提问')
-  } catch (e) {
-    if (view !== viewRequest) return
-    pdfDoc.value = null
-    ElMessage.error(e.message || 'PDF上传或绑定失败')
-  } finally {
-    pdfUploading.value = false
-  }
-}
-
-async function startPdfIndex(doc, rebuild = false) {
-  if (!capabilities.value.ragEnabled || !doc) return
-  const ticket = ++indexRequest
-  pdfIndex.value = null
-  try {
-    let status = await aiApi.indexPdf(doc.docId, rebuild)
-    for (let i = 0; i < 90 && ticket === indexRequest; i += 1) {
-      pdfIndex.value = status
-      if (['READY', 'FAILED'].includes(status.state)) return
-      await new Promise((resolve) => setTimeout(resolve, 1200))
-      if (ticket !== indexRequest) return
-      status = await aiApi.knowledgeStatus(status.id)
-    }
-    if (ticket === indexRequest) pdfIndex.value = { state: 'FAILED', error: '索引仍在处理中，可稍后重试' }
-  } catch (e) {
-    if (ticket === indexRequest) pdfIndex.value = { state: 'FAILED', error: e.message }
   }
 }
 

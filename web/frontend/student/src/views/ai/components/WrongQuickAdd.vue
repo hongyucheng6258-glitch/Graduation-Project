@@ -91,6 +91,7 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { createWrong, analyzeWrong } from '../../../api/wrong'
+import { MAX_IMAGE_BYTES } from '../../../utils/imageUpload.mjs'
 import { uploadImage } from '../../../api/user'
 import { ERROR_REASONS, QUESTION_TYPES, DIFFICULTIES } from '../../../utils/wrongbook'
 
@@ -150,8 +151,8 @@ async function onFileChange(e) {
     ElMessage.warning('请选择图片文件')
     return
   }
-  if (file.size > 5 * 1024 * 1024) {
-    ElMessage.warning('图片不能超过 5MB')
+  if (file.size > MAX_IMAGE_BYTES) {
+    ElMessage.warning('单张图片不能超过 3 MB')
     return
   }
   uploading.value = true

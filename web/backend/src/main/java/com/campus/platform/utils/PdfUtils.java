@@ -22,7 +22,17 @@ public class PdfUtils {
      * @return [页数, 文本内容]
      */
     public static PdfExtractResult extract(MultipartFile file) throws IOException {
-        try (PDDocument doc = Loader.loadPDF(file.getBytes())) {
+        return extract(file.getBytes());
+    }
+
+    public static byte[] storedBytes(String url) {
+        int marker = url == null ? -1 : url.indexOf(";base64,");
+        if (marker < 0 || !url.startsWith("data:")) throw new IllegalArgumentException("PDF 文件内容无效");
+        return java.util.Base64.getDecoder().decode(url.substring(marker + 8));
+    }
+
+    public static PdfExtractResult extract(byte[] bytes) throws IOException {
+        try (PDDocument doc = Loader.loadPDF(bytes)) {
             int pages = doc.getNumberOfPages();
             PDFTextStripper stripper = new PDFTextStripper();
             String text = stripper.getText(doc);

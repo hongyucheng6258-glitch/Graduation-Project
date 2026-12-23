@@ -229,6 +229,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { activityDetail, signupActivity, cancelActivitySignup, activityMembers, handleMember, signinQrcode, signinActivity } from '../../api/activity'
 import { submitReport } from '../../api/report'
 import { favoriteStatus, favorite, unfavorite } from '../../api/favorite'
+import { loadOwnerPictures } from '../../utils/ownerPictures'
 import { normalizeImages } from '../../utils/image'
 import { normalizeSigninQrContent, parseSigninQrContent } from '../../utils/signinQr.mjs'
 import { useUserStore } from '../../store/user'
@@ -301,6 +302,7 @@ async function load() {
   loadError.value = ''
   try {
     act.value = await activityDetail(id, { silent: true })
+    if (act.value.isOwner) loadOwnerPictures(act.value)
     if (userStore.isLoggedIn) {
       favorited.value = await favoriteStatus('activity', id)
     }

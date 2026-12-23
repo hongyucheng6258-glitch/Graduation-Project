@@ -22,8 +22,7 @@ import java.util.Set;
 @Service
 public class UploadServiceImpl implements IUploadService {
 
-    private static final long IMAGE_MAX_SIZE = 3 * 1024 * 1024;
-    // base64 后约 4MB，MEDIUMTEXT(16MB) 足够且小程序渲染稳定；超过 3MB 的照片请压缩后上传
+    private static final long IMAGE_MAX_SIZE = com.campus.platform.utils.ImageListJson.MAX_IMAGE_BYTES;
     private static final long FILE_MAX_SIZE = 20 * 1024 * 1024;
     private static final Set<String> IMAGE_TYPES =
             Set.of("image/jpeg", "image/png", "image/gif", "image/webp", "image/jpg");

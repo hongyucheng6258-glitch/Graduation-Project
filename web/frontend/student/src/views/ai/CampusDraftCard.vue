@@ -33,7 +33,7 @@
           :rows="3" :maxlength="field.max" :required="field.required" />
       </el-form-item>
       <el-form-item v-if="draft.kind === 'lost'" label="物品图片" class="wide">
-        <UploadImg v-model="images" :max="6" @uploaded="rememberImage" @uploading="uploading = $event" />
+        <UploadImg reference v-model="images" :max="6" @uploaded="rememberImage" @uploading="uploading = $event" />
       </el-form-item>
       <div class="draft-actions wide">
         <el-button type="primary" native-type="submit" :loading="saving" :disabled="uploading">

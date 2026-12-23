@@ -14,7 +14,7 @@ public class HomeController {
     private INoticeService noticeService;
 
     @GetMapping("/aggregate")
-    public Result<HomeAggregateVO> aggregate() {
-        return Result.ok(noticeService.homeAggregate());
+    public Result<HomeAggregateVO> aggregate(@RequestParam(defaultValue = "false") boolean compact) {
+        return Result.ok(compact ? noticeService.homeCards() : noticeService.homeAggregate());
     }
 }

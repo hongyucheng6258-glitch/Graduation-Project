@@ -1,18 +1,12 @@
 package com.campus.platform.module.ai.rag;
 
-import com.campus.platform.module.ai.rag.KnowledgeVectorClient;
-import com.campus.platform.module.ai.rag.PythonRagClient;
-import com.campus.platform.module.ai.rag.PdfChunker;
-
-
-import com.campus.platform.module.ai.rag.IKnowledgeService;
+import com.campus.platform.utils.PdfUtils;
 import jakarta.annotation.PostConstruct;
 import jakarta.annotation.Resource;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.ai.entity.PdfDocument;
 import com.campus.platform.module.ai.mapper.PdfDocumentMapper;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import com.campus.platform.config.CampusAgentRagProperties;
@@ -24,7 +18,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -38,6 +31,8 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
     private static final int BATCH_SIZE = 16;
     @Resource
     private KnowledgeMapper knowledge;
+    @Resource
+    private KnowledgeRetriever retriever;
     @Resource
     private TransactionTemplate transaction;
     @Resource
@@ -61,7 +56,7 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
 
     @Override
     public Status enqueue(Long userId, long pdfId, boolean rebuild) {
-        PdfDocument pdf = pdfs.selectById(pdfId);
+        PdfDocument pdf = pdfs.findMetadata(pdfId);
         if (userId == null || pdf == null || !userId.equals(pdf.getUserId())) {
             throw new BizException(ResultCode.NOT_FOUND, "未找到该 PDF");
         }
@@ -115,53 +110,11 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
         if (docId != null && status(docId, userId).activeVersion() == null) {
             throw new BizException(ResultCode.BAD_REQUEST, "文档索引尚未就绪");
         }
-        return retrieve(userId, docId, question, deadline, false);
+        return retriever.retrieve(userId, docId, question, deadline, false);
     }
 
     public List<Evidence> searchInternal(String question, long deadline) {
-        return retrieve(0L, null, question, deadline, true);
-    }
-
-    private List<Evidence> retrieve(Long userId, Long docId, String question, long deadline, boolean internal) {
-        var ids = vectorIds(userId, docId, question, deadline, internal);
-        List<Evidence> evidence = new ArrayList<>();
-        for (String id : ids) {
-            if (System.nanoTime() >= deadline) {
-                throw new BizException(ResultCode.AI_INVOKE_FAIL, "知识库查询已超时");
-            }
-            var rows = knowledge.findEvidence(id, internal ? 1 : 0, userId);
-            if (!rows.isEmpty()) {
-                Evidence candidate = rows.get(0);
-                if ((docId == null || docId.equals(candidate.documentId())) && !evidence.contains(candidate)) {
-                    evidence.add(candidate);
-                }
-            }
-            if (evidence.size() == 5) {
-                break;
-            }
-        }
-        return evidence;
-    }
-
-    /**
-     * 检索向量 id。provider=python 时调用 Python 服务，失败且开启降级时回退本地实现，
-     * 保证新服务异常不影响现有问答能力。
-     */
-    private List<String> vectorIds(Long userId, Long docId, String question, long deadline, boolean internal) {
-        if (!python.enabled()) {
-            return internal ? vectors.search(userId, docId, question, deadline, true)
-                    : vectors.search(userId, docId, question, deadline);
-        }
-        try {
-            return python.search(userId == null ? 0L : userId, docId, question, deadline, internal);
-        } catch (RuntimeException e) {
-            if (!python.fallback()) {
-                throw e;
-            }
-            log.warn("AI 检索服务不可用，回退本地检索: {}", e.getMessage());
-            return internal ? vectors.search(userId, docId, question, deadline, true)
-                    : vectors.search(userId, docId, question, deadline);
-        }
+        return retriever.retrieve(0L, null, question, deadline, true);
     }
 
     @Override
@@ -194,7 +147,7 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
     }
 
     private FileContent file(Status doc) {
-        PdfDocument pdf = pdfs.selectById(doc.pdfId());
+        PdfDocument pdf = pdfs.findFile(doc.pdfId());
         if (pdf == null || !Objects.equals(pdf.getUserId(), doc.ownerId())) {
             throw new BizException(ResultCode.NOT_FOUND, "未找到 PDF 文件");
         }
@@ -220,7 +173,7 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
     public Status reindexScoped(long id, String scope) {
         var pdfId = knowledge.findPdfId(id, scope).stream().findFirst()
                 .orElseThrow(() -> new BizException(ResultCode.NOT_FOUND, "未找到资料"));
-        var pdf = pdfs.selectById(pdfId);
+        var pdf = pdfs.findMetadata(pdfId);
         if (pdf == null) {
             throw new BizException(ResultCode.NOT_FOUND, "未找到公共资料文件");
         }
@@ -297,7 +250,7 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
             if (doc == null) {
                 return;
             }
-            byte[] content = fileBytes(pdfs.selectById(doc.pdfId()));
+            byte[] content = fileBytes(pdfs.findFile(doc.pdfId()));
             if (python.enabled()) {
                 // Python 接管解析、切片、向量化与写入；切片正文仍由本方法落库
                 List<ChunkRow> rows = python.index(doc.id(), doc.ownerId(), doc.scope(), job.version(),
@@ -353,13 +306,6 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
     private void cleanVersion(long id, String version) {
         try {
             vectors.delete(id, version);
-            if (python.enabled()) {
-                try {
-                    python.delete(id, version);
-                } catch (RuntimeException e) {
-                    log.warn("AI 检索服务的未发布索引未能清理: {}", e.getMessage());
-                }
-            }
             knowledge.deleteVersion(id, version);
         } catch (RuntimeException e) {
             log.warn("知识库文档 {} 的未发布索引未能清理", id);
@@ -371,27 +317,16 @@ public class KnowledgeServiceImpl implements IKnowledgeService {
         if (!ids.isEmpty()) {
             long id = ids.get(0);
             vectors.delete(id, null);
-            if (python.enabled()) {
-                try {
-                    python.delete(id, null);
-                } catch (RuntimeException e) {
-                    log.warn("AI 检索服务的已删除文档向量未能清理: {}", e.getMessage());
-                }
-            }
             knowledge.deleteChunks(id);
             knowledge.markPurged(id);
         }
     }
 
     private byte[] fileBytes(PdfDocument pdf) {
-        String source = pdf == null ? null : pdf.getFileUrl();
-        if (source == null || !source.startsWith("data:") || !source.contains(";base64,")) {
-            throw new BizException(ResultCode.BAD_REQUEST, "请重新上传 PDF 后再建立索引");
-        }
         try {
-            return Base64.getDecoder().decode(source.substring(source.indexOf(";base64,") + 8));
+            return PdfUtils.storedBytes(pdf == null ? null : pdf.getFileUrl());
         } catch (IllegalArgumentException e) {
-            throw new BizException(ResultCode.BAD_REQUEST, "PDF 文件内容无效");
+            throw new BizException(ResultCode.BAD_REQUEST, "请重新上传 PDF 后再建立索引");
         }
     }
 

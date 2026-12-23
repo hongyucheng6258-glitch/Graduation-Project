@@ -104,7 +104,7 @@ public class AiChatServiceImpl implements IAiChatService {
         if (docId == null) {
             throw new BizException(ResultCode.BAD_REQUEST, "文档ID不能为空");
         }
-        PdfDocument document = pdfDocumentMapper.selectById(docId);
+        PdfDocument document = pdfDocumentMapper.findMetadata(docId);
         if (document == null || !userId.equals(document.getUserId())) {
             throw new BizException(ResultCode.NOT_FOUND, "文档不存在");
         }
@@ -179,9 +179,12 @@ public class AiChatServiceImpl implements IAiChatService {
 
     /** 校验 PDF 文档归属，并将文档绑定到当前 PDF 会话。 */
     private Long preparePdfSession(Long userId, PdfAskDTO dto) {
-        PdfDocument document = pdfDocumentMapper.selectById(dto.getDocId());
+        PdfDocument document = pdfDocumentMapper.findMetadata(dto.getDocId());
         if (document == null || !userId.equals(document.getUserId())) {
             throw new BizException(ResultCode.NOT_FOUND, "文档不存在");
+        }
+        if (!Integer.valueOf(1).equals(document.getStatus())) {
+            throw new BizException(ResultCode.BAD_REQUEST, "PDF 尚未成功提取文字");
         }
         Long sessionId = dto.getSessionId();
         if (sessionId == null) {

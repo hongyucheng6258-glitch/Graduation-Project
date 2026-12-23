@@ -22,13 +22,13 @@ import com.campus.platform.module.idle.entity.IdleItem;
 import com.campus.platform.module.lostfound.entity.LostFound;
 import com.campus.platform.module.post.entity.Post;
 import com.campus.platform.module.post.entity.PostComment;
-import com.campus.platform.module.user.entity.User;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import com.campus.platform.module.activity.mapper.ActivityMapper;
 import com.campus.platform.module.idle.mapper.IdleItemMapper;
 import com.campus.platform.module.lostfound.mapper.LostFoundMapper;
 import com.campus.platform.module.post.mapper.PostCommentMapper;
-import com.campus.platform.module.partner.mapper.StudyPartnerMapper;
-import com.campus.platform.module.qa.mapper.CampusQuestionMapper;
 import com.campus.platform.module.post.mapper.PostMapper;
 import com.campus.platform.module.user.mapper.UserMapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -62,12 +62,6 @@ public class ReportAdminServiceImpl extends ServiceImpl<ReportMapper, Report>
     private PostCommentMapper postCommentMapper;
 
     @Resource
-    private StudyPartnerMapper studyPartnerMapper;
-
-    @Resource
-    private CampusQuestionMapper questionMapper;
-
-    @Resource
     private UserMapper userMapper;
 
     @Resource
@@ -90,11 +84,15 @@ public class ReportAdminServiceImpl extends ServiceImpl<ReportMapper, Report>
                         .eq(status != null, Report::getStatus, status)
                         .eq(record != null, Report::getId, record)
                         .orderByDesc(Report::getId));
-        return PageResult.of(page, this::toVO);
+        var ids = page.getRecords().stream().map(Report::getId).toList();
+        Map<Long, ReportMapper.Summary> summaries = ids.isEmpty() ? Map.of()
+                : baseMapper.summaries(ids).stream().collect(Collectors.toMap(
+                        ReportMapper.Summary::id, Function.identity()));
+        return PageResult.of(page, report -> toVO(report, summaries.get(report.getId())));
     }
 
     /** 补举报人昵称与被举报对象摘要，便于运营直接看懂工单 */
-    private ReportVO toVO(Report report) {
+    private ReportVO toVO(Report report, ReportMapper.Summary summary) {
         ReportVO vo = new ReportVO();
         vo.setId(report.getId());
         vo.setReporterId(report.getReporterId());
@@ -107,51 +105,11 @@ public class ReportAdminServiceImpl extends ServiceImpl<ReportMapper, Report>
         vo.setHandlerId(report.getHandlerId());
         vo.setHandleTime(report.getHandleTime());
         vo.setCreateTime(report.getCreateTime());
-        User reporter = report.getReporterId() == null ? null : userMapper.selectById(report.getReporterId());
-        vo.setReporterName(reporter == null ? null
-                : StrUtil.blankToDefault(reporter.getNickname(), reporter.getStudentNo()));
-        vo.setTargetTitle(targetTitle(report.getTargetType(), report.getTargetId()));
+        if (summary != null) {
+            vo.setReporterName(StrUtil.blankToDefault(summary.reporter(), summary.studentNo()));
+            vo.setTargetTitle(StrUtil.blankToDefault(summary.title(), StrUtil.brief(summary.excerpt(), 40)));
+        }
         return vo;
-    }
-
-    /** 被举报对象摘要：标题优先，其次正文前 40 字 */
-    private String targetTitle(String type, Long targetId) {
-        if (type == null || targetId == null) return null;
-        return switch (type) {
-            case Constants.BIZ_IDLE -> {
-                IdleItem item = idleItemMapper.selectById(targetId);
-                yield item == null ? null : StrUtil.blankToDefault(item.getTitle(), StrUtil.brief(item.getDescription(), 40));
-            }
-            case Constants.BIZ_ACTIVITY -> {
-                Activity activity = activityMapper.selectById(targetId);
-                yield activity == null ? null : StrUtil.blankToDefault(activity.getTitle(), StrUtil.brief(activity.getDescription(), 40));
-            }
-            case Constants.BIZ_LOSTFOUND -> {
-                LostFound lf = lostFoundMapper.selectById(targetId);
-                yield lf == null ? null : StrUtil.blankToDefault(lf.getTitle(), StrUtil.brief(lf.getDescription(), 40));
-            }
-            case Constants.BIZ_POST -> {
-                Post post = postMapper.selectById(targetId);
-                yield post == null ? null : StrUtil.brief(post.getContent(), 40);
-            }
-            case "comment" -> {
-                PostComment comment = postCommentMapper.selectById(targetId);
-                yield comment == null ? null : StrUtil.brief(comment.getContent(), 40);
-            }
-            case Constants.BIZ_PARTNER -> {
-                var partner = studyPartnerMapper.selectById(targetId);
-                yield partner == null ? null : StrUtil.blankToDefault(partner.getSubject(), StrUtil.brief(partner.getIntro(), 40));
-            }
-            case Constants.BIZ_QA -> {
-                var question = questionMapper.selectById(targetId);
-                yield question == null ? null : StrUtil.blankToDefault(question.getTitle(), StrUtil.brief(question.getContent(), 40));
-            }
-            case Constants.BIZ_USER -> {
-                User user = userMapper.selectById(targetId);
-                yield user == null ? null : "用户 " + StrUtil.blankToDefault(user.getNickname(), user.getStudentNo());
-            }
-            default -> null;
-        };
     }
 
     @Override

@@ -16,8 +16,15 @@ public class PdfController {
     private final IPdfService pdfService;
 
     @PostMapping("/upload")
-    public Result<PdfDocVO> upload(@RequestParam("file") MultipartFile file) {
-        return Result.ok(pdfService.upload(UserContext.getUid(), file));
+    public Result<PdfDocVO> upload(@RequestParam("file") MultipartFile file,
+                                   @RequestParam(defaultValue = "false") boolean async) {
+        Long uid = UserContext.getUid();
+        return Result.ok(async ? pdfService.submit(uid, file) : pdfService.upload(uid, file));
+    }
+
+    @PostMapping("/{docId}/retry")
+    public Result<PdfDocVO> retry(@PathVariable Long docId) {
+        return Result.ok(pdfService.retry(UserContext.getUid(), docId));
     }
 
     @GetMapping("/{docId}")

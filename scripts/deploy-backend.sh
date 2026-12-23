@@ -12,11 +12,18 @@ if (( $# > 1 )); then
     exit 1
 fi
 
-compose() { docker compose -p "$project" -f docker-compose.yml -f docker-compose.agent.yml "$@"; }
+stack=(-p "$project" -f docker-compose.yml -f docker-compose.agent.yml)
+compose() { docker compose "${stack[@]}" "$@"; }
 backend=$(compose ps -q backend)
 if [[ -z "$backend" || -z "$(compose ps -q student)" || -z "$(compose ps -q admin)" ]]; then
     echo "请先启动 $project 的后端、学生端和管理端。" >&2
     exit 1
+fi
+
+# Retain the optional service overlay across build, rollout and rollback, even if it is stopped.
+config_files=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.config_files"}}' "$backend")
+if [[ "$config_files" == *docker-compose.ai-service.yml* ]]; then
+    stack+=(-f docker-compose.ai-service.yml)
 fi
 
 lock="$(git rev-parse --path-format=absolute --git-common-dir)/deploy-$project.lock"
@@ -43,7 +50,7 @@ if [[ $# = 0 ]]; then
         exit 1
     fi
     printf 'services:\n  backend:\n    image: %s\n' "$candidate" > "$lock/candidate.yml"
-    BUILD_VERSION="$version" docker compose -p "$project" -f docker-compose.yml -f docker-compose.agent.yml \
+    BUILD_VERSION="$version" compose \
         -f "$lock/candidate.yml" build backend
 fi
 candidate_id=$(docker image inspect -f '{{.Id}}' "$candidate")

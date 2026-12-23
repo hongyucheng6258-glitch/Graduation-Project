@@ -25,10 +25,10 @@
           <el-input v-model="form.expectItem" :maxlength="draftId ? 128 : undefined" placeholder="想换什么？如：Java编程思想 / 篮球" />
         </el-form-item>
         <el-form-item label="图片">
-          <UploadImg v-model="form.images" :max="9" @uploaded="rememberImage" />
+          <UploadImg reference @uploading="imageUploading = $event" v-model="form.images" :max="9" @uploaded="rememberImage" />
         </el-form-item>
         <el-form-item>
-          <el-button type="primary" :loading="submitting" @click="submit">提交审核</el-button>
+          <el-button type="primary" :disabled="imageUploading" :loading="submitting" @click="submit">提交审核</el-button>
           <el-button @click="$router.back()">取消</el-button>
         </el-form-item>
       </el-form>
@@ -82,6 +82,7 @@ const draftNotice = ref(draftId ? '正在加载草稿…' : '')
 const categories = ['教材书籍', '数码电子', '生活用品', '运动器材', '服饰鞋包', '其他']
 const form = reactive({ title: '', category: '', description: '', expectItem: '', images: [] })
 const imageIds = new Map()
+const imageUploading = ref(false)
 const submitting = ref(false)
 const estimating = ref(false)
 const estimate = ref(null)

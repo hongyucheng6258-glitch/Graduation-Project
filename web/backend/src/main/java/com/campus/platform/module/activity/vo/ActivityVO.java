@@ -16,6 +16,9 @@ public class ActivityVO extends Activity {
 
     private List<String> imageList;
 
+    @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+    private Boolean favorited;
+
     private String publisherNickname;
 
     private String publisherAvatar;

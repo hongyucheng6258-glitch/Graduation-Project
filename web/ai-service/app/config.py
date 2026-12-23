@@ -18,9 +18,11 @@ class Settings(BaseSettings):
         "bge-small-zh-v1.5-onnx", validation_alias="CAMPUS_AGENT_RAG_EMBEDDING_MODEL"
     )
 
-    # 向量库：使用独立集合，与 Java 现有集合隔离
+    # Independent writes, shared reads for collections with the same embedding model.
     qdrant_url: str = Field("http://qdrant:6333", validation_alias="CAMPUS_AGENT_RAG_QDRANT_URL")
     collection: str = Field("campus_bge_small_onnx_v1_py", validation_alias="CAMPUS_AI_RAG_COLLECTION")
+
+    local_collection: str = Field("", validation_alias="CAMPUS_AGENT_RAG_COLLECTION")
 
     # 检索参数，需与 Java 侧 campus.agent.rag.* 保持一致
     chunk_chars: int = Field(640, validation_alias="CAMPUS_AGENT_RAG_CHUNK_CHARS")
@@ -39,6 +41,8 @@ def load_settings() -> Settings:
         raise RuntimeError("CAMPUS_AI_SERVICE_TOKEN 未配置，拒绝以无鉴权方式启动")
     if not 160 <= settings.chunk_chars <= 640:
         raise RuntimeError("CAMPUS_AGENT_RAG_CHUNK_CHARS 需在 160 至 640 之间")
-    if not settings.collection.isascii() or not settings.collection.replace("-", "").replace("_", "").isalnum():
-        raise RuntimeError("向量集合名无效")
+    names = [settings.collection] + ([settings.local_collection] if settings.local_collection else [])
+    for name in names:
+        if not name.isascii() or not name.replace("-", "").replace("_", "").isalnum():
+            raise RuntimeError("向量集合名无效")
     return settings

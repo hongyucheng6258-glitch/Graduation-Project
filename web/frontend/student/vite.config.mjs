@@ -44,6 +44,8 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          // Keep shared CJS interop out of the lazy Markdown chunk.
+          if (id.includes('commonjsHelpers')) return 'vendor-runtime'
           if (!id.includes('node_modules')) return
           if (id.includes('element-plus') || id.includes('@element-plus')) return 'vendor-element'
           if (id.includes('markdown-it') || id.includes('highlight.js')) return 'vendor-markdown'

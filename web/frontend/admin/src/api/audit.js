@@ -20,3 +20,7 @@ export function auditPass(type, id, pendingOnly = false) {
 export function auditReject(type, id, reason, pendingOnly = false) {
   return request.put(`/audit/${type}/${id}/reject`, { reason }, { params: { pendingOnly } })
 }
+
+export function auditPicture(id) {
+  return request.get(`/audit/picture/${id}`, { silent: true })
+}

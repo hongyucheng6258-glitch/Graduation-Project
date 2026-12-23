@@ -15,6 +15,11 @@ import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
 public class IndexExecutorConfig {
 
     @Bean
+    public ThreadPoolTaskExecutor pdfParseExecutor() {
+        return singleThreadExecutor("pdf-parse-");
+    }
+
+    @Bean
     public ThreadPoolTaskExecutor faqIndexExecutor() {
         return singleThreadExecutor("faq-index-");
     }

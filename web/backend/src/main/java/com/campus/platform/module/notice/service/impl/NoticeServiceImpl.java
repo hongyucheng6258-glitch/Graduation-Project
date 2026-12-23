@@ -45,6 +45,7 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
     private RedisCache redisCache;
 
     /** 首页聚合读多写少，允许 20 秒内的最终一致 */
+    public static final String HOME_CARDS_KEY = "home-cards";
     public static final String HOME_AGGREGATE_CACHE_KEY = "home-aggregate";
     private static final Duration HOME_AGGREGATE_TTL = Duration.ofSeconds(20);
     private static final TypeReference<HomeAggregateVO> HOME_AGGREGATE_TYPE = new TypeReference<>() {};
@@ -71,6 +72,18 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
     @Override
     public HomeAggregateVO homeAggregate() {
         return redisCache.get(HOME_AGGREGATE_CACHE_KEY, HOME_AGGREGATE_TYPE, HOME_AGGREGATE_TTL, this::loadHomeAggregate);
+    }
+
+    @Override
+    public HomeAggregateVO homeCards() {
+        return redisCache.get(HOME_CARDS_KEY, HOME_AGGREGATE_TYPE, HOME_AGGREGATE_TTL, () -> {
+            HomeAggregateVO home = new HomeAggregateVO();
+            home.setIdleItems(idleItemMapper.homeCards(Constants.AUDIT_PASS, Constants.IDLE_ON_SHELF));
+            home.getIdleItems().forEach(row -> row.setImages(compact("idle", row.getId(), row.getImages())));
+            home.setLostFounds(lostFoundMapper.homeCards(Constants.AUDIT_PASS, Constants.LF_DOING));
+            home.getLostFounds().forEach(row -> row.setImages(compact("lostfound", row.getId(), row.getImages())));
+            return home;
+        });
     }
 
     private HomeAggregateVO loadHomeAggregate() {

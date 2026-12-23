@@ -11,7 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.campus.platform.module.ai.mapper.AiCallLogMapper;
 import com.campus.platform.module.idle.mapper.IdleItemMapper;
 import com.campus.platform.module.lostfound.mapper.LostFoundMapper;
-import com.campus.platform.module.partner.mapper.StudyPartnerMapper;
+import com.campus.platform.module.admin.mapper.PendingCountMapper;
 import com.campus.platform.module.post.mapper.PostMapper;
 import com.campus.platform.module.report.mapper.ReportMapper;
 import com.campus.platform.module.user.mapper.UserMapper;
@@ -53,7 +53,7 @@ class StatsServiceCacheTest {
     @Mock private LostFoundMapper lostFoundMapper;
     @Mock private PostMapper postMapper;
     @Mock private ReportMapper reportMapper;
-    @Mock private StudyPartnerMapper studyPartnerMapper;
+    @Mock private PendingCountMapper pendingMapper;
     @Mock private RedisCache redisCache;
 
     @InjectMocks
@@ -77,10 +77,8 @@ class StatsServiceCacheTest {
         when(userMapper.selectCount(any())).thenReturn(10L);
         when(userMapper.countObservedActiveByDay(any(), any())).thenReturn(List.of());
         when(aiCallLogMapper.selectCount(any())).thenReturn(3L);
-        when(idleItemMapper.selectCount(any())).thenReturn(1L);
-        when(activityMapper.selectCount(any())).thenReturn(2L);
-        when(lostFoundMapper.selectCount(any())).thenReturn(3L);
-        when(postMapper.selectCount(any())).thenReturn(4L);
+        when(pendingMapper.countQueues()).thenReturn(List.of(new PendingCountMapper.Row("post", 4, 1),
+                new PendingCountMapper.Row("partner", 6, 2), new PendingCountMapper.Row("report", 5, 0)));
 
         StatsOverviewVO first = statsService.overview();
         StatsOverviewVO second = statsService.overview();
@@ -90,18 +88,14 @@ class StatsServiceCacheTest {
         assertThat(first.getPendingAudits()).isEqualTo(10L);
         assertThat(second.getTotalUsers()).isEqualTo(10L);
         verify(userMapper, times(1)).selectCount(any());
-        verify(redisCache, times(2)).get(anyString(), any(), any(), any());
+        verify(pendingMapper, times(1)).countQueues();
     }
 
     @Test
-    @DisplayName("pendingCounts 第二次读取走缓存，24 小时待办角标不再重复 10 次 COUNT")
+    @DisplayName("pendingCounts 第二次读取走缓存，一次聚合计算待审与风险数量")
     void pendingCounts_shouldBeServedFromCacheOnSecondCall() {
-        when(idleItemMapper.selectCount(any())).thenReturn(1L);
-        when(activityMapper.selectCount(any())).thenReturn(1L);
-        when(lostFoundMapper.selectCount(any())).thenReturn(0L);
-        when(postMapper.selectCount(any())).thenReturn(0L);
-        when(studyPartnerMapper.selectCount(any())).thenReturn(0L);
-        when(reportMapper.selectCount(any())).thenReturn(2L);
+        when(pendingMapper.countQueues()).thenReturn(List.of(new PendingCountMapper.Row("idle", 1, 1),
+                new PendingCountMapper.Row("report", 2, 0)));
 
         Map<String, Long> first = statsService.pendingCounts();
         Map<String, Long> second = statsService.pendingCounts();
@@ -109,9 +103,8 @@ class StatsServiceCacheTest {
         assertThat(first.get("idle")).isEqualTo(1L);
         assertThat(first.get("report")).isEqualTo(2L);
         assertThat(second.get("idle")).isEqualTo(1L);
-        // idle 自身一次 + ai 子集一次；第二次调用命中缓存后不再增加
-        verify(idleItemMapper, times(2)).selectCount(any());
-        verify(reportMapper, times(1)).selectCount(any());
+        assertThat(first.get("ai")).isEqualTo(1L);
+        verify(pendingMapper, times(1)).countQueues();
     }
 
     @Test

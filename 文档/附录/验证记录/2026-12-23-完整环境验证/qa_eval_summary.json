@@ -1,0 +1,52 @@
+{
+  "total": 60,
+  "errors": 0,
+  "answerable": 50,
+  "citationPageHit": 49,
+  "citationPageHitRate": 98.0,
+  "citationPageExact": 46,
+  "citationPageExactRate": 92.0,
+  "judgeCorrect": 48,
+  "judgeCorrectRate": 96.0,
+  "unanswerable": 10,
+  "abstain": 10,
+  "abstainRate": 100.0,
+  "askP50ms": 625.2,
+  "askP95ms": 1070.2,
+  "askMaxMs": 1156.3,
+  "failures": [
+    {
+      "q": "发布草稿和报名确认卡需要怎么操作？",
+      "target": 4,
+      "answer": "发布草稿：可以在校园向导描述想举办的活动，生成发布草稿；进入活动表单补齐时间、地点、名额和报名截止，核对后提交。草稿不等于发布，提交后的进度在「我的报名 → 我的发布」查看。报名确认卡：在校园向导的报名确认卡点击确认，确认卡只是提交入口，提交后仍要在「我的报名」查看处理结果。发布草稿、报名确认卡需要按页面提示核对并手动操作。",
+      "citations": [
+        {
+          "documentId": 10,
+          "fileName": "评测合并指南.pdf",
+          "page": 5
+        },
+        {
+          "documentId": 10,
+          "fileName": "评测合并指南.pdf",
+          "page": 4
+        }
+      ],
+      "judge_reason": "资料仅说按页面提示核对并手动操作，回答编造了生成草稿、表单字段等细节",
+      "error": null
+    },
+    {
+      "q": "校园向导推荐学习搭子帖子后要去哪里核对？",
+      "target": 6,
+      "answer": "先打开发布者主页核对；涉及已有帖子时，也可以让校园向导按关键词搜索，再到原帖核对。",
+      "citations": [
+        {
+          "documentId": 10,
+          "fileName": "评测合并指南.pdf",
+          "page": 2
+        }
+      ],
+      "judge_reason": "资料要求打开原帖核对，未提及发布者主页，属编造信息",
+      "error": null
+    }
+  ]
+}

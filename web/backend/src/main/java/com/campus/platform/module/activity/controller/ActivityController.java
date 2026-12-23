@@ -1,5 +1,6 @@
 package com.campus.platform.module.activity.controller;
 
+import com.campus.platform.module.favorite.service.IFavoriteService;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
 import com.campus.platform.module.activity.dto.ActivityPublishDTO;
@@ -34,6 +35,7 @@ public class ActivityController {
     private final IActivityRecommendService activityRecommendService;
     private final IActivityScheduleService activityScheduleService;
     private final ActivityWaitlist waitlist;
+    private final IFavoriteService favorites;
 
     /** 活动 AI 智能推荐 */
     @PostMapping("/recommend")
@@ -56,6 +58,7 @@ public class ActivityController {
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String category,
             @RequestParam(required = false, defaultValue = "current") String scope,
+            @RequestParam(defaultValue = "false") boolean includeFavorites,
             @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
             @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
         // 匿名公开接口：限制分页大小，防止一次性拉全表
@@ -63,7 +66,13 @@ public class ActivityController {
         if ("past".equalsIgnoreCase(scope)) {
             return Result.ok(activityService.listPast(keyword, category, pageNum, capped));
         }
-        return Result.ok(activityService.list(keyword, category, pageNum, capped));
+        var page = activityService.list(keyword, category, pageNum, capped);
+        if (includeFavorites && UserContext.get() != null) {
+            var ids = page.getList().stream().map(Activity::getId).toList();
+            var saved = favorites.favoriteActivityIds(UserContext.getUid(), ids);
+            page.getList().forEach(row -> row.setFavorited(saved.contains(row.getId())));
+        }
+        return Result.ok(page);
     }
 
     @GetMapping("/my")

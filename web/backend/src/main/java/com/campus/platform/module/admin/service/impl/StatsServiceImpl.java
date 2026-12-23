@@ -13,23 +13,17 @@ import com.campus.platform.module.admin.vo.StatsTrendVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.Constants;
 import com.campus.platform.common.DailyCount;
-import com.campus.platform.module.activity.entity.Activity;
 import com.campus.platform.module.ai.entity.AiCallLog;
-import com.campus.platform.module.idle.entity.IdleItem;
 import com.campus.platform.module.lostfound.entity.LostFound;
-import com.campus.platform.module.post.entity.Post;
-import com.campus.platform.module.report.entity.Report;
-import com.campus.platform.module.user.entity.User;
 import com.campus.platform.module.activity.mapper.ActivityMapper;
 import com.campus.platform.module.ai.mapper.AiCallLogMapper;
 import com.campus.platform.module.idle.mapper.IdleItemMapper;
 import com.campus.platform.module.lostfound.mapper.LostFoundMapper;
 import com.campus.platform.module.post.mapper.PostMapper;
 import com.campus.platform.module.report.mapper.ReportMapper;
+import com.campus.platform.module.user.entity.User;
 import com.campus.platform.module.user.mapper.UserMapper;
-import com.campus.platform.module.partner.entity.StudyPartner;
-import com.campus.platform.module.partner.mapper.StudyPartnerMapper;
-import lombok.RequiredArgsConstructor;
+import com.campus.platform.module.admin.mapper.PendingCountMapper;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -62,7 +56,8 @@ public class StatsServiceImpl implements IStatsService {
     @Resource
     private ReportMapper reportMapper;
     @Resource
-    private StudyPartnerMapper studyPartnerMapper;
+    private PendingCountMapper pendingMapper;
+    static final String PENDING_KEY = "admin-stats:pending-counts";
     @Resource
     private RedisCache redisCache;
 
@@ -82,47 +77,28 @@ public class StatsServiceImpl implements IStatsService {
      */
     @Override
     public Map<String, Long> pendingCounts() {
-        return redisCache.get("admin-stats:pending-counts", PENDING_TYPE, STATS_TTL, this::loadPendingCounts);
+        return redisCache.get(PENDING_KEY, PENDING_TYPE, STATS_TTL, this::loadPendingCounts);
     }
 
     private Map<String, Long> loadPendingCounts() {
-        Map<String, Long> m = new HashMap<>();
-        m.put("idle", idleItemMapper.selectCount(new LambdaQueryWrapper<IdleItem>()
-                .eq(IdleItem::getAuditStatus, Constants.AUDIT_PENDING)));
-        m.put("activity", activityMapper.selectCount(new LambdaQueryWrapper<Activity>()
-                .eq(Activity::getAuditStatus, Constants.AUDIT_PENDING)));
-        m.put("lostfound", lostFoundMapper.selectCount(new LambdaQueryWrapper<LostFound>()
-                .eq(LostFound::getAuditStatus, Constants.AUDIT_PENDING)));
-        m.put("post", postMapper.selectCount(new LambdaQueryWrapper<Post>()
-                .eq(Post::getAuditStatus, Constants.AUDIT_PENDING)));
-        m.put("partner", studyPartnerMapper.selectCount(new LambdaQueryWrapper<StudyPartner>()
-                .eq(StudyPartner::getAuditStatus, Constants.AUDIT_PENDING)));
-        m.put("report", reportMapper.selectCount(new LambdaQueryWrapper<Report>()
-                .eq(Report::getStatus, Constants.REPORT_PENDING)));
-        long ai = 0;
-        ai += idleItemMapper.selectCount(new LambdaQueryWrapper<IdleItem>()
-                .eq(IdleItem::getAuditStatus, Constants.AUDIT_PENDING)
-                .ge(IdleItem::getAiRiskLevel, 1));
-        ai += activityMapper.selectCount(new LambdaQueryWrapper<Activity>()
-                .eq(Activity::getAuditStatus, Constants.AUDIT_PENDING)
-                .ge(Activity::getAiRiskLevel, 1));
-        ai += lostFoundMapper.selectCount(new LambdaQueryWrapper<LostFound>()
-                .eq(LostFound::getAuditStatus, Constants.AUDIT_PENDING)
-                .ge(LostFound::getAiRiskLevel, 1));
-        ai += postMapper.selectCount(new LambdaQueryWrapper<Post>()
-                .eq(Post::getAuditStatus, Constants.AUDIT_PENDING)
-                .ge(Post::getAiRiskLevel, 1));
-        ai += studyPartnerMapper.selectCount(new LambdaQueryWrapper<StudyPartner>()
-                .eq(StudyPartner::getAuditStatus, Constants.AUDIT_PENDING)
-                .ge(StudyPartner::getAiRiskLevel, 1));
-        m.put("ai", ai);
-        return m;
+        Map<String, Long> counts = new HashMap<>();
+        long risky = 0;
+        for (var row : pendingMapper.countQueues()) {
+            counts.put(row.category(), row.total());
+            risky += row.risky();
+        }
+        counts.put("ai", risky);
+        return counts;
     }
 
     /** 数字卡片：总用户/今日活跃/今日AI调用/待审核数 */
     @Override
     public StatsOverviewVO overview() {
-        return redisCache.get("admin-stats:overview", OVERVIEW_TYPE, STATS_TTL, this::loadOverview);
+        var overview = redisCache.get("admin-stats:overview", OVERVIEW_TYPE, STATS_TTL, this::loadOverview);
+        var counts = pendingCounts();
+        overview.setPendingAudits(List.of("idle", "activity", "lostfound", "post", "partner")
+                .stream().mapToLong(key -> counts.getOrDefault(key, 0L)).sum());
+        return overview;
     }
 
     private StatsOverviewVO loadOverview() {
@@ -137,15 +113,6 @@ public class StatsServiceImpl implements IStatsService {
         vo.setTodayAiCalls(aiCallLogMapper.selectCount(new LambdaQueryWrapper<AiCallLog>()
                 .ge(AiCallLog::getCreateTime, todayStart)));
 
-        long pending = idleItemMapper.selectCount(new LambdaQueryWrapper<IdleItem>()
-                        .eq(IdleItem::getAuditStatus, Constants.AUDIT_PENDING))
-                + activityMapper.selectCount(new LambdaQueryWrapper<Activity>()
-                        .eq(Activity::getAuditStatus, Constants.AUDIT_PENDING))
-                + lostFoundMapper.selectCount(new LambdaQueryWrapper<LostFound>()
-                        .eq(LostFound::getAuditStatus, Constants.AUDIT_PENDING))
-                + postMapper.selectCount(new LambdaQueryWrapper<Post>()
-                        .eq(Post::getAuditStatus, Constants.AUDIT_PENDING));
-        vo.setPendingAudits(pending);
         return vo;
     }
 
