@@ -4,12 +4,6 @@ export const GROUPS = [
  {id:'social',name:'社交信息',color:'#1b9e95',description:'发现同频的人与新鲜事'},
  {id:'ai',name:'AI 学习',color:'#8470cf',description:'陪你走好每一步学习旅程'}
 ];
-export const SCENE_THEMES = {
- hub: { accent: '#2864ea', soft: '#dbeaff', label: '梧桐中庭', number: '00', caption: '数字校园 · 从这里开始' },
- service: { accent: '#2864ea', soft: '#dbeaff', label: '校园服务', number: '01', caption: '生活服务 · 活动与办事' },
- social: { accent: '#1b9e95', soft: '#d9f3ee', label: '社交信息', number: '02', caption: '校园连接 · 分享与互助' },
- ai: { accent: '#8470cf', soft: '#e9e3ff', label: 'AI 学习', number: '03', caption: '智能学习 · 答疑与成长' }
-};
 // 第9项修复：合并重复服务图片映射（qa/square/message 共用 social，aichat/code 共用 ai），
 // 并统一改用 WebP（体积下降 90%+，原 PNG 保留未删除）。
 const MAP_SERVICE_IMAGE = Object.freeze({
@@ -25,7 +19,7 @@ const MAP_SERVICE_IMAGE = Object.freeze({
  wrong: '/images/wrong-bg.jpg'
 });
 export const SERVICES = [
- ['portal','hub','综合门户','校园动态，一屏纵览','home','中庭','首页 大厅 总览'],
+ ['portal','hub','综合门户','校园动态，一屏纵览','home','广场','首页 大厅 总览'],
  ['activity','service','校园活动','发现精彩，参与热爱','calendar','A101','报名 签到 社团 运动 志愿'],
  ['idle','service','闲置互换','让闲置，遇见新主人','bag','A102','二手 商品 买卖 收藏'],
  ['partner','service','学习搭子','找个同伴，一起进步','users','A103','自习 考研 组队 匹配'],
@@ -43,6 +37,7 @@ export const SERVICES = [
 // 3D room presentation is data-driven so a new service can reuse the same
 // spatial components without coupling geometry to service content.
 export const ROOM_PROFILES = {
+ portal: { type: '校园信息大厅', prompt: '集中查看校园动态、服务与学习入口', facilities: ['校园总览屏', '信息服务台', '校园资讯墙'], accent: '#305b67', floorTone: '#e4ded1' },
  activity: { type: '活动策划室', prompt: '查看活动日历、报名信息与校园精彩安排', facilities: ['活动海报墙', '日历屏', '报名台'], accent: '#2f6df0', floorTone: '#dce8fc' },
  idle: { type: '校园交换站', prompt: '浏览闲置物品，发布交换需求', facilities: ['展示架', '价格牌', '交换柜'], accent: '#1f9ed0', floorTone: '#d6f0fa' },
  partner: { type: '学习协作室', prompt: '寻找学习搭子，查看协作匹配', facilities: ['学习桌', '座位牌', '搭子信息墙'], accent: '#5b8def', floorTone: '#e2ebfd' },

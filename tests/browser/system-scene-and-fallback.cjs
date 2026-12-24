@@ -166,7 +166,7 @@ async function closeRoom(page) {
     await page.goto(`${BASE}/campus-3d`); // 仅首次整页加载，之后全部走 SPA 挂载/卸载
     for (let cycle = 1; cycle <= 3; cycle += 1) {
       if (cycle > 1) {
-        await page.getByRole('link', { name: '探索 3D 校园', exact: true }).click(); // 从首页 SPA 重新进入
+        await page.locator('a.hero-3d[href="/campus-3d"]').click(); // 从首页 SPA 重新进入
       }
       await page.locator('canvas.campus-canvas').waitFor();
       assert.equal(await canvasCount(), 1, `第 ${cycle} 次进入应只有 1 个 canvas`);
