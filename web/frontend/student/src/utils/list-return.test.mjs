@@ -28,19 +28,32 @@ for (const file of ['activity/List.vue', 'idle/List.vue', 'lostfound/List.vue', 
     const source = readFileSync(new URL(`../views/${file}`, import.meta.url), 'utf8')
     const watcher = source.slice(source.indexOf('let initialSearchWatch'), source.indexOf('</script>'))
     const pageNum = { value: 3 }, keyword = { value: 'edited' }
+    const scope = { value: 'past' }
     let callback, loads = 0
     vm.runInNewContext(watcher, {
-      restoredListState: true, pageNum, keyword, route: { query: { q: 'campus' } },
-      watch: (getter, cb) => { callback = cb; cb(getter()) }, load: () => loads++,
+      restoredListState: true, pageNum, keyword, scope, route: { query: { q: 'campus' } },
+      watch: (getter, cb) => {
+        callback = cb
+        cb(Array.isArray(getter) ? getter.map(read => read()) : getter())
+      }, load: () => loads++,
       // PostSquare 分享直达相关状态/函数（watch 片段内 loadShareTarget 会引用）
       targetPost: { value: null }, targetError: { value: '' },
       postDetail: async () => null,
     })
     assert.equal(pageNum.value, 3)
     assert.equal(keyword.value, 'edited')
-    callback('new search')
+    if (file === 'activity/List.vue') {
+      assert.equal(scope.value, 'past')
+      callback(['new search', undefined])
+      assert.equal(scope.value, 'current')
+    } else callback('new search')
     assert.equal(pageNum.value, 1)
     assert.equal(keyword.value, 'new search')
     assert.equal(loads, 2)
+    if (file === 'activity/List.vue') {
+      callback(['new search', 'past'])
+      assert.equal(scope.value, 'past')
+      assert.equal(loads, 3)
+    }
   })
 }

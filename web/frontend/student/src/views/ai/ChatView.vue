@@ -1,13 +1,13 @@
 <template>
-  <AssistantShell ref="assistantShell" v-model:mode="tab" v-model:question="question" :tabs="sceneTabs"
+  <AssistantShell class="student-assistant" ref="assistantShell" v-model:mode="tab" v-model:question="question" :tabs="sceneTabs"
     :title="sceneTitle" :subtitle="sceneSubtitle" :sessions="sessions" :active-id="currentSession?.id"
     :placeholder="placeholder" :prompts="!messages.length && tab !== 'pdf' ? quickPrompts : []"
     :empty-title="!messages.length && !asking && !switching ? welcomeTitle : ''" :empty-description="welcomeDescription"
     :busy="asking || switching" footnote="AI 回答由 DeepSeek 生成，关键信息请自行核对。"
     @new-session="newSession" @select-session="switchSession" @send="send" @prompt="askQuick">
     <template #session-actions="{ session }">
-      <el-dropdown size="small" @command="(cmd) => onSessionCmd(cmd, session)" @click.stop>
-        <el-icon class="s-more"><MoreFilled /></el-icon>
+      <el-dropdown size="small" aria-label="会话操作" @command="(cmd) => onSessionCmd(cmd, session)" @click.stop>
+        <el-icon class="s-more" aria-label="会话操作"><MoreFilled /></el-icon>
         <template #dropdown>
           <el-dropdown-menu>
             <el-dropdown-item command="rename">重命名</el-dropdown-item>
@@ -75,7 +75,7 @@
       <AssistantCitations :sources="m.citations" @open="openCitation" />
       <PublishDraftCard v-for="(draft, index) in m.activityDrafts || []" :key="draft.id"
         :draft="draft" kind="activity" @submitted="m.activityDrafts[index] = $event" />
-      <AssistantCard v-for="action in m.actions || []" :key="action.id">
+      <AssistantCard v-for="action in m.actions || []" :key="action.id" class="activity-confirm-card">
         <strong>确认活动报名</strong>
         <p>{{ action.activityTitle }}</p>
         <p v-if="action.result === 'SUBMITTED' && action.remark" class="section-sub">备注：{{ action.remark }}</p>
@@ -565,28 +565,174 @@ function scrollBottom() {
 </script>
 
 <style scoped>
-.guide-fallback-links { display: flex; flex-wrap: wrap; gap: 8px 14px; }
-.guide-fallback-links a { color: var(--brand-strong); }
-.pdf-bar {
-  padding: 10px 16px;
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+/* Student-only workbench: shared assistant components keep their rendering and behavior. */
+.student-assistant {
+  grid-template-columns: 240px minmax(0, 1fr);
+  min-height: min(470px, calc(100dvh - 132px));
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
-.pdf-info { font-size: 13px; color: var(--success); overflow-wrap: anywhere; }
-.pdf-tip { font-size: 13px; color: var(--ink-3); }
-.s-more { color: var(--ink-3); cursor: pointer; }
-.s-more:hover { color: var(--ink); }
-.action-note { display: grid; gap: 5px; margin: 10px 0; font-size: 13px; color: var(--ink-2); }
-.faq-badge {
-  display: inline-flex;
-  margin: -4px 0 10px 46px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--success) 14%, transparent);
-  color: var(--success);
-  font-size: 12px;
+.student-assistant :deep(.ai-side) {
+  padding: 14px 12px; background: var(--surface-2);
+  border-inline-end: 1px solid var(--line);
+}
+.student-assistant :deep(.new-btn) {
+  min-height: var(--ui-touch, 44px); padding: 8px 12px; border-radius: var(--r-sm);
+  text-align: center; background: var(--brand); border-color: var(--brand); color: var(--brand-ink);
+}
+.student-assistant :deep(.new-btn:not(:disabled):hover) { background: var(--brand-strong); color: var(--brand-ink); }
+.student-assistant :deep(.history-label) { margin: 20px 8px 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
+.student-assistant :deep(.session-list) { overscroll-behavior: contain; }
+.student-assistant :deep(.ai-session) { min-width: 0; padding-right: 2px; margin-bottom: 3px; }
+.student-assistant :deep(.session-select) { min-height: var(--ui-touch, 44px); padding: 7px 8px; font-size: var(--fs-sm); }
+.student-assistant :deep(.s-title) { white-space: normal; overflow-wrap: anywhere; }
+.student-assistant :deep(.ai-session.active) { box-shadow: inset 3px 0 var(--brand); }
+.s-more { display: grid; place-items: center; width: var(--ui-touch, 44px); height: var(--ui-touch, 44px); color: var(--ink-3); cursor: pointer; border-radius: var(--r-sm); }
+.s-more:hover { background: var(--surface-3); color: var(--ink); }
+.s-more svg { width: 18px; height: 18px; }
+.student-assistant :deep(.ai-top) { flex: none; padding: 12px 18px; gap: 8px 14px; background: var(--surface); }
+.student-assistant :deep(.ai-top__meta) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.student-assistant :deep(.ai-top__meta h1) { font-size: var(--fs-h3); line-height: 1.35; }
+.student-assistant :deep(.ai-top__meta p) { font-size: var(--fs-xs); line-height: 1.45; }
+.student-assistant :deep(.ai-top__tools) { flex: none; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.student-assistant :deep(.wt-tab) { min-height: var(--ui-touch, 44px); padding: 6px 12px; font-size: var(--fs-sm); border-radius: var(--r-xs); }
+.student-assistant :deep(.wt-tab[aria-selected='true']) { background: var(--surface); color: var(--brand-strong); box-shadow: var(--shadow-sm); }
+
+.student-assistant :deep(.ai-main) { min-height: 0; background: var(--surface); }
+.student-assistant :deep(.ai-workspace--welcome) { justify-content: stretch; }
+.student-assistant :deep(.ai-chat) { flex: 1 1 auto; min-height: 0; padding: 18px 24px; overscroll-behavior: contain; scrollbar-gutter: stable; }
+.student-assistant :deep(.ai-chat__inner) { width: min(100%, 780px); }
+.student-assistant :deep(.ai-chat__inner--welcome) { min-height: 100%; align-content: center; gap: var(--s-4); }
+.student-assistant :deep(.ai-welcome) { padding: 12px 16px 4px; max-width: 560px; }
+.student-assistant :deep(.ai-orb) { width: 52px; height: 52px; margin-bottom: 16px; border: 1px solid var(--brand-line); background: linear-gradient(140deg, var(--campus-leaf-soft), var(--brand-soft)); }
+.student-assistant :deep(.ai-welcome h2) { font-family: var(--font-display); font-size: clamp(23px, 3vw, 31px); font-weight: 650; }
+.student-assistant :deep(.ai-welcome p) { margin-top: 8px; font-size: var(--fs-body); line-height: 1.65; }
+.student-assistant :deep(.quick-prompts) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 660px); gap: 9px; }
+.student-assistant :deep(.quick-prompt) { min-height: var(--ui-touch, 44px); padding: 11px 14px; text-align: start; font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; border-radius: var(--r-sm); background: var(--surface-2); }
+.student-assistant :deep(.quick-prompt:last-child:nth-child(odd)) { grid-column: 1 / -1; }
+.student-assistant :deep(.ai-composer) {
+  width: min(100%, 830px); flex-shrink: 0; padding: 10px 24px max(12px, env(safe-area-inset-bottom));
+  background: var(--surface);
+}
+.student-assistant :deep(.ai-input) { min-height: 64px; padding: 9px; border-radius: var(--r-md); background: var(--surface); }
+.student-assistant :deep(.ai-input:focus-within) { box-shadow: 0 0 0 3px var(--brand-soft); }
+.student-assistant :deep(.ai-input textarea) { min-height: var(--ui-touch, 44px); max-height: 124px; padding: 10px 6px; font-size: var(--fs-body); line-height: 1.5; }
+.student-assistant :deep(.send) { width: var(--ui-touch, 44px); height: var(--ui-touch, 44px); border-radius: var(--r-sm); }
+.student-assistant :deep(.send svg) { width: 20px; height: 20px; }
+.student-assistant :deep(.ai-footnote) { font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.4; }
+
+/* Message typography and code/table scroll are scoped to this workbench. */
+.student-assistant :deep(.bubble-row) { margin: 16px 0; gap: 12px; }
+.student-assistant :deep(.avatar) { width: 36px; height: 36px; font-weight: 650; }
+.student-assistant :deep(.ai-avatar) { color: var(--campus-leaf); background: var(--campus-leaf-soft); }
+.student-assistant :deep(.bubble) { font-size: var(--fs-body); line-height: 1.75; }
+.student-assistant :deep(.bubble.user) { border-radius: 16px 5px 16px 16px; padding: 10px 14px; max-width: min(84%, 620px); }
+.student-assistant :deep(.bubble.assistant) { flex: 1; min-width: 0; max-width: calc(100% - 48px); }
+.student-assistant :deep(.md-body) { min-width: 0; max-width: 100%; }
+.student-assistant :deep(.md-body h1), .student-assistant :deep(.md-body h2), .student-assistant :deep(.md-body h3) { margin: 16px 0 8px; color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
+.student-assistant :deep(.md-body h1) { font-size: 1.35rem; }
+.student-assistant :deep(.md-body h2) { font-size: 1.18rem; }
+.student-assistant :deep(.md-body h3) { font-size: 1.03rem; }
+.student-assistant :deep(.md-body p) { margin: 9px 0; }
+.student-assistant :deep(.md-body ul), .student-assistant :deep(.md-body ol) { margin: 8px 0; padding-inline-start: 1.4em; }
+.student-assistant :deep(.md-body ul) { list-style: disc; }
+.student-assistant :deep(.md-body ol) { list-style: decimal; }
+.student-assistant :deep(.md-body li + li) { margin-top: 4px; }
+.student-assistant :deep(.md-body a) { color: var(--brand-strong); text-decoration: underline; text-underline-offset: 3px; }
+.student-assistant :deep(.md-body blockquote) { margin: 10px 0; padding: 8px 12px; border-inline-start: 3px solid var(--campus-leaf); background: var(--campus-leaf-soft); color: var(--ink-2); border-radius: 0 var(--r-sm) var(--r-sm) 0; }
+.student-assistant :deep(.md-body pre) { display: block; max-width: 100%; overflow-x: auto; padding: 12px 14px; margin: 12px 0; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); white-space: pre; word-break: normal; overflow-wrap: normal; overscroll-behavior-inline: contain; }
+.student-assistant :deep(.md-body pre code) { white-space: pre; word-break: normal; overflow-wrap: normal; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.6; }
+.student-assistant :deep(.md-body :not(pre) > code) { padding: 1px 4px; border-radius: 4px; font-family: var(--font-mono); font-size: .9em; color: var(--brand-strong); background: var(--brand-soft); }
+.student-assistant :deep(.md-body table) { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin-block: 12px; overscroll-behavior-inline: contain; }
+.student-assistant :deep(.md-body th), .student-assistant :deep(.md-body td) { border: 1px solid var(--line-strong); padding: 8px 12px; min-width: 90px; text-align: start; vertical-align: top; white-space: normal; }
+.student-assistant :deep(.md-body th) { background: var(--brand-soft); color: var(--brand-strong); font-weight: 650; }
+.student-assistant :deep(.md-body tr:nth-child(even) td) { background: var(--surface-2); }
+.student-assistant :deep(.md-body img) { max-width: 100%; height: auto; border-radius: var(--r-sm); }
+:global(:root[data-theme="dark"] .student-assistant .hljs) { color: var(--ink); background: var(--surface-2); }
+:global(:root[data-theme="dark"] .student-assistant .hljs-keyword),
+:global(:root[data-theme="dark"] .student-assistant .hljs-selector-tag),
+:global(:root[data-theme="dark"] .student-assistant .hljs-built_in) { color: var(--purple); }
+:global(:root[data-theme="dark"] .student-assistant .hljs-string),
+:global(:root[data-theme="dark"] .student-assistant .hljs-attr),
+:global(:root[data-theme="dark"] .student-assistant .hljs-regexp) { color: var(--campus-leaf); }
+:global(:root[data-theme="dark"] .student-assistant .hljs-title),
+:global(:root[data-theme="dark"] .student-assistant .hljs-number),
+:global(:root[data-theme="dark"] .student-assistant .hljs-literal),
+:global(:root[data-theme="dark"] .student-assistant .hljs-symbol) { color: var(--gold-strong); }
+:global(:root[data-theme="dark"] .student-assistant .hljs-comment),
+:global(:root[data-theme="dark"] .student-assistant .hljs-quote) { color: var(--ink-3); }
+:global(:root[data-theme="dark"] .student-assistant .hljs-type),
+:global(:root[data-theme="dark"] .student-assistant .hljs-variable),
+:global(:root[data-theme="dark"] .student-assistant .hljs-params),
+:global(:root[data-theme="dark"] .student-assistant .hljs-meta) { color: var(--info-strong); }
+
+/* Campus-guide cards and cited sources retain all links and actions */
+.student-assistant :deep(.ai-confirm) { width: min(calc(100% - 48px), 560px); margin: 0 0 14px 48px; padding: 14px 16px; border: 1px solid var(--line); border-inline-start: 3px solid var(--campus-leaf); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
+.student-assistant :deep(.assistant-card--wide) { width: min(calc(100% - 48px), 720px); }
+.student-assistant :deep(.ai-confirm > strong) { display: block; color: var(--ink); font-size: var(--fs-body); font-weight: 650; }
+.student-assistant :deep(.idle-appointment-card), .student-assistant :deep(.activity-confirm-card) { border-color: var(--brand-line); border-inline-start-color: var(--brand); }
+.student-assistant :deep(.ai-confirm .el-button) { min-height: var(--ui-touch, 44px); }
+.student-assistant :deep(.ai-confirm [role="status"]) { color: var(--ink-2); font-size: var(--fs-sm); }
+.student-assistant :deep(.ai-confirm a) { display: inline-flex; align-items: center; min-height: var(--ui-touch, 44px); color: var(--brand-strong); font-size: var(--fs-sm); font-weight: 550; overflow-wrap: anywhere; }
+.student-assistant :deep(.ai-confirm a:hover) { text-decoration: underline; text-underline-offset: 3px; }
+.student-assistant :deep(.ai-sources) { margin: 0 0 14px 48px; gap: 8px; font-size: var(--fs-xs); }
+.student-assistant :deep(.ai-sources > span) { color: var(--ink-3); font-weight: 600; }
+.student-assistant :deep(.ai-sources button) { min-height: var(--ui-touch, 44px); padding: 7px 10px; font-size: var(--fs-xs); background: var(--brand-soft); border-color: var(--brand-line); }
+.student-assistant :deep(.idle-guide-results) { margin-left: 48px; gap: 10px; }
+.student-assistant :deep(.idle-guide-card) { padding: 13px 15px; box-shadow: var(--shadow-sm); }
+.student-assistant :deep(.idle-guide-description) { display:block; overflow: visible; }
+.student-assistant :deep(.idle-guide-actions a), .student-assistant :deep(.idle-guide-actions button) { display: inline-flex; align-items:center; min-height: var(--ui-touch, 44px); padding-inline: 8px; font-size: var(--fs-sm); }
+.guide-fallback-links { display: flex; flex-wrap: wrap; gap: 8px 12px; }
+.guide-fallback-links a { color: var(--brand-strong); }
+.resource-card .section-sub { color: var(--ink-3); font-size: var(--fs-xs); }
+.pdf-bar {
+  flex: none; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--campus-warm);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0;
+}
+.pdf-bar :deep(.el-button) { min-height: var(--ui-touch, 44px); }
+.pdf-info { font-size: var(--fs-sm); color: var(--campus-leaf); overflow-wrap: anywhere; min-width: 0; }
+.pdf-tip { font-size: var(--fs-xs); color: var(--ink-2); line-height: 1.5; }
+.action-note { display: grid; gap: 6px; margin: 12px 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.faq-badge { display: inline-flex; margin: -4px 0 10px 48px; padding: 4px 9px; border-radius: var(--r-pill); background: var(--success-soft); color: var(--success); font-size: var(--fs-xs); }
+
+/* Small or keyboard-shortened viewport: only the message area scrolls; composer remains reachable. */
+:global(.room-page-host .student-assistant) { height: calc(100dvh - 190px); min-height: min(420px, calc(100dvh - 190px)); }
+@media (max-width: 900px) {
+  .student-assistant { grid-template-columns: minmax(0, 1fr); min-height: min(430px, calc(100dvh - 112px)); }
+  .student-assistant :deep(.history-toggle) { width: var(--ui-touch, 44px); height: var(--ui-touch, 44px); }
+  .student-assistant :deep(.ai-side.history-open) { width: min(88%, 280px); box-shadow: var(--shadow-lg); }
+  .student-assistant :deep(.history-scrim) { background: rgba(15, 23, 42, .45); }
+  .student-assistant :deep(.ai-top) { padding: 9px 12px; gap: 8px 10px; }
+  .student-assistant :deep(.ai-chat) { padding: 12px 14px; scrollbar-gutter: auto; }
+  .student-assistant :deep(.ai-composer) { padding-inline: 10px; }
+}
+@media (max-width: 540px) {
+  .student-assistant { border-radius: var(--r-md); }
+  .student-assistant :deep(.ai-top__meta) { flex: 1 1 0; }
+  .student-assistant :deep(.ai-top__tools) { width: 100%; margin-inline-start: 0; flex: 1 1 100%; }
+  .student-assistant :deep(.wt-tab) { flex: 1 1 auto; padding-inline: 6px; font-size: var(--fs-xs); }
+  .student-assistant :deep(.quick-prompts) { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .student-assistant :deep(.quick-prompt) { padding: 8px 11px; }
+  .student-assistant :deep(.ai-welcome) { padding: 5px 8px 2px; }
+  .student-assistant :deep(.ai-orb) { width: 42px; height: 42px; margin-bottom: 10px; }
+  .student-assistant :deep(.ai-chat__inner--welcome) { align-content: start; gap: 12px; }
+  .student-assistant :deep(.ai-input textarea) { font-size: 16px; max-height: 96px; }
+  .student-assistant :deep(.ai-input) { min-height: 60px; padding: 7px; }
+  .student-assistant :deep(.bubble-row) { gap: 8px; margin: 12px 0; }
+  .student-assistant :deep(.avatar) { width: 30px; height: 30px; }
+  .student-assistant :deep(.bubble.assistant) { max-width: calc(100% - 38px); }
+  .student-assistant :deep(.bubble.user) { max-width: calc(100% - 38px); }
+  .student-assistant :deep(.ai-confirm), .student-assistant :deep(.assistant-card--wide) { width: 100%; margin-inline: 0; padding: 12px; }
+  .student-assistant :deep(.ai-sources), .student-assistant :deep(.idle-guide-results) { margin-left: 0; }
+  .student-assistant :deep(.md-body pre) { padding: 9px; }
+  .student-assistant :deep(.md-body th), .student-assistant :deep(.md-body td) { min-width: 84px; padding: 7px 9px; }
+  .faq-badge { margin-left: 38px; }
+  .pdf-bar { padding: 8px 12px; }
+}
+@media (max-height: 570px) {
+  .student-assistant :deep(.ai-chat__inner--welcome) { align-content: start; }
+  .student-assistant :deep(.ai-composer) { padding-top: 6px; }
+  .student-assistant :deep(.ai-input textarea) { max-height: 80px; }
 }
 </style>

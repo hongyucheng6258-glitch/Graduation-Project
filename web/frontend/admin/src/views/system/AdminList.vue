@@ -1,10 +1,11 @@
 <template>
   <WtPageHeader title="管理员账号" subtitle="查看管理员列表、新建账号和设置角色（仅超级管理员）。" />
 
-  <div class="admin-list-toolbar">
+  <div class="admin-list-toolbar account-toolbar">
     <el-button type="primary" @click="openEdit()">＋ 新建管理员</el-button>
   </div>
-  <el-table class="admin-list-table" :data="list" v-loading="loading" empty-text="暂无管理员账号">
+  <p class="table-scroll-hint">横向滚动表格可查看全部字段与操作。</p>
+  <el-table class="admin-list-table account-table" :scrollbar-tabindex="0" :data="list" v-loading="loading" empty-text="暂无管理员账号">
     <el-table-column prop="id" label="ID" width="70" />
     <el-table-column prop="username" label="账号" min-width="135" show-overflow-tooltip />
     <el-table-column prop="nickname" label="昵称" min-width="135" show-overflow-tooltip />
@@ -34,7 +35,7 @@
   <el-pagination class="admin-list-pagination" v-model:current-page="pageNum" :total="total" :page-size="10"
                  layout="total, prev, pager, next" @current-change="load" />
 
-  <el-dialog v-model="editVisible" :title="editForm.id ? '编辑管理员' : '新建管理员'" width="min(440px, calc(100vw - 32px))">
+  <el-dialog class="account-edit-dialog" v-model="editVisible" :title="editForm.id ? '编辑管理员' : '新建管理员'" width="min(440px, calc(100vw - 32px))">
     <el-form label-position="top">
       <el-form-item label="用户名" required>
         <el-input v-model="editForm.username" :disabled="!!editForm.id" />
@@ -112,9 +113,15 @@ onMounted(load)
 </script>
 
 <style scoped>
-.super-role {
-  --el-tag-bg-color: var(--purple-soft);
-  --el-tag-text-color: var(--purple);
-  --el-tag-border-color: var(--purple-line);
-}
+.account-toolbar :deep(.el-button) { min-height: var(--control-hit-size); }
+.account-table :deep(.el-table__body td:nth-child(2) .cell) { color: var(--ink); font-weight: 650; }
+.account-table :deep(.el-table__body td:nth-child(6) .cell) { font-variant-numeric: tabular-nums; }
+.account-table :deep(.el-table__body .el-button.is-link) { min-width: var(--control-hit-size); min-height: var(--control-hit-size); border-radius: var(--r-sm); }
+.account-table :deep(.el-table__body .el-button.is-link:hover) { background: var(--brand-soft); }
+.super-role { --el-tag-bg-color: var(--purple-soft); --el-tag-text-color: var(--purple); --el-tag-border-color: var(--purple-line); font-weight: 650; }
+.table-scroll-hint { display: none; color: var(--ink-3); font-size: var(--fs-xs); margin-bottom: 8px; }
+:global(.account-edit-dialog .el-input__wrapper), :global(.account-edit-dialog .el-select__wrapper), :global(.account-edit-dialog .el-dialog__footer .el-button) { min-height: var(--control-hit-size); }
+:global(.account-edit-dialog .el-select) { width: 100%; }
+:global(.account-edit-dialog .el-dialog__body) { max-height: 65dvh; overflow-y: auto; }
+@media (max-width: 980px) { .table-scroll-hint { display: block; } }
 </style>

@@ -1,7 +1,9 @@
 <template>
   <WtPageHeader title="AI 配置" subtitle="服务地址、密钥、模型参数与提示词模板。" />
 
-  <div>
+  <div class="ai-config">
+    <section class="config-panel" aria-labelledby="model-config-title">
+    <header class="config-panel-head"><h2 id="model-config-title">模型服务配置</h2><p>服务地址、访问凭据与调用参数</p></header>
     <el-form v-if="admin.permissions !== null" v-loading="loading" :disabled="!canEditConfig" class="model-form" label-position="top">
       <el-form-item label="服务地址">
         <el-input v-model="configs.base_url" placeholder="https://api.deepseek.com" />
@@ -32,6 +34,10 @@
       </el-form-item>
     </el-form>
     <p v-else role="status">正在读取管理员权限…</p>
+    <div v-if="canEditConfig" class="config-actions">
+      <el-button type="primary" :disabled="loading || !configReady" :loading="saving" @click="save">保存配置</el-button>
+    </div>
+    </section>
 
     <el-card class="prompt-panel" shadow="never">
       <div class="head">
@@ -59,11 +65,7 @@
       </el-table>
     </el-card>
 
-    <div v-if="canEditConfig" class="config-actions">
-      <el-button type="primary" :disabled="loading || !configReady" :loading="saving" @click="save">保存配置</el-button>
-    </div>
-
-    <el-dialog v-if="canEditPrompt" v-model="editVisible" :title="editForm.id ? '编辑模板' : '新建模板'" width="min(560px, calc(100vw - 32px))">
+    <el-dialog v-if="canEditPrompt" v-model="editVisible" :title="editForm.id ? '编辑模板' : '新建模板'" class="admin-ai-dialog" width="min(560px, calc(100vw - 32px))">
       <el-form label-position="top">
         <el-form-item label="场景">
           <el-select v-model="editForm.scene">
@@ -190,55 +192,33 @@ async function savePrompt() {
 </script>
 
 <style scoped>
-.model-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-  max-width: 820px;
+.ai-config { min-width: 0; }
+.config-panel { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
+.config-panel-head { margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.config-panel-head h2 { margin: 0; color: var(--ink); font-size: var(--fs-h3); font-weight: 650; }
+.config-panel-head p { margin: 4px 0 0; color: var(--ink-3); font-size: var(--fs-sm); }
+.model-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; max-width: 920px; }
+.model-form :deep(.el-form-item) { min-width: 0; margin: 0; }
+.model-form :deep(.el-form-item__label) { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; }
+.model-form :deep(.el-input__wrapper), .model-form :deep(.el-input-number .el-input__wrapper) { min-height: 42px; }
+.model-form :deep(.el-input-number) { width: 100%; }
+.model-form :deep(.el-input-number .el-input__inner) { text-align: start; }
+.api-key-hint { margin-top: 4px; color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.45; overflow-wrap: anywhere; }
+.prompt-panel { margin-top: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
+.prompt-panel :deep(.el-card__body) { padding: 18px 20px; min-width: 0; }
+.prompt-panel .admin-list-table { box-shadow: none; }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-3); margin-bottom: var(--s-4); }
+.head h2 { font-size: var(--fs-h3); font-weight: 650; }
+.head :deep(.el-button), .config-actions :deep(.el-button) { min-height: var(--control-hit-size); }
+.config-actions { display: flex; justify-content: flex-end; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+@media(max-width:640px) {
+ .config-panel { padding: 14px; }
+ .model-form { grid-template-columns: minmax(0, 1fr); gap: var(--s-4); }
+ .model-form :deep(.el-input__wrapper) { min-height: var(--control-hit-size); }
+ .config-actions :deep(.el-button) { width: 100%; }
+ .prompt-panel :deep(.el-card__body) { padding: 14px; }
 }
-.model-form :deep(.el-form-item) {
-  min-width: 0;
-  margin: 0;
-}
-.model-form :deep(.el-form-item__label) {
-  color: var(--ink);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-.model-form :deep(.el-input-number) {
-  width: 100%;
-}
-.model-form :deep(.el-input-number .el-input__inner) {
-  text-align: start;
-}
-.api-key-hint {
-  color: var(--ink-3);
-}
-.prompt-panel {
-  margin-top: var(--s-5);
-  border-radius: var(--r-md);
-}
-.prompt-panel .admin-list-table {
-  border: 0;
-}
-.head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--s-3);
-  margin-bottom: var(--s-4);
-}
-.head h2 {
-  font-size: var(--fs-body);
-  font-weight: 650;
-}
-.config-actions {
-  margin: 22px 0;
-}
-@media (max-width: 640px) {
-  .model-form {
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--s-4);
-  }
-}
+
 </style>
+
+<style src="./adminAiDialog.css"></style>

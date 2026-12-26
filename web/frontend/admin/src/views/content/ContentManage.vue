@@ -2,12 +2,13 @@
   <div class="content-manage">
     <WtPageHeader title="内容管理" subtitle="管理已发布内容的下架与恢复。" />
 
-    <div class="admin-list-toolbar">
+    <div class="admin-list-toolbar content-filter-toolbar">
       <RouterLink v-if="record" :to="{ name: 'ContentManage', query: { type } }">查看全部{{ contentTypes[type] }}</RouterLink>
       <el-select v-else v-model="type" aria-label="内容类型" style="width: 160px" @change="resetType">
         <el-option v-for="(label, value) in contentTypes" :key="value" :label="label" :value="value" />
       </el-select>
     </div>
+    <p v-if="!record" class="content-scroll-hint">表格可左右滚动查看完整信息及操作。</p>
     <div v-if="record" v-loading="loading">
       <AdminRecordCard v-if="list[0]" :id="record" :title="titleOf(list[0]) || contentTypes[type]"
         :status="statusText(list[0])" :tone="isOff(list[0]) ? 'info' : 'success'"
@@ -21,16 +22,16 @@
       </AdminRecordCard>
       <p v-else-if="!loading" role="status">{{ loadError || '没有找到该内容。' }}</p>
     </div>
-    <el-table v-else class="admin-list-table" :data="list" :scrollbar-tabindex="0" v-loading="loading" empty-text="暂无此类内容">
+    <el-table v-else class="admin-list-table content-table" aria-label="内容管理列表" :data="list" :scrollbar-tabindex="0" v-loading="loading" empty-text="暂无此类内容">
       <el-table-column label="类型" width="110">
         <template #default>
           <el-tag size="small" round type="info">{{ contentTypes[type] }}</el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="标题" min-width="200" show-overflow-tooltip>
+      <el-table-column label="标题" min-width="200" class-name="content-title-cell" show-overflow-tooltip>
         <template #default="{ row }">{{ titleOf(row) || '—' }}</template>
       </el-table-column>
-      <el-table-column label="作者" width="150" show-overflow-tooltip>
+      <el-table-column label="作者" width="150" class-name="content-author-cell" show-overflow-tooltip>
         <template #default="{ row }">
           <span>{{ row.authorName || row.userId || '—' }}</span>
           <span v-if="row.authorNo" class="author-no">{{ row.authorNo }}</span>
@@ -54,7 +55,7 @@
       <el-table-column label="发布时间" width="170">
         <template #default="{ row }">{{ formatTime(row.createTime) || '—' }}</template>
       </el-table-column>
-      <el-table-column label="操作" width="190">
+      <el-table-column label="操作" width="220" class-name="content-operation-cell">
         <template #default="{ row }">
           <template v-if="canManage(row)">
             <el-button v-if="row.status === 0" link type="danger" @click="doOff(row)">下架</el-button>
@@ -70,7 +71,7 @@
                    :pager-count="5" layout="total, prev, pager, next" />
 
     <!-- 签到报表弹窗 -->
-    <el-dialog v-model="reportVisible" title="签到报表" width="min(720px, calc(100vw - 32px))" destroy-on-close>
+    <el-dialog class="content-signin-dialog" v-model="reportVisible" title="签到报表" width="min(720px, calc(100vw - 32px))" destroy-on-close>
       <template v-if="report">
         <div class="report-actions">
           <el-button v-if="canExport" size="small" :loading="exporting" @click="doExport('members')">导出报名名单</el-button>
@@ -81,7 +82,7 @@
           <div class="sum-item"><b>{{ report.signinCount }}</b><span>已签到</span></div>
           <div class="sum-item"><b>{{ report.signinRate }}%</b><span>签到率</span></div>
         </div>
-        <el-table :data="report.members" size="small" max-height="360">
+        <el-table class="signin-members-table" aria-label="签到名单" :scrollbar-tabindex="0" :data="report.members" size="small" max-height="360">
           <el-table-column prop="nickname" label="学生" width="120" />
           <el-table-column label="报名状态" width="100">
             <template #default="{ row }">
@@ -242,38 +243,33 @@ watch([type, pageNum, record], load, { immediate: true })
 </script>
 
 <style scoped>
-.author-no { margin-left: 6px; color: var(--ink-3); font-size: 12px; }
-.report-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.report-actions .el-button + .el-button { margin-left: 0; }
-.report-summary {
-  display: flex;
-  gap: 16px;
-  margin-bottom: 14px;
-}
+.content-manage { min-width: 0; }
+.content-filter-toolbar > a { color: var(--brand-strong); display: inline-flex; align-items: center; min-height: var(--control-hit-size, 44px); }
+.content-table { min-width: 0; max-width: 100%; }
+.content-table :deep(.content-title-cell .cell), .content-table :deep(.content-author-cell .cell) { white-space: normal; overflow-wrap: anywhere; }
+.content-table :deep(.content-title-cell .cell) { color: var(--ink); font-weight: 550; }
+.author-no { display: block; color: var(--ink-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.content-table :deep(.content-operation-cell .cell) { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; }
+.content-table :deep(.content-operation-cell .el-button) { margin: 0; min-height: 36px; font-size: var(--fs-sm); }
+.content-scroll-hint { display: none; margin: -6px 0 8px; color: var(--ink-3); font-size: var(--fs-xs); }
+.report-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.report-actions .el-button { min-height: var(--control-hit-size, 44px); margin: 0; }
+.report-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
 .sum-item {
-  flex: 1;
-  min-width: 0;
-  text-align: center;
-  padding: 14px;
-  border-radius: 8px;
-  background: var(--surface-2);
+  min-width: 0; text-align: center; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--surface-2); overflow-wrap: anywhere;
 }
-.sum-item b {
-  display: block;
-  font-size: 26px;
-  color: var(--brand-strong);
-}
-.sum-item span {
-  font-size: 12px;
-  color: var(--ink-3);
+.sum-item b { display: block; font-size: clamp(20px, 4vw, 27px); color: var(--brand-strong); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.sum-item span { display: block; margin-top: 5px; font-size: var(--fs-xs); color: var(--ink-3); }
+.signin-members-table { max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); }
+@media (max-width: 760px) {
+  .content-filter-toolbar .el-select { width: 100% !important; }
+  .content-scroll-hint { display: block; }
+  .content-table :deep(.content-operation-cell .el-button) { min-height: var(--control-hit-size, 44px); }
 }
 @media (max-width: 540px) {
   .report-summary { gap: 8px; }
-  .sum-item { padding: 8px; }
+  .sum-item { padding: 8px 6px; }
+  .report-actions .el-button { flex: 1 1 130px; }
 }
 </style>

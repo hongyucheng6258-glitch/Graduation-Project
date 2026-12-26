@@ -68,7 +68,7 @@
       </el-tab-pane>
     </el-tabs>
     <el-dialog v-model="previewVisible" :title="previewDocument?.fileName || '预览 PDF'"
-      width="min(1000px, calc(100vw - 24px))" top="5vh" append-to-body destroy-on-close @close="resetPreview">
+      class="admin-ai-dialog" width="min(1000px, calc(100vw - 24px))" top="5vh" append-to-body destroy-on-close @close="resetPreview">
       <div class="pdf-preview">
         <p v-if="previewLoading" class="preview-message" role="status">正在加载 PDF…</p>
         <div v-else-if="previewError" class="preview-message">
@@ -192,17 +192,32 @@ async function publish(id) {
 </script>
 
 <style scoped>
-.agent-workspace { margin-block: 20px; }
-.agent-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
-.agent-header p { margin: 5px 0 0; color: var(--el-text-color-secondary); font-size: 13px; }
+.agent-workspace { margin-block: 20px; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
+.agent-workspace :deep(.el-card__header) { padding: 16px 20px; background: var(--surface-2); border-color: var(--line); }
+.agent-workspace :deep(.el-card__body) { padding: 18px 20px; min-width: 0; }
+.agent-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 14px; margin-bottom: 8px; min-width: 0; }
+.agent-header strong { font-size: var(--fs-h3); color: var(--ink); }
+.agent-header p { margin: 5px 0 0; color: var(--ink-3); font-size: var(--fs-sm); line-height: 1.6; overflow-wrap: anywhere; }
+.agent-workspace :deep(.el-tabs__item), .agent-header :deep(.el-select__wrapper), .agent-workspace :deep(.el-button) { min-height: var(--control-hit-size); }
+.agent-workspace :deep(.el-tabs__nav-wrap) { overflow: hidden; }
+.agent-workspace :deep(.el-table) { min-width: 0; max-width: 100%; margin-top: 12px; border-radius: var(--r-sm); border: 1px solid var(--line); }
+.agent-workspace :deep(.el-textarea__inner) { line-height: 1.65; padding: 10px 12px; }
 .agent-action { margin-block: 10px; }
 .knowledge-actions { display: flex; flex-wrap: wrap; gap: 2px 4px; }
 .knowledge-actions .el-button { margin: 0; padding-inline: 5px; }
-.knowledge-file { padding: 0; border: 0; background: transparent; color: var(--brand-strong); text-align: start; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.knowledge-file { padding: 4px 0; min-height: 40px; border: 0; background: transparent; color: var(--brand-strong); text-align: start; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
 .knowledge-file:hover { text-decoration: underline; }
-.pdf-preview { min-height: 140px; }
-.pdf-frame { display: block; width: 100%; height: 68dvh; border: 1px solid var(--line); border-radius: 8px; }
+.pdf-preview { min-height: 140px; min-width: 0; }
+.pdf-frame { display: block; width: 100%; height: 65dvh; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .preview-message { padding: 22px 4px; color: var(--ink-2); text-align: center; }
 .preview-message p { margin: 0 0 12px; }
-.pdf-download { color: var(--brand-strong); }
+.pdf-download { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-hit-size); padding: 0 14px; border: 1px solid var(--brand-line); border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand-strong); font-weight: 600; }
+@media(max-width:640px) {
+ .agent-workspace :deep(.el-card__header), .agent-workspace :deep(.el-card__body) { padding: 14px; }
+ .agent-header { align-items: flex-start; }
+ .agent-header > div { min-width: 0; }
+ .agent-header :deep(.el-select) { max-width: 100% !important; }
+ .agent-action { width: 100%; }
+ .pdf-frame { height: 56dvh; }
+}
 </style>

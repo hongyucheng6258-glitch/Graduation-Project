@@ -61,10 +61,11 @@
     </section>
 
     <el-card id="profile-management" class="profile-management">
+      <h2 class="management-heading">我的记录</h2>
       <el-tabs v-model="tab">
         <el-tab-pane label="我的闲置" name="idle">
-          <el-table :data="myIdle" size="small">
-            <el-table-column prop="title" label="标题" min-width="160" show-overflow-tooltip>
+          <el-table class="profile-idle-table" aria-label="我的闲置记录" :scrollbar-tabindex="0" :data="myIdle" size="small">
+            <el-table-column prop="title" label="标题" min-width="160" class-name="profile-long-cell" show-overflow-tooltip>
               <template #default="{ row }">
                 <router-link :to="`/idle/detail/${row.id}`">{{ row.title }}</router-link>
               </template>
@@ -99,13 +100,13 @@
         </el-tab-pane>
         <el-tab-pane label="我的收藏" name="favorite">
           <div v-loading="favLoading" style="min-height: 80px">
-            <el-table :data="myFavList" size="small" v-if="myFavList.length">
+            <el-table class="profile-favorite-table" aria-label="我的收藏记录" :scrollbar-tabindex="0" :data="myFavList" size="small" v-if="myFavList.length">
               <el-table-column label="类型" width="90">
                 <template #default="{ row }">
                   <el-tag size="small">{{ { activity: '活动', idle: '闲置', lostfound: '失物', post: '动态' }[row.targetType] || row.targetType }}</el-tag>
                 </template>
               </el-table-column>
-              <el-table-column prop="title" label="标题" min-width="200" show-overflow-tooltip>
+              <el-table-column prop="title" label="标题" min-width="200" class-name="profile-long-cell" show-overflow-tooltip>
                 <template #default="{ row }">
                   <RouterLink v-if="row.title !== '内容已删除'" :to="contentTarget(row.targetType, row.targetId)">{{ row.title }}</RouterLink>
                   <span v-else style="color: var(--ink-3)">{{ row.title }}</span>
@@ -125,17 +126,17 @@
         </el-tab-pane>
         <el-tab-pane label="我的举报" name="report">
           <div v-loading="reportLoading" style="min-height: 80px">
-            <el-table v-if="myReports.length" :data="myReports" size="small">
+            <el-table v-if="myReports.length" class="profile-report-table" aria-label="我的举报记录" :scrollbar-tabindex="0" :data="myReports" size="small">
               <el-table-column label="对象" min-width="150">
                 <template #default="{ row }">{{ reportTargetText(row) }}</template>
               </el-table-column>
-              <el-table-column prop="reason" label="举报说明" min-width="180" show-overflow-tooltip />
+              <el-table-column prop="reason" label="举报说明" min-width="180" class-name="profile-long-cell" show-overflow-tooltip />
               <el-table-column label="状态" width="100">
                 <template #default="{ row }">
                   <el-tag size="small" :type="row.status === 1 ? 'success' : 'warning'">{{ row.status === 1 ? '已处理' : '待处理' }}</el-tag>
                 </template>
               </el-table-column>
-              <el-table-column prop="handleResult" label="处理结果" min-width="180" show-overflow-tooltip />
+              <el-table-column prop="handleResult" label="处理结果" min-width="180" class-name="profile-long-cell" show-overflow-tooltip />
               <el-table-column prop="createTime" label="提交时间" width="160">
                 <template #default="{ row }">{{ (row.createTime || '').replace('T', ' ').slice(0, 16) }}</template>
               </el-table-column>
@@ -147,7 +148,7 @@
     </el-card>
 
     <!-- 编辑资料弹窗 -->
-    <el-dialog v-model="editVisible" title="编辑资料" width="min(440px, calc(100vw - 32px))">
+    <el-dialog class="profile-account-dialog" v-model="editVisible" title="编辑资料" width="min(440px, calc(100vw - 32px))">
       <el-form :model="editForm" label-width="70px">
         <el-form-item label="昵称"><el-input v-model="editForm.nickname" maxlength="32" /></el-form-item>
         <el-form-item label="头像">
@@ -170,10 +171,10 @@
     </el-dialog>
 
     <!-- 修改密码弹窗 -->
-    <el-dialog v-model="phoneVisible" title="验证登录手机号" destroy-on-close width="min(440px, calc(100vw - 32px))">
+    <el-dialog class="profile-account-dialog" v-model="phoneVisible" title="验证登录手机号" destroy-on-close width="min(440px, calc(100vw - 32px))">
       <PhoneAccountForm purpose="bind" :initial-phone="verifiedPhone || user?.phone" @done="finishBinding" />
     </el-dialog>
-    <el-dialog v-model="pwdVisible" title="修改密码" width="min(440px, calc(100vw - 32px))">
+    <el-dialog class="profile-account-dialog" v-model="pwdVisible" title="修改密码" width="min(440px, calc(100vw - 32px))">
       <el-form :model="pwdForm" label-width="80px">
         <el-form-item label="原密码"><el-input v-model="pwdForm.oldPassword" type="password" show-password /></el-form-item>
         <el-form-item label="新密码"><el-input v-model="pwdForm.newPassword" type="password" show-password /></el-form-item>
@@ -409,161 +410,110 @@ async function savePassword() {
 </script>
 
 <style scoped>
-.profile {
-  display: grid;
-  gap: var(--s-4);
-  min-width: 0;
-}
-
+.profile { display: grid; gap: var(--s-4); min-width: 0; }
 .profile-banner {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--s-4);
-  padding: 22px 28px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  color: var(--ink);
-  background: var(--surface);
-  overflow: hidden;
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) minmax(0, 320px); align-items: center; gap: var(--s-4);
+  padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--r-lg); color: var(--ink);
+  background: linear-gradient(115deg, var(--campus-warm), var(--surface) 72%); box-shadow: var(--shadow-sm);
 }
-
-.banner-avatar {
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  font-weight: 700;
-  flex: none;
-}
-
-.banner-info { min-width: 0; }
-.banner-info h2 { margin: 0 0 6px; font-size: var(--fs-h2); font-weight: 700; }
+.banner-avatar { background: var(--brand-soft); color: var(--brand-strong); font-weight: 700; flex: none; border: 2px solid var(--surface); }
+.banner-info { min-width: 0; overflow-wrap: anywhere; }
+.banner-info h2 { margin: 0 0 6px; font-size: var(--fs-h2); font-weight: 700; line-height: 1.4; }
 .banner-id { margin: 0 0 var(--s-2); color: var(--ink-3); font-size: var(--fs-sm); }
 .banner-tags, .banner-ops { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
-.banner-tag {
-  padding: 3px 10px;
-  border-radius: var(--r-pill);
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font-size: var(--fs-cap);
-  font-weight: 600;
-}
-.banner-stats { display: flex; gap: 18px; text-align: center; }
-.banner-stats b, .banner-stats small { display: block; }
-.banner-stats b { font-size: var(--fs-h3); color: var(--brand-strong); }
-.banner-stats small { font-size: var(--fs-cap); color: var(--ink-3); }
+.banner-tag { padding: 4px 9px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs); font-weight: 600; }
+.banner-tag.tag-brand { background: var(--brand-soft); color: var(--brand-strong); }
+.banner-tag.tag-success { background: var(--success-soft); color: var(--success); }
+.banner-tag.tag-info { background: var(--info-soft); color: var(--info-strong); }
+.banner-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; text-align: center; padding: 12px 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.banner-stats > div { min-width: 0; padding: 0 4px; border-inline-start: 1px solid var(--line); }
+.banner-stats > div:first-child { border-inline-start: 0; }
+.banner-stats b, .banner-stats small { display: block; overflow-wrap: anywhere; }
+.banner-stats b { font-size: var(--fs-h2); color: var(--brand-strong); font-variant-numeric: tabular-nums; }
+.banner-stats small { font-size: var(--fs-xs); color: var(--ink-3); }
 .banner-ops { grid-column: 2 / -1; justify-content: flex-end; }
-.profile-grid, .recent-grid { display: grid; gap: 16px; }
+.banner-ops :deep(.el-button) { border-radius: var(--r-sm); min-height: var(--ui-touch, 44px); margin: 0; font-size: var(--fs-sm); color: var(--ink); }
+.banner-ops :deep(.el-button:hover) { border-color: var(--brand-line); color: var(--brand-strong); background: var(--brand-soft); }
+
+.profile-grid, .recent-grid { display: grid; gap: 12px; }
 .profile-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .recent-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.entry-tile, .recent-link { color: inherit; text-decoration: none; border-radius: var(--r-md); }
-.entry-tile {
-  display: flex; flex-direction: column; gap: 8px;
-  padding: 22px; border: 1px solid var(--line); background: var(--surface);
-}
+.entry-tile, .recent-link { color: inherit; text-decoration: none; border-radius: var(--r-md); min-width: 0; }
+.entry-tile { display: flex; flex-direction: column; gap: 6px; padding: 16px 18px; border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow-sm); overflow-wrap: anywhere; }
 .entry-tile:hover { border-color: var(--brand-line); }
 .entry-tile:focus-visible, .recent-link:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-.entry-tile small, .profile-recent > p { color: var(--ink-3); font-size: var(--fs-sm); }
-.entry-icon {
-  width: 40px; height: 40px; display: grid; place-items: center;
-  color: var(--brand); background: var(--brand-soft); border-radius: var(--r-sm); font-size: 20px;
-}
+.entry-tile b { font-size: var(--fs-body); font-weight: 650; }
+.entry-tile small, .profile-recent > p { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.55; }
+.entry-icon { width: 40px; height: 40px; display: grid; place-items: center; color: var(--brand-strong); background: var(--brand-soft); border-radius: var(--r-sm); font-size: 20px; }
+.entry-tile:nth-child(2) .entry-icon { color: var(--campus-leaf); background: var(--campus-leaf-soft); }
+.entry-tile:nth-child(3) .entry-icon { color: var(--campus-clay); background: var(--campus-clay-soft); }
 .profile-recent h2 { margin: 4px 0; font-size: var(--fs-h2); }
-.profile-recent > p { margin: 0 0 14px; }
-.recent-link { min-width: 0; }
-/* 无图动态的纯文字卡：与图片卡同高、同圆角，底部对齐时间 */
+.profile-recent > p { margin: 0 0 12px; }
 .recent-text-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  height: 100%;
-  min-height: 150px;
-  padding: 14px 16px 12px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-  transition: border-color .2s, box-shadow .2s;
+  display: flex; flex-direction: column; gap: 9px; height: 100%; min-height: 150px; padding: 14px 16px 12px;
+  border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); transition: border-color .2s, box-shadow .2s; overflow-wrap: anywhere;
 }
 .recent-link:hover .recent-text-card { border-color: var(--brand-line); box-shadow: var(--shadow-sm); }
 .recent-text-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .recent-text-topic { color: var(--brand-strong); font-size: var(--fs-xs); font-weight: 600; }
-.recent-text-title { color: var(--ink); font-size: 15px; line-height: 1.4; }
-.recent-text-body {
-  margin: 0;
-  color: var(--ink-2);
-  font-size: var(--fs-sm);
-  line-height: 1.6;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.recent-text-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
-.recent-text-extra { color: var(--ink-3); font-size: var(--fs-xs); }
-.recent-text-time { color: var(--ink-3); font-size: var(--fs-xs); }
-.recent-link :deep(.content-photo) {
-  aspect-ratio: 16 / 9;
-  max-height: 160px;
-}
+.recent-text-title { color: var(--ink); font-size: var(--fs-body); line-height: 1.4; overflow-wrap: anywhere; }
+.recent-text-body { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.recent-text-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.recent-text-extra, .recent-text-time { color: var(--ink-3); font-size: var(--fs-xs); }
+.recent-link :deep(.content-photo) { aspect-ratio: 16 / 9; max-height: 180px; }
 .recent-link :deep(.desc:empty) { display: none; }
 .recent-link :deep(.item-card) { height: 100%; border-radius: var(--r-md); border-color: var(--line); }
-.banner-ops :deep(.el-button) { border-radius: var(--r-pill); }
 
-.profile-summary {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  overflow: hidden;
-}
+.profile-summary { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 .summary-group { min-width: 0; padding: 16px 20px; }
-.summary-group h2 { margin: 0 0 var(--s-3); color: var(--ink-2); font-size: var(--fs-xs); font-weight: 700; }
-.summary-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.summary-item {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding: 0 var(--s-3);
-  border-left: 1px solid var(--line);
-}
-.summary-item:first-child { padding-left: 0; border-left: 0; }
+.summary-group h2 { margin: 0 0 var(--s-3); color: var(--ink); font-size: var(--fs-h3); font-weight: 650; }
+.summary-items { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.summary-item { display: grid; gap: 4px; min-width: 0; padding: 10px 12px; background: var(--surface-2); border-radius: var(--r-sm); overflow-wrap: anywhere; }
 .summary-item span { color: var(--ink-3); font-size: var(--fs-xs); }
-.summary-item b { color: var(--brand-strong); font-size: var(--fs-h3); font-variant-numeric: tabular-nums; }
+.summary-item b { color: var(--campus-leaf); font-size: var(--fs-h3); font-variant-numeric: tabular-nums; }
 
-.profile-management { min-width: 0; border-radius: var(--r-lg); }
-.profile-management :deep(.el-card__body) { min-width: 0; padding: 8px 20px 20px; }
+.profile-management { min-width: 0; border-radius: var(--r-lg); scroll-margin-top: 88px; }
+.management-heading { margin: 8px 0 4px; font-size: var(--fs-h3); color: var(--ink); }
+.profile-management :deep(.el-card__body) { min-width: 0; padding: 12px 20px 20px; }
 .profile-management :deep(.el-tabs__nav-wrap) { max-width: 100%; }
+.profile-management :deep(.el-tabs__item) { min-height: var(--ui-touch, 44px); color: var(--ink-2); font-size: var(--fs-sm); }
+.profile-management :deep(.el-tabs__item.is-active) { color: var(--brand-strong); font-weight: 600; }
 .profile-management :deep(.el-tabs__content) { min-width: 0; }
-.profile-management :deep(.el-table) { max-width: 100%; }
+.profile-management :deep(.el-table) { max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .profile-management :deep(.el-table__inner-wrapper) { min-width: 0; }
-
+.profile-management :deep(.el-button) { min-height: var(--ui-touch, 44px); }
+.profile-management :deep(.el-table .cell .el-button) { min-height: 36px; }
+.profile-management :deep(.profile-long-cell .cell) { white-space: normal; overflow-wrap: anywhere; line-height: 1.55; }
+.profile-management :deep(.el-table .cell a) { color: var(--brand-strong); font-weight: 550; }
+:global(.profile-account-dialog .el-dialog__footer .el-button), :global(.profile-account-dialog .el-input__wrapper) { min-height: 44px; }
+:global(.profile-account-dialog .el-dialog__footer) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+:global(.profile-account-dialog .el-dialog__footer .el-button) { margin: 0; }
 @media (max-width: 900px) {
   .profile-banner { grid-template-columns: 68px minmax(0, 1fr); padding: 18px 20px; }
   .banner-avatar { width: 68px !important; height: 68px !important; }
-  .banner-stats, .banner-ops { grid-column: 1 / -1; justify-content: flex-start; }
+  .banner-stats, .banner-ops { grid-column: 1 / -1; }
+  .banner-ops { justify-content: flex-start; }
 }
-
 @media (max-width: 640px) {
   .profile { gap: var(--s-3); }
   .profile-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .entry-tile { padding: 14px; }
-  .recent-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .profile-banner { grid-template-columns: 56px minmax(0, 1fr); gap: var(--s-3); padding: 16px; }
+  .entry-tile { padding: 12px 14px; }
+  .recent-grid { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .profile-banner { grid-template-columns: 56px minmax(0, 1fr); gap: 10px 12px; padding: 14px; }
   .banner-avatar { width: 56px !important; height: 56px !important; }
   .banner-info h2 { font-size: var(--fs-h3); }
-  .banner-id { overflow-wrap: anywhere; }
+  .banner-stats { padding: 8px 4px; }
+  .banner-stats b { font-size: var(--fs-h3); }
   .banner-ops { grid-column: 1 / -1; }
-  .profile-summary { grid-template-columns: 1fr; }
-  .summary-group { padding: 14px 16px; }
-  .summary-items { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s-3); }
-  .summary-item { padding: 0 8px; }
-  .summary-item:nth-child(2n + 1) { padding-left: 0; border-left: 0; }
+  .banner-ops :deep(.el-button) { flex: 1 1 105px; }
+  .summary-group { padding: 14px; }
+  .summary-items { gap: 6px; }
+  .summary-item { padding: 9px 8px; }
   .summary-item b { font-size: var(--fs-body); }
-  .profile-management :deep(.el-card__body) { padding: 4px 12px 14px; }
+  .profile-management :deep(.el-card__body) { padding: 8px 12px 14px; }
   .profile-management :deep(.el-tabs__nav) { min-width: max-content; white-space: nowrap; }
   .profile-management :deep(.el-tabs__nav-scroll) { overflow-x: auto; scrollbar-width: none; }
   .profile-management :deep(.el-tabs__nav-wrap::after) { display: none; }
-  .profile-management :deep(.el-table__body-wrapper) { overflow-x: auto; }
+  .profile-management :deep(.el-table .cell .el-button) { min-height: var(--ui-touch, 44px); }
 }
 </style>

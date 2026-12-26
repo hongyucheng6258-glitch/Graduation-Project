@@ -1,5 +1,5 @@
 <template>
-  <el-drawer v-model="visible" title="🤖 AI 同类题练习" size="600px" append-to-body>
+  <el-drawer v-model="visible" title="🤖 AI 同类题练习" size="600px" class="wrong-ui-drawer" append-to-body>
     <template v-if="question">
       <!-- 原题参考 -->
       <div class="ref">
@@ -221,122 +221,49 @@ async function saveToWrongBook() {
 </script>
 
 <style scoped>
-.ref {
-  background: #f7f8fa;
-  border-radius: 6px;
-  padding: 10px 12px;
-  font-size: 13px;
-  line-height: 1.6;
-  margin-bottom: 8px;
-}
-.warn {
-  color: #e6a23c;
-  font-size: 12px;
-  margin: 0 0 12px;
-}
-.state {
-  min-height: 240px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.state-box {
-  text-align: center;
-  color: var(--ink-2, #606266);
-}
-.err-box {
-  text-align: center;
-  max-width: 420px;
-}
-.err-icon {
-  font-size: 40px;
-  margin-bottom: 8px;
-}
-.err-box h3 {
-  margin: 0 0 8px;
-}
-.err-desc {
-  color: var(--ink-3, #909399);
-  font-size: 13px;
-  line-height: 1.7;
-  margin: 0 0 16px;
-}
-.err-ops {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-.q-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.q-type {
-  font-size: 12px;
-  color: var(--ink-3, #909399);
-}
-.q-text {
-  font-size: 15px;
-  line-height: 1.7;
-  margin-bottom: 14px;
-  white-space: pre-wrap;
-}
-.options {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.option {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-  padding: 10px 12px;
-  cursor: pointer;
-  font-size: 14px;
-  transition: all 0.2s;
-}
-.option.picked {
-  border-color: #409eff;
-  background: #ecf5ff;
-}
-.option.disabled {
-  cursor: default;
-}
-.judge-alert {
-  margin-bottom: 12px;
-}
-.correct-ans {
-  margin: 6px 0 0;
-  font-size: 13px;
-}
-.analysis {
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
-  background: #fafafa;
-  padding: 10px 12px;
-  margin-bottom: 12px;
-}
-.analysis-title {
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-.md-body {
-  line-height: 1.7;
-  font-size: 13px;
-}
-.ops {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 4px;
-}
-.hint {
-  font-size: 12px;
-  color: var(--ink-3, #909399);
-  margin-top: 10px;
-}
+.ref { padding: 12px 14px; background: var(--surface-2); color: var(--ink-2); border-radius: var(--r-sm); font-size: var(--fs-sm); line-height: 1.65; margin-bottom: 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.warn { padding: 10px 12px; border-radius: var(--r-sm); background: var(--campus-clay-soft); color: var(--campus-clay); font-size: var(--fs-xs); line-height: 1.6; margin: 0 0 12px; }
+.state { min-height: 240px; display: flex; align-items: center; justify-content: center; }
+.state-box { text-align: center; color: var(--ink-2); }
+.err-box { text-align: center; max-width: 420px; color: var(--ink); }
+.err-icon { font-size: 32px; margin-bottom: 8px; }
+.err-box h3 { margin: 0 0 8px; font-size: var(--fs-h3); }
+.err-desc { color: var(--ink-3); font-size: var(--fs-sm); line-height: 1.65; margin: 0 0 16px; }
+.err-ops { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.q-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.q-type { font-size: var(--fs-xs); color: var(--ink-3); }
+.q-text { color: var(--ink); font-size: var(--fs-body); line-height: 1.75; margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.option { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; min-height: var(--ui-touch); background: var(--surface); color: var(--ink); cursor: pointer; font-size: var(--fs-sm); transition: border-color .18s, background .18s; overflow-wrap: anywhere; }
+.option input { flex: none; accent-color: var(--brand); }
+.option span { min-width: 0; }
+.option.picked, .option:focus-within { border-color: var(--brand); background: var(--brand-soft); }
+.option.disabled { cursor: default; }
+.judge-alert { margin-bottom: 12px; }
+.correct-ans { margin: 6px 0 0; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.analysis { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); padding: 12px; margin-bottom: 12px; }
+.analysis-title { font-weight: 650; margin-bottom: 8px; font-size: var(--fs-body); }
+.ops { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hint { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 10px; line-height: 1.65; }
+
+.md-body { min-width: 0; max-width: 100%; color: var(--ink); overflow-wrap: anywhere; line-height: 1.75; font-size: var(--fs-sm); }
+.md-body :deep(h1), .md-body :deep(h2), .md-body :deep(h3) { margin: 16px 0 8px; line-height: 1.4; }
+.md-body :deep(h1) { font-size: var(--fs-h2); }
+.md-body :deep(h2) { font-size: var(--fs-h3); }
+.md-body :deep(h3) { font-size: var(--fs-body); }
+.md-body :deep(p), .md-body :deep(ul), .md-body :deep(ol) { margin: 8px 0 12px; }
+.md-body :deep(ul), .md-body :deep(ol) { padding-left: 1.4em; }
+.md-body :deep(ul) { list-style: disc; }
+.md-body :deep(ol) { list-style: decimal; }
+.md-body :deep(a) { color: var(--brand); text-decoration: underline; }
+.md-body :deep(pre) { max-width: 100%; overflow-x: auto; white-space: pre; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font: 13px/1.65 var(--font-mono); }
+.md-body :deep(code) { font-family: var(--font-mono); }
+.md-body :deep(:not(pre) > code) { background: var(--brand-soft); color: var(--ink); border-radius: 4px; padding: 1px 4px; }
+.md-body :deep(table) { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 12px 0; }
+.md-body :deep(th), .md-body :deep(td) { min-width: 100px; padding: 8px 10px; border: 1px solid var(--line-strong); text-align: left; }
+.md-body :deep(th) { background: var(--surface-2); }
+.md-body :deep(blockquote) { margin: 12px 0; padding: 6px 12px; border-left: 3px solid var(--brand-line); background: var(--surface-2); color: var(--ink-2); }
+.md-body :deep(img) { max-width: 100%; height: auto; }
+:global(:root[data-theme="dark"] .wrong-ui-drawer .md-body .hljs) { color: var(--ink); background: var(--surface-2); }
+:global(:root[data-theme="dark"] .wrong-ui-drawer .md-body .hljs *) { color: inherit; }
 </style>

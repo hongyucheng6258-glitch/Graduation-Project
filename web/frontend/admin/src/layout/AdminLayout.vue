@@ -8,15 +8,8 @@
       <button v-if="drawerOpen" ref="closeButton" type="button" class="icon-btn drawer-close"
         aria-label="关闭管理导航" @click="closeDrawer()">×</button>
       <RouterLink to="/dashboard" class="brand" @click="closeDrawer()" aria-label="梧桐校园 · 后台">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 40 40" fill="currentColor" focusable="false">
-            <path d="M4 5h13a3 3 0 0 1 3 3v12H8a4 4 0 0 1-4-4Z" />
-            <path d="M23 4h13v12a4 4 0 0 1-4 4H23Z" opacity=".65" />
-            <path d="M4 23h16v13H8a4 4 0 0 1-4-4Z" opacity=".65" />
-            <path d="M23 23h13v13H23Z" opacity=".3" />
-          </svg>
-        </span>
-        <span class="brand-name"><b>梧桐校园 · 后台</b><small>运营管理平台</small></span>
+        <CampusMark class="brand-mark" />
+        <span class="brand-name"><b>梧桐校园</b><small>校园管理后台</small></span>
       </RouterLink>
 
       <nav class="side-nav" aria-label="管理导航">
@@ -70,7 +63,7 @@
           <RouterLink :to="{ name: 'AdminSearch' }" class="icon-btn mobile-search" aria-label="全局搜索" title="全局搜索">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
           </RouterLink>
-          <button class="icon-btn" title="切换主题" @click="toggleTheme">
+          <button class="icon-btn" title="切换主题" aria-label="切换主题" @click="toggleTheme">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
           </button>
           <el-dropdown trigger="click" placement="bottom-end" @command="openPendingQueue">
@@ -91,7 +84,7 @@
               </el-dropdown-menu>
             </template>
           </el-dropdown>
-          <button class="icon-btn" title="退出" @click="logout">
+          <button class="icon-btn" title="退出" aria-label="退出" @click="logout">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
           </button>
         </div>
@@ -105,6 +98,7 @@
 </template>
 
 <script setup>
+import CampusMark from '../../../shared/CampusMark.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAdminStore } from '../store/admin'
@@ -271,21 +265,12 @@ onUnmounted(() => {
   flex: none;
   align-items: center;
   gap: 11px;
-  min-height: 76px;
+  min-height: 72px;
   padding: 0 21px;
   border-bottom: 1px solid var(--side-line);
 }
-.brand-mark {
-  width: 36px;
-  height: 36px;
-  padding: 8px;
-  border-radius: 11px;
-  background: var(--side-active);
-  box-shadow: 0 8px 18px -8px color-mix(in srgb, var(--brand) 65%, transparent);
-  flex: none;
-  color: #fff;
-}
-.brand-name { color: var(--ink); font-size: 15px; letter-spacing: .02em; white-space: nowrap; }
+.brand-mark { width: 40px; height: 40px; }
+.brand-name { color: var(--ink); font-size: 17px; letter-spacing: .02em; white-space: nowrap; }
 .brand-name b, .brand-name small { display: block; }
 .brand-name b { font-weight: 700; }
 .brand-name small { margin-top: 1px; color: var(--side-ink-3); font-size: 11px; letter-spacing: .12em; }
@@ -295,7 +280,7 @@ onUnmounted(() => {
   margin-bottom: 7px;
   padding: 0 11px;
   color: var(--side-ink-3);
-  font-size: .6875rem;
+  font-size: var(--fs-cap);
   font-weight: 500;
   letter-spacing: .08em;
 }
@@ -304,21 +289,20 @@ onUnmounted(() => {
   align-items: center;
   gap: 11px;
   margin: 3px 0;
-  min-height: 43px;
+  min-height: var(--control-hit-size);
   padding: 9px 12px;
   border-radius: 11px;
   color: var(--side-ink);
-  font-size: 13px;
+  font-size: var(--fs-sm);
   white-space: nowrap;
   transition: color .18s, background .18s, box-shadow .18s;
 }
 .nav-item svg { width: 17px; height: 17px; flex: none; stroke-width: 1.8; }
 .nav-item:hover { background: var(--side-hover); color: var(--brand-strong); }
 .nav-item.active {
-  background: var(--side-active);
-  color: #fff;
+  background: var(--brand-soft);
+  color: var(--brand-strong);
   font-weight: 600;
-  box-shadow: 0 9px 20px -10px color-mix(in srgb, var(--brand) 75%, transparent);
 }
 .sidebar a:focus-visible { outline-color: var(--brand); outline-offset: 2px; }
 .nav-count {
@@ -328,21 +312,18 @@ onUnmounted(() => {
   border-radius: var(--r-pill);
   background: var(--brand-soft);
   color: var(--brand-strong);
-  font-size: 10px;
+  font-size: var(--fs-cap);
   font-style: normal;
   text-align: center;
 }
-.nav-item.active .nav-count { background: rgba(255, 255, 255, .2); color: #fff; }
+.nav-item.active .nav-count { background: var(--brand); color: var(--brand-ink); }
 .sidebar-foot {
   display: flex;
   flex: none;
   gap: 10px;
   align-items: center;
-  margin: 12px;
-  padding: 12px;
-  border: 1px solid var(--side-line);
-  border-radius: 14px;
-  background: var(--surface-2);
+  padding: 16px 22px;
+  border-top: 1px solid var(--side-line);
 }
 .side-avatar {
   width: 36px;
@@ -368,7 +349,7 @@ onUnmounted(() => {
   z-index: 20;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   min-height: 72px;
   padding: 10px 30px;
   background: color-mix(in srgb, var(--surface) 90%, transparent);
@@ -394,12 +375,12 @@ onUnmounted(() => {
   transform: translateY(-50%); color: var(--ink-3); pointer-events: none;
 }
 .topbar-search input {
-  flex: 1; min-width: 0; height: 34px; padding: 0 8px 0 34px;
+  flex: 1; min-width: 0; height: 38px; padding: 0 8px 0 34px;
   border: 0; border-radius: 8px; outline: 0;
   background: transparent; color: var(--ink); font-size: var(--fs-sm);
 }
 .topbar-search button {
-  flex: none; border: 0; border-radius: 8px; padding-inline: 13px;
+  flex: none; border: 0; border-radius: 8px; min-height: 38px; padding-inline: 13px;
   background: var(--brand-soft); color: var(--brand-strong); font-size: var(--fs-xs); font-weight: 600; cursor: pointer;
   transition: background .18s, color .18s;
 }
@@ -409,19 +390,20 @@ onUnmounted(() => {
 .top-actions .mobile-search { display: none; }
 .icon-btn {
   position: relative;
-  width: 38px;
-  height: 38px;
+  width: var(--control-hit-size);
+  height: var(--control-hit-size);
+  flex-shrink: 0;
   border-radius: 11px;
   display: grid;
   place-items: center;
   color: var(--ink-2);
   border: 1px solid transparent;
-  background: var(--surface-2);
+  background: transparent;
   cursor: pointer;
   transition: background .18s, color .18s, border-color .18s, transform .18s;
 }
 .icon-btn:hover { background: var(--brand-soft); color: var(--brand-strong); border-color: var(--brand-line); transform: translateY(-1px); }
-.icon-btn svg { width: 17px; height: 17px; stroke-width: 1.8; }
+.icon-btn svg { width: 19px; height: 19px; stroke-width: 1.8; }
 .badge-dot {
   position: absolute; top: -4px; right: -4px;
   min-width: 17px; height: 17px; padding: 0 4px;
@@ -458,8 +440,10 @@ onUnmounted(() => {
   .top-actions .mobile-search { display: grid; }
 }
 @media (max-width: 480px) {
-  .topbar { gap: 10px; padding-inline: 12px; }
-  .top-actions { gap: 6px; }
-  .top-actions .icon-btn { width: 30px; height: 32px; }
+  .topbar { display: grid; grid-template-columns: var(--control-hit-size) minmax(0, 1fr) auto; gap: 5px; padding: 8px; min-height: 62px; }
+  .top-actions { gap: 4px; }
+}
+@media (max-width: 360px) {
+  .top-actions { gap: 0; }
 }
 </style>

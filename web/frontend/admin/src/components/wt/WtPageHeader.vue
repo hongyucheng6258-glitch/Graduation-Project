@@ -24,47 +24,18 @@ defineProps({
 </template>
 
 <style scoped>
-.wt-page-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s-4);
-  flex-wrap: wrap;
-  padding-bottom: var(--s-4);
-  margin-bottom: var(--s-5);
-  border-bottom: 1px solid var(--line);
-}
+.wt-page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: var(--s-4); margin-bottom: var(--s-4); border-bottom: 1px solid var(--line); min-width: 0; }
 .wt-ph-text { min-width: 0; }
-.wt-ph-eyebrow {
-  display: inline-block;
-  font-size: var(--fs-cap);
-  font-weight: 700;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--brand);
-  margin-bottom: var(--s-2);
-}
-.wt-ph-title {
-  font-family: var(--font-display);
-  font-size: var(--fs-h1);
-  font-weight: 600;
-  color: var(--ink);
-  margin: 0;
-  line-height: 1.15;
-}
-.wt-ph-sub {
-  margin: var(--s-2) 0 0;
-  color: var(--ink-3);
-  font-size: var(--fs-sm);
-}
-.wt-ph-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--s-3);
-  flex-wrap: wrap;
-}
+.wt-ph-eyebrow { display: inline-block; font-size: var(--fs-xs); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-strong); margin-bottom: 4px; }
+.wt-ph-title { font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 650; color: var(--ink); margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
+.wt-ph-sub { margin: 6px 0 0; color: var(--ink-3); font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; }
+.wt-ph-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wt-ph-actions:empty { display: none; }
+.wt-ph-actions :deep(.el-button) { min-height: var(--control-compact-size); margin-left: 0; }
 @media (max-width: 640px) {
-  .wt-page-header { flex-direction: column; align-items: flex-start; }
+  .wt-page-header { flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 12px; }
+  .wt-ph-title { font-size: clamp(24px, 6.5vw, 28px); }
   .wt-ph-actions { width: 100%; }
+  .wt-ph-actions :deep(.el-button) { min-height: var(--control-hit-size); }
 }
 </style>

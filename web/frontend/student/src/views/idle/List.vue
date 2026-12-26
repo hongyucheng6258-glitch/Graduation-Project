@@ -1,24 +1,21 @@
 <template>
   <div v-if="loadError" class="load-error" role="alert"><span>{{ loadError }}</span><button type="button" class="text-btn" @click="load">重新加载</button></div>
-  <WtPageHeader title="闲置互换" subtitle="让闲置遇见新主人，也让物品继续被需要。">
-    <el-button type="primary" @click="goPublish">＋ 发布闲置</el-button>
-  </WtPageHeader>
-  <WtFeature image="/images/generated-idle-items.webp" title="好物不闲置"
-    description="支持分类搜索、收藏、预约与交接安排。双方确认后，再留下真实评价。">
-    <a class="btn primary" href="#idle-list">浏览闲置物品</a>
+  <WtFeature image="/images/generated-idle-items.webp" title="闲置互换"
+    description="交换闲置好物，约在校园见面。">
+    <button class="btn primary" type="button" @click="goPublish">＋ 发布闲置</button>
     <RouterLink class="btn" to="/idle/appointments">我的预约</RouterLink>
   </WtFeature>
 
   <div id="idle-list" class="idle-list">
     <!-- 搜索栏 + 分类筛选 -->
     <div class="toolbar">
-      <el-input v-model="keyword" placeholder="搜索闲置物品…" clearable style="width: 280px" @keyup.enter="search" @clear="search">
-        <template #append><el-button @click="search">搜索</el-button></template>
-      </el-input>
       <div class="chips">
         <button type="button" class="chip" :class="{ active: !category }" :aria-pressed="!category" @click="selectCategory('')">全部</button>
         <button v-for="c in categories" :key="c" type="button" class="chip" :class="{ active: category === c }" :aria-pressed="category === c" @click="selectCategory(c)">{{ c }}</button>
       </div>
+      <el-input v-model="keyword" class="idle-search" placeholder="搜索闲置物品…" aria-label="搜索闲置物品" clearable @keyup.enter="search" @clear="search">
+        <template #append><el-button @click="search">搜索</el-button></template>
+      </el-input>
     </div>
 
     <!-- 卡片网格 -->
@@ -54,7 +51,6 @@
 import { useListState } from '../../utils/list-state'
 import { ref, watch } from 'vue'
 import WtFeature from '../../components/wt/WtFeature.vue'
-import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { useRoute, useRouter } from 'vue-router'
 import ItemCard from '../../components/ItemCard.vue'
 import EmptyBox from '../../components/EmptyBox.vue'
@@ -132,43 +128,12 @@ watch(
 )
 </script>
 
+<style scoped src="../../styles/collection.css"></style>
 <style scoped>
 .idle-list {
   min-width: 0;
 }
-.toolbar {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  align-items: center;
-}
 #idle-list { scroll-margin-top: 84px; }
-.chips {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.chip {
-  padding: 6px 14px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--ink-2);
-  cursor: pointer;
-  transition: all .18s var(--ease-out);
-}
-.chip:hover {
-  border-color: var(--brand-line);
-}
-.chip.active {
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  border-color: var(--brand-line);
-}
 .badge-tag {
   display: inline-flex;
   align-items: center;
@@ -187,11 +152,14 @@ watch(
   flex-wrap: wrap;
   gap: 2px 8px;
   align-items: center;
-  font-size: 12px;
+  font-size: var(--fs-xs);
+  line-height: 1.5;
   color: var(--ink-3);
   overflow-wrap: anywhere;
 }
 .expect {
   color: var(--ink-2);
 }
+.idle-list :deep(.content-photo) { border-radius: var(--r-md); }
+.idle-list :deep(.item-card--feed .title) { font-size: var(--fs-body); }
 </style>

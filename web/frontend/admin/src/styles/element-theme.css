@@ -106,13 +106,22 @@
 .el-table { --el-table-border-color: var(--line); --el-table-header-bg-color: var(--surface-2); --el-table-row-hover-bg-color: var(--brand-soft); color: var(--ink-2); }
 .el-table .el-table__cell { padding: 12px 0; }
 .el-table th.el-table__cell { padding: 11px 0; font-size: var(--fs-xs); letter-spacing: .02em; }
-.el-table .cell { line-height: 1.5; }
+.el-table .cell { line-height: 1.6; overflow-wrap: anywhere; }
+.admin-list-table .el-table__body .el-button.is-link,
+.admin-list-table .el-table__body .el-button.is-text { min-height: 34px; font-size: var(--fs-xs); }
+.admin-list-table .el-table__body .el-button + .el-button { margin-left: 6px; }
+.admin-list-table .el-table__body-wrapper { min-width: 0; }
+.admin-list-table .el-table__empty-text { color: var(--ink-3); line-height: 1.6; }
 .admin-list-table { box-shadow: var(--shadow-sm); }
-.el-dialog { border: 1px solid var(--line); border-radius: 18px; box-shadow: var(--shadow-lg); overflow: hidden; }
-.el-dialog__header { padding: 22px 24px 16px; border-bottom: 1px solid var(--line); }
-.el-dialog__title { color: var(--ink); font-weight: 700; }
-.el-dialog__body { padding: 22px 24px; }
-.el-dialog__footer { padding: 16px 24px 22px; }
+.el-dialog { display: flex; flex-direction: column; max-height: calc(100dvh - min(8vh, 48px) - 16px); margin: min(8vh, 48px) auto 16px; border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); overflow: hidden; }
+.el-dialog__header { flex: none; padding: 20px 22px 16px; border-bottom: 1px solid var(--line); }
+.el-dialog__title { color: var(--ink); font-weight: 700; font-size: var(--fs-h3); line-height: 1.5; overflow-wrap: anywhere; }
+.el-dialog__headerbtn { width: var(--control-hit-size); height: var(--control-hit-size); }
+.el-dialog__body { min-height: 0; flex: 1 1 auto; overflow: auto; padding: 20px 22px; }
+.el-dialog__footer { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 14px 22px 18px; border-top: 1px solid var(--line); background: var(--surface); }
+.el-dialog__footer .el-button { min-height: var(--control-compact-size); margin-left: 0; }
+.el-dialog .el-form-item__label { font-size: var(--fs-sm); }
+.el-dialog .el-input__wrapper, .el-dialog .el-select__wrapper { min-height: var(--control-compact-size); }
 .el-message-box { border-color: var(--line); border-radius: 18px; box-shadow: var(--shadow-lg); }
 .el-dropdown-menu { border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: var(--shadow-md); }
 .el-dropdown-menu__item { border-radius: 8px; min-height: 34px; }
@@ -132,8 +141,17 @@
   gap: 10px;
   margin-bottom: 18px;
   min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
 }
-.admin-list-toolbar > * { max-width: 100%; }
+.admin-list-toolbar > * { max-width: 100%; min-width: 0; }
+.admin-list-toolbar .el-button { min-height: var(--control-compact-size); margin-left: 0; font-size: var(--fs-sm); }
+.admin-list-toolbar .el-input__wrapper, .admin-list-toolbar .el-select__wrapper { min-height: var(--control-compact-size); }
+.admin-list-toolbar .el-input, .admin-list-toolbar .el-date-editor { --el-input-height: var(--control-compact-size); }
+.admin-list-toolbar .el-input-group__append .el-button { margin: 0; }
+.admin-list-toolbar .el-date-editor { max-width: 100%; }
 .admin-list-table {
   width: 100%;
   max-width: 100%;
@@ -150,8 +168,26 @@
 }
 .admin-list-pagination {
   max-width: 100%;
+  min-width: 0;
   flex-wrap: wrap;
   margin-top: 16px;
+}
+.admin-list-pagination .el-pager { min-width: 0; flex-wrap: wrap; }
+.admin-list-pagination .el-pager li, .admin-list-pagination .btn-prev, .admin-list-pagination .btn-next { min-height: var(--control-compact-size); min-width: var(--control-compact-size); }
+@media (max-width: 640px) {
+  .admin-list-toolbar { padding: 10px; gap: 8px; }
+  .admin-list-toolbar > .el-input { flex: 1 1 min(100%, 180px); }
+  .admin-list-toolbar > .el-select { flex: 1 1 min(100%, 130px); }
+  .admin-list-toolbar > .el-date-editor { flex: 1 1 100%; }
+  .admin-list-toolbar :is(.el-button, .el-input__wrapper, .el-select__wrapper) { min-height: var(--control-hit-size); }
+  .admin-list-toolbar :is(.el-input, .el-date-editor) { --el-input-height: var(--control-hit-size); }
+  .admin-list-table .el-table__body .el-button:is(.is-link, .is-text) { min-height: var(--control-hit-size); }
+  .admin-list-pagination .el-pager li, .admin-list-pagination .btn-prev, .admin-list-pagination .btn-next { min-height: var(--control-hit-size); min-width: var(--control-hit-size); }
+  .el-dialog { max-height: calc(100dvh - 24px); margin: 12px auto; }
+  .el-dialog__header { padding: 16px 16px 12px; }
+  .el-dialog__body { padding: 16px; }
+  .el-dialog__footer { padding: 12px 16px 16px; }
+  .el-dialog__footer .el-button, .el-dialog .el-input__wrapper, .el-dialog .el-select__wrapper { min-height: var(--control-hit-size); }
 }
 .el-dialog, .el-message-box { max-width: calc(100vw - 24px); }
 

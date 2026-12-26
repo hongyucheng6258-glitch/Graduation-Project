@@ -65,8 +65,11 @@ async function submit() {
 </script>
 
 <style scoped>
-.change-password { width: 100%; max-width: 400px; }
-h1 { margin: 0 0 8px; }
-p { margin: 0 0 20px; color: var(--ink-2); }
-[role="alert"] { color: var(--danger, #b42318); }
+.change-password { width: 100%; max-width: 440px; min-width: 0; }
+h1 { margin: 0 0 10px; font-family: var(--font-display); font-size: clamp(26px, 3vw, 34px); line-height: 1.25; color: var(--ink); }
+p { margin: 0 0 20px; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.7; }
+[role="alert"] { color: var(--error); background: var(--error-soft); padding: 10px 12px; border-radius: var(--r-sm); }
+.change-password :deep(.el-form-item__label) { color: var(--ink-2); font-weight: 600; }
+.change-password :deep(.el-input__wrapper), .change-password :deep(.el-button) { min-height: var(--ui-touch); }
+@media(max-width: 640px) { .change-password :deep(.el-form > .el-button) { width: 100%; margin: 0 0 8px; } }
 </style>

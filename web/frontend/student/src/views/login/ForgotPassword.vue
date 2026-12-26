@@ -165,7 +165,7 @@ onMounted(() => {
   align-items: center;
   gap: 12px;
 }
-.brand-link, .back-link { display: inline-flex; align-items: center; gap: 9px; font-weight: 650; }
+.brand-link, .back-link { display: inline-flex; align-items: center; gap: 9px; min-height: var(--ui-touch); font-weight: 650; }
 .brand-link { color: var(--ink); }
 .brand-mark { display: grid; grid-template-columns: repeat(2, 5px); gap: 2px; background: var(--brand); padding: 8px; border-radius: 8px; }
 .brand-mark i { height: 5px; background: white; border-radius: 1px; }
@@ -180,7 +180,7 @@ onMounted(() => {
   border: 1px solid var(--line);
   border-radius: 22px;
   overflow: hidden;
-  box-shadow: 0 20px 52px rgba(25, 54, 112, .12);
+  box-shadow: var(--shadow-lg);
 }
 .recovery-guide {
   display: flex;
@@ -196,15 +196,18 @@ onMounted(() => {
 .guide-content b, .guide-content small { display: block; }
 .guide-content small { color: #e0e9ff; margin-top: 4px; line-height: 1.55; }
 .recovery-panel { min-width: 0; padding: clamp(22px, 4vw, 48px); }
-.panel-heading h1 { font-size: clamp(26px, 4vw, 38px); line-height: 1.2; }
+.panel-heading h1 { font-family: var(--font-display); font-size: clamp(26px, 4vw, 38px); line-height: 1.25; }
 .panel-heading { margin-bottom: 18px; }
 p { margin: 10px 0; color: var(--ink-2); line-height: 1.6; }
 .identity-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.recovery-panel :deep(.el-input__wrapper) { min-height: 40px; }
+.recovery-panel :deep(.el-input__wrapper), .recovery-panel :deep(.el-button), .recovery-panel :deep(.el-tabs__item) { min-height: var(--ui-touch); }
+.recovery-panel :deep(.el-form-item__label) { color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; }
+.recovery-panel :deep(.el-textarea__inner) { font-size: var(--fs-sm); line-height: 1.65; }
+.recovery-panel :deep(.el-form-item) { margin-bottom: 20px; }
 .recovery-panel :deep(.el-tabs__item) { padding-inline: clamp(8px, 1.35vw, 20px); }
 .captcha-line { display: flex; align-items: stretch; width: 100%; gap: 8px; }
 .captcha-line .el-input { min-width: 0; }
-.captcha-line button { min-width: 105px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--brand-strong); cursor: pointer; }
+.captcha-line button { min-width: 105px; min-height: var(--ui-touch); border: 1px solid var(--line); border-radius: 8px; background: var(--surface-2); color: var(--brand-strong); cursor: pointer; }
 .captcha-line img { display: block; width: 105px; border-radius: 7px; }
 .secret, .result { margin: 14px 0; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2); overflow-wrap: anywhere; }
 .result[data-status='APPROVED'], .secret { border-color: var(--brand-line); background: var(--brand-soft); }
@@ -218,6 +221,18 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline
   .guide-content h2 { font-size: 16px; margin-bottom: 10px; }
   .guide-content ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .guide-content li { padding-inline-start: 6px; font-size: 12px; }
-  .guide-content small { display: none; }
+  .guide-content small { display: block; font-size: var(--fs-cap); }
+  .recovery-panel { padding: 18px; }
+  .recovery-panel :deep(.el-tabs__item) { padding-inline: 9px; }
+  .recovery-panel :deep(.el-form > .el-button) { width: 100%; }
 }
+@media(max-width: 360px) {
+  .recovery-page { padding-inline: 12px; }
+  .recovery-panel { padding: 14px; }
+  .identity-fields { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .guide-content ol { grid-template-columns: minmax(0, 1fr); }
+}
+.recovery-panel :deep(.el-button--primary:not(.is-link):not(.is-text):not(.is-plain):not(.is-disabled)) { --el-button-bg-color: var(--brand); --el-button-border-color: var(--brand); --el-button-text-color: var(--brand-ink); --el-button-hover-bg-color: var(--brand-strong); --el-button-hover-border-color: var(--brand-strong); --el-button-hover-text-color: var(--brand-ink); --el-button-active-bg-color: var(--brand-strong); --el-button-active-border-color: var(--brand-strong); --el-button-active-text-color: var(--brand-ink); }
+.recovery-panel :deep(.el-tabs__active-bar) { background: var(--brand); }
+.recovery-panel :deep(.el-tabs__item.is-active) { color: var(--brand-strong); font-weight: 650; }
 </style>

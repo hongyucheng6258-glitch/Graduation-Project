@@ -1,5 +1,5 @@
 <template>
-  <el-form label-position="top" @submit.prevent="submit">
+  <el-form class="phone-account-form" label-position="top" @submit.prevent="submit">
     <p class="hint">测试验证码显示在浏览器开发者工具的控制台。</p>
     <el-form-item label="手机号">
       <el-input v-model.trim="form.phone" type="tel" maxlength="11" autocomplete="tel" />
@@ -69,5 +69,9 @@ onUnmounted(() => clearInterval(timer))
 </script>
 
 <style scoped>
-.hint { color: var(--ink-2); font-size: 13px; margin-bottom: 14px; }
+.hint { color: var(--ink-2); background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); font-size: var(--fs-xs); line-height: 1.6; padding: 10px 12px; margin-bottom: 14px; }
+.phone-account-form :deep(.el-input__wrapper), .phone-account-form :deep(.el-button) { min-height: var(--ui-touch); }
+.phone-account-form :deep(.el-input-group__append) { padding: 0; background: var(--brand-soft); }
+.phone-account-form :deep(.el-input-group__append .el-button) { margin: 0; padding-inline: 12px; color: var(--brand-strong); font-size: var(--fs-xs); }
+.phone-account-form > .el-button { width: 100%; }
 </style>

@@ -125,7 +125,10 @@ async function submit() {
 
 <style scoped>
 .el-radio-group { margin-bottom: 18px; }
+.el-radio-group :deep(.el-radio-button__inner) { display: inline-flex; align-items: center; min-height: var(--ui-touch); padding-inline: 16px; }
 .el-select { width: 100%; }
+.el-select :deep(.el-select__wrapper), :deep(.el-input__wrapper) { min-height: var(--ui-touch); }
 .option { display: flex; align-items: center; gap: 8px; }
-.actions { display: flex; justify-content: flex-end; padding-top: 4px; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; padding-top: 4px; gap: 8px; }
+.actions :deep(.el-button) { min-height: var(--ui-touch); margin-left: 0; }
 </style>

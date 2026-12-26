@@ -3,6 +3,7 @@
     v-model="visible"
     title="⚡ 快速收录错题"
     width="620px"
+    class="wrong-ui-dialog"
     :close-on-click-modal="false"
     append-to-body
   >
@@ -247,31 +248,10 @@ async function saveAndContinue() {
 </script>
 
 <style scoped>
-.tip {
-  margin: 0 0 12px;
-  font-size: 12px;
-  color: var(--ink-3, #909399);
-}
-.img-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-}
-.hint {
-  font-size: 12px;
-  color: var(--ink-3, #909399);
-}
-.hint.warn {
-  color: #e6a23c;
-}
-.q-img {
-  max-width: 100%;
-  max-height: 180px;
-  border-radius: 6px;
-  margin-top: 8px;
-}
-.advanced {
-  margin-bottom: 8px;
-}
+.tip { margin: 0 0 16px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--campus-warm); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.65; }
+.img-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-width: 0; }
+.hint { font-size: var(--fs-xs); color: var(--ink-3); overflow-wrap: anywhere; }
+.hint.warn { color: var(--campus-clay); }
+.q-img { max-width: 100%; max-height: 180px; border-radius: var(--r-sm); margin-top: 8px; }
+.advanced { margin-bottom: 8px; }
 </style>

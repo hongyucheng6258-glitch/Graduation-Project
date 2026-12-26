@@ -138,3 +138,57 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 
 /* 头像首字：浅色底 + 深色字，明暗两套都过对比度 */
 .el-avatar { background: var(--brand-soft); color: var(--brand-strong); font-weight: 650; }
+
+/* 第二期内容页 UI：显式 class opt-in，避免改变 AI 工作台和其他未迁移页面。 */
+.campus-task-header .el-button--primary:not(.is-disabled),
+.campus-publish .el-button--primary:not(.is-disabled):not(.is-text):not(.is-plain),
+.campus-detail-dialog .el-button--primary:not(.is-disabled):not(.is-plain):not(.is-text) {
+  --el-button-bg-color: var(--brand);
+  --el-button-border-color: var(--brand);
+  --el-button-text-color: var(--brand-ink);
+  --el-button-hover-bg-color: var(--brand-strong);
+  --el-button-hover-border-color: var(--brand-strong);
+  --el-button-hover-text-color: var(--brand-ink);
+  --el-button-active-bg-color: var(--brand-strong);
+  --el-button-active-border-color: var(--brand-strong);
+}
+.campus-task-header .el-button { min-height: var(--ui-control); font-size: var(--fs-sm); }
+.campus-publish { min-width: 0; }
+.campus-publish > .el-card { border-color: var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
+.campus-publish > .el-card > .el-card__header { padding: 18px 24px; background: linear-gradient(115deg, var(--campus-warm), var(--surface)); border-bottom-color: var(--line); }
+.campus-publish > .el-card > .el-card__header h3 { font-size: var(--fs-h3); font-weight: 650; }
+.campus-publish > .el-card > .el-card__body { padding: 24px; min-width: 0; }
+.campus-publish .el-alert { border-radius: var(--r-sm); }
+.campus-publish .el-alert__title { font-size: var(--fs-sm); line-height: 1.6; }
+.campus-publish .el-form { margin: 0 auto; }
+.campus-publish .el-form-item { margin-bottom: 20px; }
+.campus-publish .el-form-item__label { min-height: var(--ui-control); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; line-height: var(--ui-control); }
+.campus-publish .el-form-item__content { min-width: 0; }
+.campus-publish .el-input, .campus-publish .el-select, .campus-publish .el-date-editor { --el-input-height: var(--ui-control); min-width: 0; }
+.campus-publish .el-input__wrapper, .campus-publish .el-select__wrapper { min-height: var(--ui-control); }
+.campus-publish .el-textarea__inner { font-size: var(--fs-sm); line-height: 1.75; }
+.campus-publish .el-button { min-height: var(--ui-control); }
+.campus-publish .el-radio-group { flex-wrap: wrap; }
+.campus-publish .publish-actions, .campus-publish .el-form > .el-form-item:last-child { padding-top: 14px; border-top: 1px solid var(--line); margin-bottom: 0; }
+.campus-publish .el-divider { margin-block: 24px; border-color: var(--line); }
+.campus-detail-dialog { max-width: calc(100vw - 24px); border-radius: var(--r-lg); }
+.campus-detail-dialog .el-dialog__title { font-weight: 650; font-size: var(--fs-h3); }
+.campus-detail-dialog .el-dialog__body { font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; }
+.campus-detail-dialog .el-dialog__footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.campus-detail-dialog .el-dialog__footer .el-button { margin-left: 0; min-height: var(--ui-control); }
+.campus-detail-dialog .el-table { max-width: 100%; }
+@media (max-width: 640px) {
+  .campus-task-header .el-button, .campus-publish .el-button, .campus-detail-dialog .el-dialog__footer .el-button { min-height: var(--ui-touch); }
+  .campus-publish > .el-card > .el-card__header { padding: 14px 16px; }
+  .campus-publish > .el-card > .el-card__body { padding: 14px 12px; }
+  .campus-publish .el-form-item { display: flex; flex-direction: column; align-items: stretch; margin-bottom: 16px; }
+  .campus-publish .el-form-item .el-form-item__label { width: 100% !important; height: auto; min-height: 0; line-height: 1.5; justify-content: flex-start; align-self: flex-start; text-align: left; padding: 0 0 6px; }
+  .campus-publish .el-form-item__content { margin-left: 0 !important; width: 100%; }
+  .campus-publish .el-form-item__content :is(.el-select, .el-date-editor:not(.el-input__wrapper), .el-input-number) { max-width: 100%; }
+  .campus-publish .el-form-item__content > .el-date-editor { width: 100%; }
+  .campus-publish .el-input__wrapper, .campus-publish .el-select__wrapper { min-height: var(--ui-touch); }
+  .campus-publish .el-input, .campus-publish .el-select, .campus-publish .el-date-editor { --el-input-height: var(--ui-touch); }
+  .campus-publish .el-radio { min-height: var(--ui-touch); margin-right: 12px; }
+  .campus-publish .publish-actions .el-form-item__content, .campus-publish .el-form > .el-form-item:last-child .el-form-item__content { gap: 8px; }
+  .campus-publish .publish-actions .el-button, .campus-publish .el-form > .el-form-item:last-child .el-button { flex: 1 1 auto; margin-left: 0; }
+}

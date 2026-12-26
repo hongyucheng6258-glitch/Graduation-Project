@@ -192,47 +192,40 @@ onMounted(() => {
 </script>
 
 <style scoped>
-.search-page { max-width: 920px; margin-inline: auto; }
-.search-form { display: flex; gap: 8px; margin-bottom: 14px; }
-.search-form input {
-  flex: 1; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--line);
-  border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font: inherit;
-}
-.search-form input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
-.search-form button { flex: none; }
-.search-scopes { display: flex; flex-wrap: wrap; gap: 6px; }
-.search-scopes a {
-  padding: 5px 10px; border: 1px solid var(--line); border-radius: 99px;
-  background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); text-decoration: none;
-}
-.search-scopes a:hover, .search-scopes a[aria-current] {
-  border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-strong);
-}
+.search-page { max-width: 1040px; margin-inline: auto; min-width: 0; }
+.search-form { display: flex; gap: 8px; padding: 10px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
+.search-form input { flex: 1; min-width: 0; height: var(--control-hit-size); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font: var(--fs-sm)/1.5 var(--font-sans); }
+.search-form input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; background: var(--surface); }
+.search-form input::placeholder { color: var(--ink-3); }
+.search-form .btn { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: var(--control-hit-size); min-width: 72px; padding: 0 14px; border: 1px solid var(--brand); border-radius: var(--r-sm); background: var(--brand); color: var(--brand-ink); font: 650 var(--fs-sm)/1.5 var(--font-sans); cursor: pointer; }
+.search-form .btn:hover { background: var(--brand-strong); }
+.search-scopes { display: flex; flex-wrap: wrap; gap: 8px; }
+.search-scopes a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-compact-size); padding: 5px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink-2); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
+.search-scopes a:hover, .search-scopes a[aria-current] { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-strong); }
 .search-state, .result-status, .group-state { color: var(--ink-3); font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.search-state { padding: 22px 0; }
-.result-status { margin: 15px 0 9px; }
-.result-group { margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-.result-group header { display: flex; align-items: baseline; gap: 8px; padding: 10px 14px; }
-.result-group h2 { margin: 0; font-size: 15px; }
+.search-state { margin: 16px 0; padding: 20px 16px; text-align: center; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.result-status { margin: 16px 0 10px; }
+.result-group { margin-bottom: 14px; min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow: hidden; box-shadow: var(--shadow-sm); }
+.result-group header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; background: var(--surface-2); }
+.result-group h2 { margin: 0; font-size: var(--fs-body); color: var(--ink); }
 .result-group header span, .result-pager { color: var(--ink-3); font-size: var(--fs-xs); }
 .result-group ul { margin: 0; padding: 0; list-style: none; }
-.result-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 14px;
-  border-top: 1px solid var(--line); color: var(--ink); text-decoration: none;
-}
+.result-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 62px; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--ink); text-decoration: none; }
 .result-row:hover, .result-row:focus-visible { background: var(--surface-2); }
+.result-row:focus-visible { outline-offset: -3px; }
 .result-row:target { background: var(--brand-soft); outline: 2px solid var(--brand); outline-offset: -2px; }
 .result-row div { min-width: 0; }
-.result-row strong, .result-row small {
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+.result-row strong { display: block; font-size: var(--fs-body); line-height: 1.45; overflow-wrap: anywhere; }
+.result-row small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; margin-top: 4px; color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.55; }
+.result-arrow { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand-strong); font-weight: 600; }
+.group-state, .result-pager { margin: 0; padding: 10px 16px; }
+.result-pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); }
+.result-pager button, .group-state button { min-height: var(--control-compact-size); padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--brand-strong); font-weight: 600; cursor: pointer; }
+.result-pager button:disabled { color: var(--ink-3); opacity: .7; cursor: default; }
+@media (max-width: 640px) {
+ .search-form { padding: 8px; }
+ .search-form .btn { min-width: 60px; padding-inline: 10px; }
+ .search-scopes a, .result-pager button, .group-state button { min-height: var(--control-hit-size); }
+ .result-group header, .result-row { padding: 12px; }
 }
-.result-row strong { font-size: var(--fs-sm); }
-.result-row small { margin-top: 3px; color: var(--ink-3); }
-.result-arrow { color: var(--brand-strong); }
-.group-state, .result-pager { margin: 0; padding: 8px 14px; }
-.result-pager { display: flex; align-items: center; justify-content: end; gap: 8px; }
-.result-pager button, .group-state button {
-  padding: 3px 6px; border: 0; background: transparent; color: var(--brand-strong); cursor: pointer;
-}
-.result-pager button:disabled { color: var(--ink-3); cursor: default; }
 </style>

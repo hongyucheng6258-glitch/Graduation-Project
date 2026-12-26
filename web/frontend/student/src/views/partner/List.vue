@@ -1,12 +1,9 @@
 <template>
   <div v-if="loadError" class="load-error" role="alert"><span>{{ loadError }}</span><button type="button" class="text-btn" @click="load">重新加载</button></div>
   <div class="partner-list">
-    <WtPageHeader title="学习搭子" subtitle="按学科与目标找到一起自习的人。">
-      <el-button type="primary" @click="goPublish">＋ 发布需求</el-button>
-    </WtPageHeader>
-    <WtFeature image="/images/generated-study-partner.webp" title="今天的难题，一起解。" reverse
-      description="学习搭子、互助问答、代码纠错与错题复习。">
-      <a class="btn primary" href="#partner-results">匹配学习搭子</a>
+    <WtFeature image="/images/generated-study-partner.webp" title="学习搭子"
+      description="按学科和目标，找到一起自习的人。">
+      <button class="btn primary" type="button" @click="goPublish">＋ 发布需求</button>
       <RouterLink class="btn" to="/qa">互助问答</RouterLink>
       <RouterLink class="btn" to="/ai/chat">向 AI 提问</RouterLink>
     </WtFeature>
@@ -54,7 +51,6 @@
 import { useListState } from '../../utils/list-state'
 import { ref } from 'vue'
 import WtFeature from '../../components/wt/WtFeature.vue'
-import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { useRouter } from 'vue-router'
 import EmptyBox from '../../components/EmptyBox.vue'
 import { listPartner } from '../../api/partner'
@@ -122,76 +118,42 @@ async function invite(partner) {
 load()
 </script>
 
+<style scoped src="../../styles/collection.css"></style>
 <style scoped>
 #partner-results { scroll-margin-top: 84px; }
-.partner-list { max-width: 1100px; margin-inline: auto; }
-.collection-search { width: min(100%, 290px); }
-.collection-count { margin: 0 0 7px; color: var(--ink-3); font-size: 12px; }
-.toolbar {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  align-items: center;
-  padding: 11px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-}
-.subject-filters { display: flex; flex-wrap: wrap; gap: 8px; }
-.subject-filter {
-  padding: 6px 14px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--ink-2);
-  font: inherit;
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  cursor: pointer;
-}
-.subject-filter:hover, .subject-filter[aria-pressed='true'] { border-color: var(--brand-line); }
-.subject-filter[aria-pressed='true'] { background: var(--brand-soft); color: var(--brand-strong); }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 16px; }
+.partner-list { max-width: 1100px; margin-inline: auto; min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
 .p-card {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 20px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  overflow-wrap: anywhere;
+  display: flex; flex-direction: column; min-width: 0; padding: 20px;
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface); box-shadow: var(--shadow-sm); overflow-wrap: anywhere;
 }
+.p-card:focus-within { border-color: var(--brand-line); }
 .subject {
-  display: inline-block;
-  padding: 2px 7px;
-  border: 1px solid var(--brand-line);
-  border-radius: 6px;
-  /* 学科标签用品牌蓝：紫色在本产品里代表"身份徽章"，避免语义冲突 */
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  font-size: var(--fs-xs);
-  font-weight: 600;
+  display: inline-block; padding: 4px 10px; border-radius: var(--r-pill);
+  background: var(--campus-leaf-soft); color: var(--campus-leaf);
+  font-size: var(--fs-xs); font-weight: 600;
 }
-.goal { margin: 6px 0 0; color: var(--ink); font-size: 17px; }
-.intro {
-  margin: 8px 0 0;
-  font-size: var(--fs-sm);
-  color: var(--ink-2);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.goal { margin: 9px 0 0; color: var(--ink); font-size: var(--fs-h3); line-height: 1.45; }
+.intro { margin: 8px 0 0; font-size: var(--fs-sm); line-height: 1.65; color: var(--ink-2); white-space: pre-wrap; }
+.meta {
+  display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; padding: 10px 12px;
+  border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs);
 }
-.meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; font-size: var(--fs-xs); color: var(--ink-3); }
-.card-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 12px; }
-.p-card__author { display: inline-flex; align-items: center; min-width: 0; gap: 6px; color: var(--ink-2); font-size: 12px; text-decoration: none; }
+.meta span { min-width: 0; }
+.card-actions {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  margin-top: auto; padding-top: 16px;
+}
+.p-card__author { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: var(--ui-control); color: var(--ink-2); font-size: var(--fs-xs); text-decoration: none; }
 .p-card__author:hover { color: var(--brand-strong); }
 .p-card__author :deep(.el-avatar) { flex: none; background: var(--brand-soft); color: var(--brand-strong); }
+.card-actions :deep(.el-button) { min-height: var(--ui-control); font-size: var(--fs-xs); padding-inline: 14px; }
 @media (max-width: 640px) {
-  .grid { grid-template-columns: minmax(0, 1fr); }
-  .p-card { padding: 13px; }
-  .collection-search { width: 100%; }
+  .grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .p-card { padding: 15px; }
+  .goal { font-size: 17px; }
+  .card-actions { padding-top: 12px; }
+  .p-card__author, .card-actions :deep(.el-button) { min-height: var(--ui-touch); }
 }
 </style>

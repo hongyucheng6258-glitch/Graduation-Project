@@ -1,23 +1,15 @@
 <template>
   <div v-if="loadError" class="load-error" role="alert"><span>{{ loadError }}</span><button type="button" class="text-btn" @click="load">重新加载</button></div>
   <div class="activity-page">
-    <section class="collection-head">
-      <div>
-        <h1>校园活动</h1>
-        <p>发现热爱，也遇见一起参与的人。</p>
-      </div>
-      <div class="header-actions">
-        <RouterLink class="btn" to="/activity/my-signup">我的报名</RouterLink>
-        <button type="button" class="btn primary" @click="goPublish">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-          发布活动
-        </button>
-      </div>
-    </section>
+    <WtFeature image="/images/generated-activity-campus.webp" title="校园活动"
+      description="发现喜欢的活动，和同学一起出发。">
+      <button type="button" class="btn primary" @click="goPublish">＋ 发布活动</button>
+      <RouterLink class="btn" to="/activity/my-signup">我的报名</RouterLink>
+    </WtFeature>
 
     <!-- 工具栏 -->
     <div class="toolbar">
-      <div class="chips" aria-label="活动分类">
+      <div class="chips" role="group" aria-label="活动分类">
         <button type="button" class="chip" :class="{ active: !category }" :aria-pressed="!category" @click="selectCategory('')">全部</button>
         <button v-for="c in categories" :key="c" type="button" class="chip" :class="{ active: category === c }"
           :aria-pressed="category === c" @click="selectCategory(c)">{{ c }}</button>
@@ -26,16 +18,14 @@
         <template #append><el-button @click="search">搜索</el-button></template>
       </el-input>
     </div>
-    <div class="scope-tabs" role="tablist" aria-label="活动范围">
-      <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'current' }" :aria-selected="scope === 'current'" @click="switchScope('current')">进行中</button>
-      <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'past' }" :aria-selected="scope === 'past'" @click="switchScope('past')">往期回顾</button>
-    </div>
-
     <div class="result-heading">
-      <h2>{{ category || '活动列表' }}</h2>
-      <span v-if="!loading && !loadError">{{ total }} 场活动</span>
+      <div class="scope-tabs" role="tablist" aria-label="活动范围">
+        <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'current' }" :aria-selected="scope === 'current'" @click="switchScope('current')">进行中</button>
+        <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'past' }" :aria-selected="scope === 'past'" @click="switchScope('past')">往期回顾</button>
+      </div>
+      <span v-if="!loading && !loadError" role="status">{{ total }} 场活动</span>
     </div>
-    <div class="grid photo-feed activity-grid" v-loading="loading">
+    <div v-if="!loadError && (loading || list.length)" class="grid photo-feed activity-grid" v-loading="loading">
       <RouterLink
         v-for="a in list"
         :key="a.id"
@@ -76,7 +66,9 @@
         </div>
       </RouterLink>
     </div>
-    <EmptyBox v-if="!loadError && !loading && !list.length" :description="scope === 'past' ? '还没有往期活动' : (keyword || category ? '没有找到符合条件的活动' : '还没有进行中的活动')" />
+    <EmptyBox v-if="!loadError && !loading && !list.length" :description="scope === 'past' ? '还没有往期活动' : (keyword || category ? '没有找到符合条件的活动' : '还没有进行中的活动')">
+      <button v-if="scope === 'current'" type="button" class="btn" @click="switchScope('past')">查看往期活动</button>
+    </EmptyBox>
     <el-pagination
       v-model:current-page="pageNum"
       :total="total"
@@ -117,6 +109,7 @@
 </template>
 
 <script setup>
+import WtFeature from '../../components/wt/WtFeature.vue'
 import { useListState } from '../../utils/list-state'
 import { ref, watch } from 'vue'
 import dayjs from 'dayjs'
@@ -142,7 +135,7 @@ const total = ref(0)
 const loading = ref(false)
 const loadError = ref('')
 let loadSequence = 0
-const restoredListState = useListState('activity', { pageNum, keyword, category })
+const restoredListState = useListState('activity', { pageNum, keyword, category, scope })
 const recList = ref([])
 const recLoading = ref(false)
 
@@ -187,9 +180,11 @@ function search() {
 /** 进行中 / 往期回顾切换 */
 function switchScope(next) {
   if (scope.value === next) return
-  scope.value = next
-  pageNum.value = 1
-  load()
+  router.replace({ query: {
+    ...route.query,
+    scope: next === 'past' ? 'past' : undefined,
+    q: keyword.value || undefined
+  } })
 }
 
 async function load() {
@@ -219,9 +214,10 @@ function goPublish() {
 
 let initialSearchWatch = true
 watch(
-  () => route.query.q,
-  (q) => {
+  [() => route.query.q, () => route.query.scope],
+  ([q, requestedScope]) => {
     if (!initialSearchWatch || !restoredListState) {
+      scope.value = requestedScope === 'past' ? 'past' : 'current'
       keyword.value = String(q || '')
       pageNum.value = 1
     }
@@ -232,154 +228,88 @@ watch(
 )
 </script>
 
+<style scoped src="../../styles/collection.css"></style>
 <style scoped>
 .activity-page { min-width: 0; container-type: inline-size; }
-.collection-head, .header-actions, .result-heading { display: flex; align-items: center; gap: 12px; }
-.collection-head {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  padding-bottom: 20px;
-  margin-bottom: 18px;
-  border-bottom: 1px solid var(--line);
-}
-.collection-head h1 { margin: 0 0 6px; color: var(--ink); font-size: clamp(26px, 3vw, 36px); line-height: 1.18; }
-.collection-head p { margin: 0; color: var(--ink-3); font-size: var(--fs-sm); }
-.header-actions { flex-wrap: wrap; gap: 8px; }
-.header-actions .btn { min-height: 36px; padding: 0 12px; }
-.header-actions svg { width: 15px; height: 15px; }
-.toolbar {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 10px 16px;
-}
-.activity-search { width: min(100%, 270px); }
-.scope-tabs { display: inline-flex; gap: 4px; margin-top: 14px; padding: 3px; border-radius: 999px; background: var(--surface-2); }
+.scope-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
 .scope-tab {
-  padding: 5px 14px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--ink-3);
-  font: inherit;
-  font-size: var(--fs-xs);
-  cursor: pointer;
+  min-height: var(--ui-control, 40px); padding: 5px 14px; border: 0; border-radius: var(--r-xs);
+  background: transparent; color: var(--ink-3); font: inherit; font-size: var(--fs-sm); cursor: pointer;
   transition: background .2s, color .2s;
 }
 .scope-tab:hover { color: var(--ink); }
-.scope-tab.active { background: var(--surface); color: var(--ink); font-weight: 650; box-shadow: var(--shadow-sm); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.chip {
-  padding: 6px 13px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font: inherit;
-  font-size: var(--fs-xs);
-  cursor: pointer;
-}
-.chip:hover { border-color: var(--brand-line); }
-.chip.active { background: var(--brand-soft); color: var(--brand-strong); border-color: var(--brand-line); font-weight: 650; }
-.result-heading { justify-content: space-between; align-items: baseline; margin: 22px 0 12px; }
-.result-heading h2 { margin: 0; color: var(--ink); font-size: 18px; }
-.result-heading span { color: var(--ink-3); font-size: 12px; }
-.rec-card:hover { border-color: var(--brand-line); box-shadow: var(--shadow-sm); }
-.rec-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
-.activity-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-.activity-grid .event-cover { aspect-ratio: 16 / 9; }
-@media (max-width: 900px) { .activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 600px) { .activity-grid { grid-template-columns: minmax(0, 1fr); } }
+.scope-tab.active { background: var(--surface); color: var(--brand-strong); font-weight: 650; box-shadow: var(--shadow-sm); }
+.result-heading { display: flex; gap: var(--s-3); justify-content: space-between; align-items: center; margin: 18px 0 var(--s-3); }
+.result-heading span { color: var(--ink-3); font-size: var(--fs-xs); }
+.activity-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
+.activity-grid .event-cover { aspect-ratio: 16 / 9; border-radius: 0; }
 .event-card {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  transition: border-color .18s, box-shadow .18s;
+  display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface); box-shadow: var(--shadow-sm); transition: border-color .18s, box-shadow .18s;
 }
-.event-card:hover { border-color: var(--brand-line); box-shadow: var(--shadow-sm); }
-.item-body { display: flex; flex: 1; flex-direction: column; gap: 10px; min-width: 0; padding: 12px 14px; }
+.event-card:hover { border-color: var(--brand-line); box-shadow: var(--shadow-md); }
+.item-body { display: flex; flex: 1; flex-direction: column; gap: 9px; min-width: 0; padding: 14px 16px; }
 .item-body h3 {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  min-block-size: 2.8em;
-  overflow: hidden;
-  overflow-wrap: anywhere;
-  margin: 0;
-  color: var(--ink);
-  font-size: 17px;
-  font-weight: 700;
-  line-height: 1.4;
+  overflow-wrap: anywhere; margin: 0; color: var(--ink); font-size: var(--fs-h3); font-weight: 650; line-height: 1.4;
 }
 .event-card:hover h3 { color: var(--brand-strong); }
-.event-details { display: grid; gap: 4px; }
-.item-meta { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--ink-2); font-size: 12px; line-height: 1.45; }
-.item-meta .el-icon { flex: none; color: var(--ink-3); font-size: 14px; }
-.item-meta :is(span, time) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.event-date { color: var(--brand-strong); font-weight: 600; }
+.event-details { display: grid; gap: 5px; }
+.item-meta { display: flex; align-items: flex-start; gap: 7px; min-width: 0; color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.5; }
+.item-meta .el-icon { flex: none; color: var(--ink-3); font-size: 15px; margin-top: 3px; }
+.item-meta :is(span, time) { min-width: 0; overflow-wrap: anywhere; }
+.event-date { color: var(--campus-leaf, var(--brand-strong)); font-weight: 600; }
 .event-date .el-icon { color: inherit; }
-.event-status { padding: 3px 10px; border-radius: var(--r-pill); color: var(--ink-2); background: var(--surface); font-size: var(--fs-cap); font-weight: 650; }
+.event-status { padding: 4px 10px; border-radius: var(--r-pill); color: var(--ink-2); background: var(--surface); font-size: var(--fs-xs); font-weight: 650; }
 .event-status.open { background: var(--success-soft); color: var(--success); }
-.event-footer { padding-top: 9px; border-top: 1px solid var(--line); }
-.event-tags { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-.event-category {
-  min-width: 0;
-  padding: 2px 7px;
-  overflow: hidden;
-  border-radius: var(--r-pill);
-  background: var(--surface-2);
-  color: var(--ink-2);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.event-count, .deadline { color: var(--ink-3); font-size: 11px; font-variant-numeric: tabular-nums; }
-.event-count { white-space: nowrap; }
-.event-count strong { color: var(--ink-2); }
-.deadline { display: flex; flex-wrap: wrap; gap: 2px 5px; margin: 6px 0 0; line-height: 1.4; }
+.event-footer { margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line); }
+.event-tags { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 8px; }
+.event-category { min-width: 0; padding: 2px 8px; border-radius: var(--r-pill); background: var(--campus-warm, var(--surface-2)); color: var(--ink-2); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.event-count, .deadline { color: var(--ink-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.event-count strong { color: var(--ink); }
+.deadline { display: flex; flex-wrap: wrap; gap: 2px 5px; margin: 6px 0 0; line-height: 1.45; }
 .event-cover :deep(.event-art) { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
 .event-cover :deep(.event-art-copy) { display: none; }
-.event-cover :deep(.event-graphic) {
-  inset: 50% auto auto 50%;
-  width: 72%;
-  height: 72%;
-  translate: -50% -50%;
-}
+.event-cover :deep(.event-graphic) { inset: 50% auto auto 50%; width: 72%; height: 72%; translate: -50% -50%; }
+:root[data-theme="dark"] .event-cover > img { filter: brightness(.88) contrast(1.04) saturate(.95); }
 .page-bar { justify-content: center; margin-top: 13px; }
 
-.rec-block { margin: 22px 0; padding: 13px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
-.rec-head { display: flex; align-items: center; gap: 8px 11px; flex-wrap: wrap; }
-.rec-head b { display: inline-flex; align-items: center; gap: 5px; color: var(--brand-strong); font-size: var(--fs-sm); }
-.rec-head b svg { width: 15px; height: 15px; }
-.rec-head span { font-size: var(--fs-cap); color: var(--ink-3); }
-.rec-head .el-button { margin-inline-start: auto; }
-.rec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
-.rec-card { display: block; min-width: 0; padding: 10px; border: 1px solid var(--line); border-radius: 9px; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.rec-block { margin: 22px 0; padding: var(--s-4); border: 1px solid var(--brand-line); border-radius: var(--r-md); background: linear-gradient(115deg, var(--campus-leaf-soft, var(--surface-2)), var(--surface) 74%); }
+.rec-head { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.rec-head b { display: inline-flex; align-items: center; gap: 6px; color: var(--brand-strong); font-size: var(--fs-body); }
+.rec-head b svg { width: 16px; height: 16px; }
+.rec-head span { font-size: var(--fs-xs); color: var(--ink-2); }
+.rec-head .el-button { margin-inline-start: auto; min-height: var(--ui-touch, 44px); }
+.rec-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-3); margin-top: var(--s-3); }
+.rec-card { display: block; min-width: 0; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--r-sm); color: var(--ink); background: var(--surface); text-decoration: none; overflow-wrap: anywhere; }
+.rec-card:hover { border-color: var(--brand-line); box-shadow: var(--shadow-sm); }
+.rec-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .rec-card__top, .rec-meta { display: flex; flex-wrap: wrap; gap: 5px 8px; align-items: center; }
 .rec-card__top b { font-size: var(--fs-sm); }
-.rec-cat, .rec-meta { color: var(--ink-3); font-size: var(--fs-cap); }
-.rec-reason { margin: 5px 0; font-size: var(--fs-cap); color: var(--ink-2); }
+.rec-cat, .rec-meta { color: var(--ink-3); font-size: var(--fs-xs); }
+.rec-reason { margin: 6px 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; }
 
-@container (max-width: 1020px) {
-  .activity-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@container (max-width: 900px) {
+  .activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .rec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @container (max-width: 640px) {
-  .activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .collection-head { padding-bottom: 13px; margin-bottom: 13px; }
-  .activity-search { width: 100%; }
-  .chip { padding: 4px 10px; }
-  .result-heading { margin-top: 16px; }
-  .item-body { gap: 8px; padding: 9px; }
-  .item-body h3 { font-size: 15px; }
-  .item-meta { gap: 4px; font-size: 11px; }
-  .item-meta .el-icon { font-size: 12px; }
-  .event-tags { gap: 4px; }
-  .event-category { padding-inline: 5px; }
+  .scope-tab { min-height: var(--ui-touch, 44px); }
+  .result-heading { margin-top: 14px; }
+  .activity-grid { gap: var(--s-3); }
+  .item-body { gap: 8px; padding: 12px; }
+  .item-body h3 { font-size: 16px; }
   .rec-grid { grid-template-columns: minmax(0, 1fr); }
+  .rec-head .el-button { margin-inline-start: 0; }
+}
+@container (max-width: 480px) {
+  .activity-grid { grid-template-columns: minmax(0, 1fr); }
+  .event-card { display: grid; grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
+  .activity-grid .event-cover { aspect-ratio: auto; min-height: 144px; align-self: stretch; }
+  .event-status { top: 7px; left: 7px; padding: 3px 7px; }
+  .item-body { padding: 11px 12px; }
+}
+@container (max-width: 300px) {
+  .event-card { display: flex; }
+  .activity-grid .event-cover { aspect-ratio: 16 / 9; min-height: 0; }
 }
 </style>

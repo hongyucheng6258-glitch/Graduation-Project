@@ -2,51 +2,60 @@
 defineProps({
   image: { type: String, required: true },
   title: { type: String, required: true },
-  description: { type: String, required: true },
-  reverse: Boolean
+  description: { type: String, required: true }
 })
 </script>
 
 <template>
-  <section class="feature" :class="{ reverse }">
-    <div class="media"><img :src="image" alt="" loading="lazy" /></div>
+  <header class="feature">
+    <img :src="image" alt="" />
     <div class="copy">
-      <h2>{{ title }}</h2>
+      <h1>{{ title }}</h1>
       <p>{{ description }}</p>
       <div class="actions"><slot /></div>
     </div>
-  </section>
+  </header>
 </template>
 
 <style scoped>
 .feature {
-  display: grid;
-  grid-template-columns: minmax(0, 1.04fr) minmax(0, .96fr);
-  min-height: 310px;
-  margin-bottom: 24px;
+  position: relative;
+  isolation: isolate;
+  container-type: inline-size;
+  margin-bottom: 18px;
+  border-radius: var(--r-lg);
+  background: linear-gradient(105deg, var(--brand-soft), var(--surface) 65%);
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
-.feature.reverse { grid-template-columns: minmax(0, .96fr) minmax(0, 1.04fr); }
-.reverse .media { order: 1; }
-.media { position: relative; min-height: 300px; background: var(--surface-3); }
-.media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.copy { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 38px; }
-.copy h2 { font-size: 28px; line-height: 1.35; letter-spacing: -.02em; }
-.copy p { margin: 14px 0 22px; color: var(--ink-3); font-size: 13px; line-height: 1.9; }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.actions :deep(.btn) { min-height: 42px; }
-@media (max-width: 900px) {
-  .feature, .feature.reverse { grid-template-columns: minmax(0, 1fr); }
-  .reverse .media { order: 0; }
-  .media { min-height: 280px; }
+.feature img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 55%;
+  height: 100%;
+  z-index: -1;
+  object-fit: cover;
+  object-position: center var(--image-focus, 48%);
+  mask-image: linear-gradient(90deg, transparent, black 42%);
 }
-@media (max-width: 600px) {
-  .media { min-height: 220px; }
-  .copy { padding: 26px 22px; }
-  .copy h2 { font-size: 24px; }
+:global(html[data-theme="dark"] .feature img) { filter: brightness(.78); }
+.copy { padding: 26px 34px; width: 57%; }
+.copy h1 { font-size: 32px; line-height: 1.25; font-weight: 700; }
+.copy p { margin: 8px 0 18px; font-size: var(--fs-sm); line-height: 1.65; color: var(--ink-2); text-wrap: balance; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.actions :deep(.btn) { min-height: var(--ui-touch); font-size: var(--fs-sm); border-radius: 11px; }
+@container (max-width: 740px) {
+  .copy { width: 80%; padding: 20px; }
+  .copy h1 { font-size: 26px; }
+  .copy p { font-size: 13px; margin: 6px 0 14px; max-width: 26ch; }
+  .feature img { width: 50%; mask-image: linear-gradient(90deg, transparent, black 78%); }
+  .actions { gap: 6px; }
+  .actions :deep(.btn) { padding-inline: 11px; font-size: 13px; }
+}
+@container (max-width: 510px) {
+  .copy { padding: 18px 16px; width: 100%; }
+  .copy p { max-width: 66%; }
+  .feature img { width: 49%; mask-image: linear-gradient(90deg, transparent, black 82%); }
+  .actions :deep(.btn) { padding-inline: 9px; }
 }
 </style>

@@ -325,4 +325,50 @@ onMounted(() => {
 @media (prefers-reduced-motion: reduce) { .room-skeleton { animation: none; background-position-x: 0; } }
 @media (max-width: 900px) { .room-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 650px) { .draw-guess-page { padding-top: 0; }.entry-card { padding: 21px; }.list-section { margin-top: 29px; }.section-heading h2 { font-size: 18px; }.room-grid { grid-template-columns: 1fr; }.gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }.art-image { height: 120px; }.art-caption { flex-direction: column; gap: 2px; }.recent-strip { grid-template-columns: 1fr; }.gallery-note { max-width: 120px; text-align: right; font-size: 10px; } }
+
+/* 保留房间、作品墙与表单行为，只统一校园视觉层级。 */
+.lobby-header { padding: 22px; border: 1px solid var(--line); border-radius: var(--r-lg); background: linear-gradient(125deg,var(--campus-warm),var(--surface) 78%); box-shadow: var(--shadow-sm); }
+.lobby-header h1 { font-family: var(--font-display); font-size: var(--fs-display); font-weight: 600; line-height: 1.3; }
+.lobby-header p { font-size: var(--fs-body); color: var(--ink-2); line-height: 1.65; }
+.lobby-actions { margin-top: 16px; gap: 10px; }
+.entry-toggle, .room-join, .action-button { min-height: var(--ui-touch); font-size: var(--fs-sm); }
+.entry-panel { max-width: 640px; }
+.entry-card { box-shadow: var(--shadow-sm); }
+.section-kicker { font-size: var(--fs-cap); letter-spacing: .1em; color: var(--campus-leaf); }
+.entry-heading h2, .section-heading h2 { font-size: var(--fs-h2); }
+.entry-heading p, .field-label { font-size: var(--fs-sm); }
+.plain-input { min-height: var(--ui-touch); font-size: 16px; }
+.room-code-input { min-width: 0; }
+.input-help, .form-error { font-size: var(--fs-xs); }
+.private-toggle { min-height: 56px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.toggle-mark { width: 22px; height: 22px; }
+.private-toggle b { font-size: var(--fs-sm); }.private-toggle small { font-size: var(--fs-xs); }
+.refresh-button, .text-action { display: inline-flex; align-items: center; justify-content: center; min-height: var(--ui-touch); padding-inline: 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 600; }
+.refresh-button:hover, .text-action:hover { background: var(--brand-soft); color: var(--brand-strong); }
+.list-section { margin-top: 26px; }
+.room-card { box-shadow: var(--shadow-sm); }
+.room-avatar { width: 44px; height: 44px; border-radius: var(--r-md); }
+.room-card h3 { font-size: var(--fs-h3); line-height: 1.4; }
+.room-card-meta { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; margin: 14px 0; padding: 12px; border-radius: var(--r-sm); background: var(--surface-2); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.room-card-meta b { font-size: var(--fs-sm); }
+.state-panel { font-size: var(--fs-sm); }
+.empty-panel p,.gallery-note,.gallery-empty { font-size: var(--fs-xs); }
+.art-card,.recent-room { box-shadow: var(--shadow-sm); }
+.art-caption { align-items: flex-start; min-width: 0; flex-direction: column; gap: 4px; font-size: var(--fs-xs); }
+.art-caption b,.art-caption span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.art-word { font-size: var(--fs-xs); }
+.recent-room { min-height: 64px; }
+.recent-room-text b { font-size: var(--fs-sm); }.recent-room-text small { font-size: var(--fs-xs); }
+@media(max-width:650px) {
+  .lobby-header { padding: 16px; }
+  .lobby-header h1 { font-size: var(--fs-h1); }
+  .lobby-header p { font-size: var(--fs-sm); }
+  .lobby-actions > button { flex: 1 1 auto; padding-inline: 9px; }
+  .entry-card { padding: 16px; }
+  .section-heading { align-items: center; gap: 8px; }
+  .section-heading h2 { font-size: var(--fs-h3); }
+  .gallery-note { max-width: 105px; }
+  .room-card { padding: 14px; }
+}
+:global(:root[data-theme="dark"] .draw-guess-page .recent-room-symbol) { color: var(--campus-clay); }
 </style>

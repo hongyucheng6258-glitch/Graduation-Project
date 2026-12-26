@@ -46,10 +46,15 @@ function confirmationText(card) {
 
 <style scoped>
 header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-p { margin: 6px 0; }
-.muted { color: var(--ink-2); font-size: 13px; }
-.decision { color: var(--ink-2); font-size: 13px; font-weight: 650; }
-.review-state { padding: 2px 7px; border-radius: 6px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; }
+header strong { color: var(--ink); font-size: var(--fs-body); overflow-wrap: anywhere; }
+article { min-width: 0; overflow-wrap: anywhere; }
+p { margin: 8px 0; font-size: var(--fs-sm); line-height: 1.65; }
+.muted { color: var(--ink-3); font-size: var(--fs-xs); }
+.muted a { display: inline-flex; align-items: center; min-height: var(--control-hit-size); color: var(--brand-strong); font-size: var(--fs-sm); }
+.decision { padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font-size: var(--fs-sm); font-weight: 650; }
+.review-state { padding: 3px 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs); }
 .review-state.applied { background: var(--success-soft); color: var(--success); }
-footer { display: flex; justify-content: flex-end; margin-top: 10px; }
+footer { display: flex; justify-content: flex-end; padding-top: 12px; margin-top: 12px; border-top: 1px solid var(--line); }
+footer :deep(.el-button) { min-height: var(--control-hit-size); }
+@media(max-width:640px) { footer :deep(.el-button) { width: 100%; } }
 </style>

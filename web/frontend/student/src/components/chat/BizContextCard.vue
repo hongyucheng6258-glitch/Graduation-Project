@@ -20,7 +20,15 @@ function openContext() {
 </script>
 
 <style scoped>
-.context { width:100%; display:grid; grid-template-columns:auto 1fr auto; gap:12px; align-items:center; padding:12px 16px; border:0; border-bottom:1px solid var(--line); background:linear-gradient(90deg,var(--brand-soft),transparent); color:var(--ink-2); text-align:left; cursor:pointer; }
-.context strong { color:var(--ink); overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-.kind { padding:4px 8px; border-radius:999px; background:var(--surface); color:var(--brand-strong); font-size:12px; }
+.context { flex: none; width: 100%; min-width: 0; min-height: 58px; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); background: var(--brand-soft); color: var(--ink-2); text-align: left; cursor: pointer; font-size: var(--fs-sm); }
+.context strong { color: var(--ink); min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.context span:last-child { color: var(--brand-strong); white-space: nowrap; font-weight: 600; }
+.kind { padding: 5px 9px; border-radius: var(--r-pill); background: var(--surface); color: var(--brand-strong); font-size: var(--fs-xs); white-space: nowrap; }
+.context:hover { background: color-mix(in srgb, var(--brand-soft) 80%, var(--surface-3)); }
+@media (max-width: 480px) {
+  .context { padding: 8px 10px; gap: 4px 8px; grid-template-columns: minmax(0, 1fr) auto; }
+  .kind { justify-self: start; grid-column: 1; }
+  .context strong { grid-column: 1 / -1; grid-row: 2; }
+  .context span:last-child { grid-column: 2; grid-row: 1; }
+}
 </style>

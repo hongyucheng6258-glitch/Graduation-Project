@@ -1,7 +1,7 @@
 <template>
   <WtPageHeader :title="editId ? '编辑闲置' : '发布闲置'" :subtitle="editId ? '修改物品信息，保存后重新进入审核' : '把闲置好物分享给同学'" eyebrow="校园服务" />
 
-  <div class="publish">
+  <div class="publish campus-publish">
     <el-card>
       <template #header><h3>发布闲置物品</h3></template>
       <el-alert v-if="!draftId" type="info" :closable="false" title="发布后需管理员审核通过才会公开展示" style="margin-bottom: 16px" />
@@ -27,7 +27,7 @@
         <el-form-item label="图片">
           <UploadImg reference @uploading="imageUploading = $event" v-model="form.images" :max="9" @uploaded="rememberImage" />
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="publish-actions">
           <el-button type="primary" :disabled="imageUploading" :loading="submitting" @click="submit">提交审核</el-button>
           <el-button @click="$router.back()">取消</el-button>
         </el-form-item>
@@ -180,19 +180,13 @@ async function submit() {
 </script>
 
 <style scoped>
-.publish {
-  max-width: 760px;
-  margin: 0 auto;
-}
-.est-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
-.est-head h3 { margin: 0; font-size: var(--fs-body); }
-.est-tip { font-size: var(--fs-cap); color: var(--ink-3); }
-.est-card {
-  margin-top: 14px; padding: 14px 16px; border: 1px solid var(--success-line, #b3e6d0);
-  border-radius: var(--r-md); background: var(--success-soft, #f0faf5);
-}
+.publish { max-width: 780px; margin: 0 auto; }
+.est-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 12px; }
+.est-head h3 { margin: 0; font-size: var(--fs-h3); color: var(--campus-leaf); }
+.est-tip { font-size: var(--fs-sm); line-height: 1.65; color: var(--ink-3); }
+.est-card { margin-top: 14px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--campus-leaf) 28%, transparent); border-radius: var(--r-md); background: var(--campus-leaf-soft); overflow-wrap: anywhere; }
 .est-price { font-size: var(--fs-sm); margin-bottom: 8px; }
-.est-price b { font-size: 18px; color: var(--success-strong, #008a5c); }
-.est-line { font-size: var(--fs-cap); color: var(--ink-2); margin-top: 4px; }
-.est-line ul { margin: 4px 0 0; padding-left: 18px; }
+.est-price b { font-size: var(--fs-h3); color: var(--campus-leaf); }
+.est-line { font-size: var(--fs-sm); color: var(--ink-2); margin-top: 6px; }
+.est-line ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
 </style>

@@ -76,9 +76,9 @@
     <AdminAssistantOperations v-else-if="available" :key="workspace" :mode="workspace"
       :can-manage-rules="canManageRules" :nickname="nickname" />
   </AssistantShell>
-  <el-dialog v-model="reviewVisible" :title="`准备${reviewKindNames[reviewTarget?.kind] || '闲置'}审核`" width="min(460px, 92vw)">
+  <el-dialog v-model="reviewVisible" :title="`准备${reviewKindNames[reviewTarget?.kind] || '闲置'}审核`" class="admin-ai-dialog" width="min(460px, 92vw)">
     <p><strong>{{ reviewTarget?.title }}</strong></p>
-    <el-radio-group v-model="reviewDecision" aria-label="审核决定">
+    <el-radio-group class="review-decision" v-model="reviewDecision" aria-label="审核决定">
       <el-radio value="PASS">通过</el-radio>
       <el-radio value="REJECT">驳回</el-radio>
     </el-radio-group>
@@ -299,27 +299,50 @@ async function send(text) {
 </script>
 
 <style scoped>
+.admin-assistant { min-width: 0; border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
+.admin-assistant :deep(.ai-side) { padding: 16px 12px 12px; }
+.admin-assistant :deep(.ai-top) { background: var(--surface); padding: 12px 16px; }
+.admin-assistant :deep(.ai-top__meta h1) { font-size: var(--fs-h3); font-weight: 650; }
+.admin-assistant :deep(.ai-top__meta p) { font-size: var(--fs-xs); }
+.admin-assistant :deep(.new-btn), .admin-assistant :deep(.session-select), .admin-assistant :deep(.wt-tab), .admin-assistant :deep(.quick-prompt) { min-height: var(--control-hit-size); }
+.admin-assistant :deep(.ai-session) { border-radius: var(--r-sm); }
+.admin-assistant :deep(.ai-top__tools) { gap: 6px; }
+.admin-assistant :deep(.wt-tab) { border-radius: var(--r-sm); }
+.admin-assistant :deep(.quick-prompt) { border-radius: var(--r-sm); font-size: var(--fs-sm); }
+.admin-assistant :deep(.ai-orb) { width: 52px; height: 52px; box-shadow: var(--shadow-sm); }
+.admin-assistant :deep(.ai-input) { border-radius: var(--r-md); }
+.admin-assistant :deep(.send), .admin-assistant :deep(.history-toggle) { width: var(--control-hit-size); height: var(--control-hit-size); }
+.admin-assistant :deep(.bubble.assistant) { font-size: var(--fs-sm); line-height: 1.75; }
+.results { min-width: 0; overflow-wrap: anywhere; }
 .results header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
-.results h3 { margin: 0; font-size: 15px; }
-.muted, time, .risk-note { color: var(--ink-2); font-size: 13px; }
-.task-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr)); gap: 8px; margin-top: 11px; }
-.task-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface-2); color: var(--ink-2); text-decoration: none; font-size: 12px; }
-.task-link:hover, .task-link:focus-visible { color: var(--brand-strong); border-color: var(--brand-line); }
-.task-link strong { grid-row: 2; color: var(--ink); font-size: 20px; line-height: 1.25; font-variant-numeric: tabular-nums; }
-.task-link small { font-size: 11px; font-weight: 500; }
+.results h3 { margin: 0; font-size: var(--fs-h3); }
+.muted, time, .risk-note { color: var(--ink-3); font-size: var(--fs-xs); }
+.task-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 144px), 1fr)); gap: 10px; margin-top: 12px; }
+.task-link { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 6px; min-height: 80px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs); text-decoration: none; }
+.task-link:hover, .task-link:focus-visible { color: var(--brand-strong); border-color: var(--brand-line); background: var(--brand-soft); }
+.task-link strong { grid-row: 2; color: var(--ink); font-size: var(--fs-h2); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.task-link small { font-size: var(--fs-cap); font-weight: 500; }
 .task-arrow { grid-row: 1; grid-column: 2; color: var(--brand-strong); }
-.risk-note { margin: 8px 0 0; font-size: 12px; }
-.evidence-card p { margin: 6px 0; }
-.record-status { padding: 2px 7px; border-radius: 6px; color: var(--ink-2); background: var(--surface-2); font-size: 12px; }
+.risk-note { margin: 10px 0 0; line-height: 1.6; }
+.evidence-card p { margin: 8px 0; font-size: var(--fs-sm); line-height: 1.65; }
+.evidence-card header strong { color: var(--ink); font-size: var(--fs-body); }
+.record-status { padding: 3px 9px; border-radius: var(--r-pill); color: var(--ink-2); background: var(--surface-2); font-size: var(--fs-xs); }
 .record-status.pending { background: var(--warning-soft); color: var(--gold-strong); }
-.record-details { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 6px 0; }
-.record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 9px; margin-top: 8px; border-top: 1px solid var(--line); }
-.record-actions a { color: var(--brand-strong); font-size: 13px; }
-.record-actions .el-button { margin-inline-start: auto; }
-.assistant-error { color: var(--danger, #ae2929); }
-@media (max-width: 420px) {
-  .admin-assistant :deep(.ai-top__tools) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .task-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .record-actions .el-button { margin-inline-start: 0; }
+.record-details { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 8px 0; padding: 10px; border-radius: var(--r-sm); background: var(--surface-2); }
+.record-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--line); }
+.record-actions a { display: inline-flex; align-items: center; min-height: var(--control-hit-size); color: var(--brand-strong); font-size: var(--fs-sm); }
+.record-actions .el-button { margin-inline-start: auto; min-height: var(--control-hit-size); }
+.assistant-error { padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--error-soft); color: var(--error); font-size: var(--fs-sm); }
+.review-decision :deep(.el-radio) { min-height: var(--control-hit-size); }
+@media(max-width:640px) {
+ .admin-assistant :deep(.ai-top) { padding: 10px; }
+ .admin-assistant :deep(.ai-top__meta h1) { font-size: var(--fs-body); }
+ .admin-assistant :deep(.ai-top__tools) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+ .admin-assistant :deep(.wt-tab) { padding-inline: 6px; white-space: normal; line-height: 1.4; }
+ .task-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+ .task-link { padding: 10px; }
+ .record-actions .el-button { margin-inline-start: 0; }
 }
 </style>
+
+<style src="./adminAiDialog.css"></style>

@@ -6,7 +6,7 @@
       @keydown.tab="cycleNavigationFocus" :inert="!drawerOpen" :aria-hidden="!drawerOpen" @keydown.esc.stop.prevent="closeNavigation">
       <div class="drawer-brand">
         <RouterLink class="brand" to="/" @click="closeNavigation">
-          <span class="brand-symbol" v-html="BRAND_MARK"></span>
+          <CampusMark class="brand-symbol" />
           <span><b>梧桐校园</b></span>
         </RouterLink>
         <button ref="drawerClose" class="icon-btn mobile-menu" aria-label="关闭导航" @click="closeNavigation">
@@ -32,12 +32,12 @@
       <div class="sidebar-bottom">
         <!-- 移动端从顶栏收进抽屉的操作：主题、消息、发布 -->
         <div class="drawer-actions">
-          <WtThemeToggle />
+          <WtThemeToggle show-label />
           <button class="drawer-action" type="button" @click="goMessage(); closeNavigation()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
             <span>消息中心</span>
-            <b v-if="messageStore.unread + chatStore.unreadTotal" class="drawer-action-badge">
-              {{ messageStore.unread + chatStore.unreadTotal }}
+            <b v-if="unreadTotal" class="drawer-action-badge">
+              {{ unreadTotal }}
             </b>
           </button>
           <el-dropdown v-if="userStore.isLoggedIn" trigger="click" @command="onPublishCommand">
@@ -50,6 +50,8 @@
                 <el-dropdown-item command="activity">发布活动</el-dropdown-item>
                 <el-dropdown-item command="idle">发布闲置</el-dropdown-item>
                 <el-dropdown-item command="lostfound">发布失物招领</el-dropdown-item>
+                <el-dropdown-item command="partner">发布搭子帖</el-dropdown-item>
+                <el-dropdown-item command="qa">发布提问</el-dropdown-item>
                 <el-dropdown-item command="post">发布动态</el-dropdown-item>
               </el-dropdown-menu>
             </template>
@@ -78,7 +80,7 @@
           </button>
 
           <RouterLink class="brand header-brand" to="/" aria-label="梧桐校园首页">
-            <span class="header-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <CampusMark class="header-mark" />
             <span><b>梧桐校园</b><small>WUTONG CAMPUS</small></span>
           </RouterLink>
 
@@ -88,6 +90,7 @@
               :key="item.to"
               :to="item.to"
               class="desktop-link"
+              :aria-current="isActive(item.to) ? 'page' : undefined"
               :class="{ active: isActive(item.to) }"
             >
               {{ item.label }}
@@ -112,10 +115,9 @@
                 <el-option label="动态" value="post" />
               </el-select>
               <div class="header-search-input">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
                 <input v-model="keyword" type="search" :placeholder="searchPlaceholder" aria-label="搜索关键词" />
               </div>
-              <button class="header-search-submit search-submit" type="submit" aria-label="搜索">搜索</button>
+              <button class="header-search-submit search-submit" type="submit" aria-label="搜索"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
             </form>
             <button class="icon-btn search-link" aria-label="综合搜索" @click="go('/search')">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -124,11 +126,12 @@
             <WtThemeToggle />
 
             <el-badge
-              :value="messageStore.unread + chatStore.unreadTotal"
-              :hidden="messageStore.unread + chatStore.unreadTotal === 0"
+              :value="unreadTotal"
+              :hidden="unreadTotal === 0"
               class="bell-wrap"
+              @click="goMessage"
             >
-              <button class="icon-btn" aria-label="消息中心" @click="goMessage">
+              <button class="icon-btn" aria-label="消息中心">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
               </button>
             </el-badge>
@@ -145,6 +148,7 @@
                   <el-dropdown-item command="lostfound">发布失物信息</el-dropdown-item>
                   <el-dropdown-item command="partner">发布搭子帖</el-dropdown-item>
                   <el-dropdown-item command="qa">发布提问</el-dropdown-item>
+                  <el-dropdown-item command="post">发布动态</el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -161,7 +165,7 @@
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
-            <button v-else class="btn small header-login" @click="go('/login')">登录</button>
+            <button v-else class="btn primary header-login" @click="go('/login')">登录</button>
           </div>
         </div>
       </header>
@@ -172,7 +176,7 @@
 
       <footer class="footer">
         <div class="footer-brand">
-          <span class="brand-symbol" v-html="BRAND_MARK"></span>
+          <CampusMark class="brand-symbol" />
           <span>梧桐校园 <small>让校园生活更有连接</small></span>
         </div>
         <div class="footer-links">
@@ -193,6 +197,7 @@ import { useUserStore } from '../store/user'
 import { useMessageStore } from '../store/message'
 import { useChatStore } from '../store/chat'
 import WtThemeToggle from '../components/wt/WtThemeToggle.vue'
+import CampusMark from '../../../shared/CampusMark.vue'
 import WtAvatar from '../components/wt/WtAvatar.vue'
 
 const router = useRouter()
@@ -200,6 +205,7 @@ const route = useRoute()
 const userStore = useUserStore()
 const messageStore = useMessageStore()
 const chatStore = useChatStore()
+const unreadTotal = computed(() => (Number(messageStore.unread) || 0) + (Number(chatStore.unreadTotal) || 0))
 const drawerOpen = ref(false)
 const drawerToggle = ref(null)
 const drawerClose = ref(null)
@@ -255,8 +261,6 @@ const searchLabels = {
   post: '校园动态'
 }
 const searchPlaceholder = computed(() => `搜索${searchLabels[searchType.value]}`)
-
-const BRAND_MARK = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 5h13a3 3 0 0 1 3 3v12H8a4 4 0 0 1-4-4Z"/><path d="M23 4h13v12a4 4 0 0 1-4 4H23Z" opacity=".65"/><path d="M4 23h16v13H8a4 4 0 0 1-4-4Z" opacity=".65"/><path d="M23 23h13v13H23Z" opacity=".3"/></svg>'
 
 const ICONS = {
   home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>',
@@ -337,20 +341,14 @@ function goMessage() {
   router.push('/message')
 }
 
-// 事件委托：点击铃铛包裹区任意位置（含悬浮的未读角标）都进入消息中心
-function onBellDocClick(e) {
-  if (e.target.closest && e.target.closest('.bell-wrap')) goMessage()
-}
-onMounted(() => document.addEventListener('click', onBellDocClick))
-onUnmounted(() => document.removeEventListener('click', onBellDocClick))
-
 function onPublishCommand(cmd) {
   const map = {
     activity: '/activity/publish',
     idle: '/idle/publish',
     lostfound: '/lostfound/publish',
     partner: '/partner/publish',
-    qa: '/qa/publish'
+    qa: '/qa/publish',
+    post: '/social?compose=1'
   }
   router.push(map[cmd])
 }
@@ -389,7 +387,6 @@ window.addEventListener('auth-expired', handleAuthExpired)
 onUnmounted(() => {
   drawerViewport.removeEventListener('change', closeOnDesktop)
   window.removeEventListener('auth-expired', handleAuthExpired)
-  window.removeEventListener('click', onBellDocClick)
   messageStore.stopPolling()
   chatStore.destroy()
 })
@@ -402,8 +399,8 @@ onUnmounted(() => {
 /* ===================== V2 顶部导航 ===================== */
 .campus-header {
   height: 70px;
-  background: color-mix(in srgb, var(--paper) 82%, transparent);
-  backdrop-filter: blur(20px);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
   position: sticky;
   top: 0;
@@ -416,7 +413,7 @@ onUnmounted(() => {
   margin: auto;
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 34px;
 }
 .brand {
   display: inline-flex;
@@ -431,11 +428,6 @@ onUnmounted(() => {
   color: var(--brand);
   display: inline-flex;
 }
-.brand-symbol :deep(svg) {
-  width: 100%;
-  height: 100%;
-  fill: currentColor;
-}
 .brand b {
   font-size: 22px;
   letter-spacing: .5px;
@@ -446,7 +438,7 @@ onUnmounted(() => {
 .desktop-nav {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 21px;
   height: 100%;
 }
 .desktop-link {
@@ -456,10 +448,12 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   position: relative;
-  color: var(--ink-3);
+  color: var(--ink-2);
+  transition: color .18s;
   font-weight: 500;
   text-decoration: none;
 }
+.desktop-link:hover { color: var(--brand); }
 .desktop-link.active { color: var(--brand); font-weight: 650; }
 .desktop-link.active::after {
   content: "";
@@ -471,20 +465,11 @@ onUnmounted(() => {
   background: var(--brand);
   border-radius: 4px;
 }
-.header-mark {
-  display: grid;
-  grid-template-columns: repeat(2, 8px);
-  gap: 3px;
-  padding: 7px;
-  border-radius: 8px;
-  background: var(--brand);
-}
-.header-mark i { width: 8px; height: 8px; background: var(--brand-ink); }
-.header-mark i:nth-child(2) { opacity: .7; }
-.header-mark i:nth-child(3) { opacity: .45; }
-.header-mark i:nth-child(4) { opacity: .85; }
-.header-brand b { display: block; font-size: 17px; line-height: 1.2; letter-spacing: .03em; }
-.header-brand small { display: block; color: var(--ink-3); font-size: 10px; letter-spacing: .12em; }
+.header-brand b { display: block; font-size: 19px; line-height: 1.3; letter-spacing: .045em; }
+.header-brand small { display: block; color: var(--ink-3); font: 600 9px/1.5 var(--font-display); letter-spacing: .115em; }
+.top-actions :deep(.wt-theme) { background: transparent; border: none; width: 40px; height: 40px; }
+.top-actions :deep(.wt-theme:hover) { background: var(--brand-soft); color: var(--brand); }
+.top-actions .icon-btn { color: var(--ink-2); }
 .top-actions {
   display: flex;
   align-items: center;
@@ -499,8 +484,8 @@ onUnmounted(() => {
   display: inline-grid;
   place-items: center;
   border-radius: 10px;
-  min-width: 38px;
-  min-height: 38px;
+  min-width: var(--ui-control);
+  min-height: var(--ui-control);
   cursor: pointer;
 }
 .icon-btn:hover { color: var(--brand); background: var(--brand-soft); }
@@ -509,11 +494,11 @@ onUnmounted(() => {
 /* 顶栏搜索 */
 .header-search {
   display: grid;
-  grid-template-columns: 84px minmax(90px, 132px) auto;
+  grid-template-columns: 74px minmax(100px, 132px) 40px;
   align-items: center;
-  height: 38px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
+  height: 40px;
+  border: 1px solid transparent;
+  border-radius: var(--r-pill);
   background: var(--surface-2);
   overflow: hidden;
   transition: border-color .2s var(--ease-out), box-shadow .2s var(--ease-out), background .2s;
@@ -533,7 +518,7 @@ onUnmounted(() => {
 .header-search .search-type-select :deep(.el-select__wrapper) {
   min-height: 0;
   height: 100%;
-  padding: 0 8px 0 10px;
+  padding: 0 8px 0 15px;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
@@ -553,18 +538,10 @@ onUnmounted(() => {
   color: var(--ink-3);
 }
 .header-search-input { position: relative; min-width: 0; display: flex; align-items: center; }
-.header-search-input svg {
-  position: absolute;
-  left: 11px;
-  width: 15px;
-  height: 15px;
-  color: var(--ink-3);
-  pointer-events: none;
-}
 .header-search input {
   width: 100%;
   height: 36px;
-  padding: 0 8px 0 32px;
+  padding: 0 0 0 12px;
   border: 0;
   outline: none;
   background: transparent;
@@ -574,21 +551,21 @@ onUnmounted(() => {
 .header-search input::placeholder { color: var(--ink-3); }
 .header-search-submit {
   height: 100%;
-  padding: 0 12px;
+  display: grid;
+  place-items: center;
   border: 0;
-  background: var(--brand);
-  color: var(--brand-ink);
-  font: 600 var(--fs-cap)/1 var(--font-sans);
+  background: transparent;
+  color: var(--ink-2);
   cursor: pointer;
-  transition: background-color .18s ease;
 }
-.header-search-submit:hover { background: var(--brand-strong); }
+.header-search-submit svg { width: 18px; height: 18px; }
+.header-search-submit:hover { color: var(--brand); }
 .search-link { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .header-publish { font-size: 13px; min-height: 36px; padding: 0 13px; border-radius: 9px; }
 .header-publish svg { width: 15px; height: 15px; }
-.header-login { min-height: 34px; }
+.header-login { min-height: 38px; padding: 0 21px; font-size: 14px; }
 .header-avatar {
   padding-left: 9px;
   border-left: 1px solid var(--line);
@@ -611,8 +588,10 @@ onUnmounted(() => {
   min-height: calc(100vh - 260px);
 }
 .footer {
-  margin-top: 42px;
-  padding-top: 24px;
+  max-width: 1200px;
+  width: calc(100% - 40px);
+  margin: 0 auto;
+  padding: 24px 0 32px;
   border-top: 1px solid var(--line);
   display: flex;
   justify-content: space-between;
@@ -644,10 +623,9 @@ onUnmounted(() => {
   z-index: 40;
   transform: translateX(-100%);
   transition: transform .24s var(--ease-out);
-  box-shadow: 15px 0 50px oklch(25% 0.04 265 / .12);
 }
 .student-drawer { display: flex; }
-.sidebar.open { transform: translateX(0); }
+.sidebar.open { transform: translateX(0); box-shadow: 15px 0 50px oklch(25% 0.04 265 / .12); }
 .drawer-brand {
   display: flex;
   align-items: center;
@@ -657,15 +635,16 @@ onUnmounted(() => {
 .drawer-brand .brand b { font-size: 20px; }
 .drawer-brand .brand-symbol { width: 31px; height: 31px; }
 .side-scroll { overflow-y: auto; scrollbar-width: thin; min-height: 0; }
-.nav-group { font-size: 11px; color: var(--ink-3); margin: 20px 14px 10px; letter-spacing: .08em; }
+.nav-group { font-size: var(--fs-xs); color: var(--ink-3); margin: 20px 14px 10px; letter-spacing: .04em; }
 .nav-link {
   display: flex;
   align-items: center;
   gap: 11px;
   padding: 10px 13px;
-  font-size: 13px;
+  font-size: var(--fs-sm);
+  min-height: var(--ui-touch);
   color: var(--ink-3);
-  border-radius: 9px;
+  border-radius: var(--r-sm);
   margin: 3px 0;
   text-decoration: none;
   transition: background .18s, color .18s;
@@ -678,7 +657,7 @@ onUnmounted(() => {
 .drawer-actions { display: none; }
 .drawer-action {
   display: flex; align-items: center; gap: 10px; width: 100%;
-  padding: 11px 12px; border: 0; background: none; border-radius: 10px;
+  min-height: var(--ui-touch); padding: 11px 12px; border: 0; background: none; border-radius: var(--r-sm);
   color: var(--ink-2); font-size: 14px; cursor: pointer; text-align: left;
 }
 .drawer-action svg { width: 18px; height: 18px; flex: none; }
@@ -696,8 +675,10 @@ onUnmounted(() => {
   text-decoration: none;
   color: var(--ink);
 }
-.user-chip b { font-size: 12px; display: block; }
-.user-chip small { font-size: 10px; color: var(--ink-3); display: block; margin-top: 3px; }
+.user-chip b { font-size: var(--fs-sm); display: block; }
+.user-chip small { font-size: var(--fs-xs); color: var(--ink-3); display: block; margin-top: 3px; }
+.drawer-brand .icon-btn, .sidebar-bottom .user-chip { min-height: var(--ui-touch); }
+.drawer-brand .icon-btn { min-width: var(--ui-touch); }
 .drawer-scrim {
   position: fixed;
   inset: 0;
@@ -739,7 +720,10 @@ onUnmounted(() => {
   .footer-links > span { width: 100%; }
 }
 @media (max-width: 760px) {
-  .header-inner { padding: 0 17px; gap: 9px; }
+  .header-inner { padding: 0 15px 0 6px; gap: 5px; }
+  .header-inner .header-mark { width: 33px; height: 33px; }
+  .header-inner .header-login { padding-inline: 15px; }
+  .header-brand small { font-size: 8px; }
   .header-inner > .brand { gap: 7px; }
   .header-inner .brand-symbol { height: 29px; width: 29px; }
   .header-inner .brand b { font-size: 16px; }
@@ -752,18 +736,18 @@ onUnmounted(() => {
   .top-actions .bell-wrap { display: none; }
   .top-actions .icon-btn { min-width: 44px; min-height: 44px; padding: 10px; }
   .drawer-actions { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
-  .drawer-actions :deep(.wt-theme) { display: flex; width: 100%; justify-content: flex-start; padding: 11px 12px; min-height: 44px; }
+  .drawer-actions :deep(.wt-theme) { display: flex; width: 100%; justify-content: flex-start; gap: 10px; padding: 11px 12px; border: none; font-size: 14px; min-height: 44px; }
   .content { padding: 16px 12px 34px; }
   .footer { flex-direction: column; gap: 21px; }
   .footer-links { font-size: 11px; gap: 14px; width: 100%; }
   .footer-links > span { font-size: 10px; }
 }
 @media (max-width: 370px) {
-  .header-inner { padding: 0 10px; gap: 4px; }
+  .header-inner { padding: 0 10px 0 3px; gap: 4px; }
   .header-inner > .brand { gap: 5px; }
   .header-inner .brand b { font-size: 16px; }
   .header-inner .brand-symbol { height: 26px; width: 26px; }
   .header-inner .top-actions { gap: 2px; }
-  .top-actions .icon-btn { padding: 8px; min-width: 40px; min-height: 40px; }
+  .top-actions .icon-btn { padding: 8px; min-width: var(--ui-touch); min-height: var(--ui-touch); }
 }
 </style>

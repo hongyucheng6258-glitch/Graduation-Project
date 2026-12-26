@@ -27,6 +27,9 @@ defineProps({ breadcrumbs: { type: Array, required: true } })
 .crumbs .sep { color: var(--ink-3); }
 @media (max-width: 480px) {
   .crumb-list, .crumb-list li { column-gap: 5px; }
-  .crumb-list li { white-space: normal; }
+  .crumb-list li { min-width: 0; }
+  .crumb-list li:not(:last-child):not(:has(a)) { display: none; }
+  .crumb-list li:first-child:not(:has(a)) + li .sep { display: none; }
+  .crumb-list li:last-child .crumb-label { overflow: hidden; text-overflow: ellipsis; }
 }
 </style>

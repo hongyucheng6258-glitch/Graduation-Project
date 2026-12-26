@@ -56,17 +56,22 @@ load()
 </script>
 
 <style scoped>
-.qa-list { max-width: 860px; margin: 0 auto; }
+.qa-list { max-width: 860px; margin: 0 auto; min-width: 0; }
 .q-list { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
 .q-card {
-  padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md);
-  background: var(--surface); cursor: pointer; transition: all .18s var(--ease-out);
+  padding: 16px 18px; border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface); box-shadow: var(--shadow-sm); cursor: pointer; transition: border-color .18s;
 }
 .q-card:hover { border-color: var(--brand-line); }
-.q-card__top { display: flex; align-items: center; gap: 10px; }
-.cat { padding: 2px 10px; border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand-strong); font-size: var(--fs-cap); font-weight: 600; flex-shrink: 0; }
-.title { flex: 1; font-size: var(--fs-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.solved { padding: 2px 10px; border-radius: var(--r-pill); background: var(--success-soft, #f0faf5); color: var(--success-strong, #008a5c); font-size: var(--fs-cap); font-weight: 600; }
-.pending { padding: 2px 10px; border-radius: var(--r-pill); background: var(--warning-soft, #fff7e6); color: var(--gold-strong, #a06a00); font-size: var(--fs-cap); font-weight: 600; }
-.meta { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 8px; font-size: var(--fs-cap); color: var(--ink-3); }
+.q-card__top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.cat, .solved, .pending { padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; }
+.cat { background: var(--brand-soft); color: var(--brand-strong); }
+.title { flex: 1 1 12ch; min-width: 0; color: var(--ink); font-size: var(--fs-body); line-height: 1.45; overflow-wrap: anywhere; }
+.solved { background: var(--campus-leaf-soft); color: var(--campus-leaf); }
+.pending { background: var(--campus-clay-soft); color: var(--campus-clay); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 10px; font-size: var(--fs-xs); color: var(--ink-3); }
+@media (max-width: 640px) {
+  .q-card { padding: 14px; }
+  .title { flex-basis: 100%; order: -1; }
+}
 </style>

@@ -1,14 +1,15 @@
 <template>
   <WtPageHeader :title="editId ? '编辑活动' : '发布活动'" :subtitle="editId ? '修改活动信息，保存后重新进入审核' : '发起一场属于同学们的聚会'" eyebrow="校园服务" />
 
-  <div class="publish">
+  <div class="publish campus-publish">
     <el-card>
-      <template #header><h3>发布活动</h3></template>
+      <template #header><h3>{{ editId ? '编辑活动信息' : '发布活动' }}</h3></template>
       <el-alert :type="draftError ? 'warning' : 'info'" :closable="false" :title="draftNotice" style="margin-bottom: 16px" />
       <RouterLink v-if="draftState === 'SUBMITTED'" :to="{ name: 'MySignup', query: { tab: 'published' } }">查看我的活动发布</RouterLink>
       <RouterLink v-else-if="draftError" to="/ai/chat">返回校园向导</RouterLink>
       <AiAssistPanel v-if="draftReady" type="activity" type-name="活动" @fill="applyAssist" />
-      <el-form v-if="draftReady" :model="form" label-width="90px" style="max-width: 640px">
+      <el-form v-if="draftReady" :model="form" label-width="90px" class="activity-form">
+        <h4 class="form-section-title">活动基本信息</h4>
         <el-form-item label="活动标题" required>
           <el-input v-model="form.title" maxlength="64" show-word-limit />
         </el-form-item>
@@ -23,6 +24,7 @@
         <el-form-item label="地点" :required="Boolean(draftId)">
           <el-input v-model="form.location" placeholder="如：东区操场 / 图书馆三楼" />
         </el-form-item>
+        <h4 class="form-section-title">时间与报名</h4>
         <el-form-item label="开始时间" :required="Boolean(draftId)">
           <el-date-picker v-model="form.startTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" />
         </el-form-item>
@@ -36,10 +38,11 @@
           <el-input-number v-model="form.maxMembers" :min="0" :max="500" />
           <span class="tip">（0 表示不限）</span>
         </el-form-item>
+        <h4 class="form-section-title">活动图片</h4>
         <el-form-item label="图片">
           <UploadImg reference @uploading="imageUploading = $event" v-model="form.images" :max="3" />
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="activity-submit">
           <el-button type="primary" :disabled="imageUploading" :loading="submitting" @click="submit">提交审核</el-button>
           <el-button @click="$router.back()">取消</el-button>
         </el-form-item>
@@ -166,13 +169,20 @@ async function submit() {
 </script>
 
 <style scoped>
-.publish {
-  max-width: 760px;
-  margin: 0 auto;
-}
-.tip {
-  margin-left: 8px;
-  font-size: 12px;
-  color: var(--ink-3);
+.publish { max-width: 820px; margin: 0 auto; min-width: 0; }
+.activity-form { max-width: 680px; margin: 0 auto; }
+.form-section-title { font-size: var(--fs-sm); color: var(--campus-leaf, var(--brand-strong)); font-weight: 650; padding: 10px 0; margin: 14px 0 16px; border-top: 1px solid var(--line); }
+.form-section-title:first-child { margin-top: 0; border-top: 0; }
+.tip { margin-left: 8px; font-size: var(--fs-xs); color: var(--ink-3); }
+.activity-submit { border-top: 1px solid var(--line); padding-top: var(--s-4); }
+.publish :deep(.ai-assist) { background: linear-gradient(120deg, var(--campus-leaf-soft, var(--surface-2)), var(--surface)); border: 1px solid var(--brand-line); }
+.publish :deep(.ai-assist-head) { flex-wrap: wrap; }
+.publish :deep(.ai-result) { background: var(--surface); }
+.publish :deep(.ai-extra .el-button), .publish :deep(.ai-actions .el-button) { min-height: var(--ui-touch, 44px); }
+@media (max-width: 640px) {
+  .form-section-title { margin: 12px 0; padding-top: 12px; }
+  .activity-form :deep(.el-input-number) { max-width: 100%; }
+  .publish :deep(.ai-extra) { flex-wrap: wrap; }
+  .publish :deep(.ai-extra > .el-input) { min-width: 140px; }
 }
 </style>

@@ -3,7 +3,7 @@
     <el-button type="primary" @click="openEditor()">新建公告</el-button>
   </WtPageHeader>
 
-  <div class="admin-list-toolbar">
+  <div class="admin-list-toolbar notice-toolbar">
     <el-select :model-value="status" aria-label="公告状态" style="width: 140px" @change="changeStatus">
       <el-option label="全部状态" value="" />
       <el-option label="草稿" value="0" />
@@ -13,7 +13,8 @@
     <el-button @click="changeStatus('')">重置</el-button>
     <el-button :disabled="loading" @click="load">刷新</el-button>
   </div>
-  <el-table class="admin-list-table" :data="list" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无公告'">
+  <p class="table-scroll-hint">横向滚动表格可查看全部字段与操作。</p>
+  <el-table class="admin-list-table notice-table" :data="list" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无公告'">
     <el-table-column prop="id" label="ID" width="60" />
     <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
     <el-table-column label="状态" width="100">
@@ -29,7 +30,7 @@
     <el-table-column label="创建时间" width="170">
       <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
     </el-table-column>
-    <el-table-column label="操作" width="160">
+    <el-table-column label="操作" width="188">
       <template #default="{ row }">
         <el-button link type="primary" @click="openEditor(row.id)">编辑</el-button>
         <el-button v-if="row.status !== 1" link type="primary" @click="publish(row)">发布</el-button>
@@ -121,3 +122,22 @@ async function remove(row) {
 
 watch([pageNum, status], load, { immediate: true })
 </script>
+
+<style scoped>
+.notice-toolbar { gap: 10px; }
+.notice-toolbar :deep(.el-select__wrapper), .notice-toolbar :deep(.el-button) { min-height: var(--control-hit-size); }
+.notice-table :deep(.el-table__body .cell) { color: var(--ink-2); }
+.notice-table :deep(.el-table__body td:nth-child(2) .cell) { color: var(--ink); font-weight: 650; }
+.notice-table :deep(.el-table__body td:nth-child(4) .cell), .notice-table :deep(.el-table__body td:nth-child(5) .cell) { font-variant-numeric: tabular-nums; }
+.notice-table :deep(.el-table__body .el-button.is-link) { min-width: var(--control-hit-size); min-height: var(--control-hit-size); border-radius: var(--r-sm); margin-left: 4px; padding-inline: 5px; }
+.notice-table :deep(.el-table__body .el-button.is-link:first-child) { margin-left: 0; }
+.notice-table :deep(.el-button--primary.is-link:hover) { background: var(--brand-soft); }
+.notice-table :deep(.el-button--danger.is-link:hover) { background: var(--error-soft); color: var(--error); }
+.notice-table :deep(.el-button--warning.is-link:hover) { background: var(--warning-soft); color: var(--warning); }
+.table-scroll-hint { display: none; color: var(--ink-3); font-size: var(--fs-xs); margin-bottom: 8px; }
+@media (max-width: 980px) { .table-scroll-hint { display: block; } }
+@media (max-width: 480px) {
+  .notice-toolbar :deep(.el-select) { flex: 1 1 100%; width: 100% !important; }
+  .notice-toolbar :deep(.el-button) { flex: 1; margin-left: 0; }
+}
+</style>

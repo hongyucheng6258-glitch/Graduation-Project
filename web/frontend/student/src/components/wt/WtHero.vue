@@ -1,122 +1,149 @@
 <script setup>
-import { RouterLink } from 'vue-router'
+import CampusSky from '../../../../shared/CampusSky.vue'
 
 defineProps({
-  hello: { type: String, default: '' },
-  title: { type: String, default: '' },
-  description: { type: String, default: '' },
-  photo: { type: String, default: '' },
-  photoTo: { type: String, default: '' },
-  photoNote: { type: String, default: '' },
-  primary: { type: Object, default: null },
-  secondary: { type: Object, default: null }
+  hello: { type: String, required: true },
+  description: { type: String, required: true },
+  photoTo: { type: String, required: true },
+  photoNote: { type: String, required: true },
+  primary: { type: Object, required: true },
+  secondary: { type: Object, required: true }
 })
 </script>
 
 <template>
   <section class="campus-hero">
+    <CampusSky />
     <div class="hero-copy">
-      <p v-if="hello" class="hello-line">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v5m0 10v5M2 12h5m10 0h5m-3-7-3 3m-8 8-3 3m14 0-3-3M8 8 5 5"/><circle cx="12" cy="12" r="3"/></svg>
-        {{ hello }}
+      <p class="hello-line">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffbd39" stroke="#e89a1e" stroke-width="1.8" stroke-linecap="round">
+          <circle cx="12" cy="12" r="5" /><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M20 4l-1.5 1.5m-13 13L4 20" />
+        </svg>
+        <span>{{ hello }}</span>
       </p>
-      <h1 v-html="title"></h1>
-      <p v-if="description" class="hero-description" v-html="description"></p>
-      <div v-if="primary || secondary || $slots.actions" class="hero-actions">
-        <RouterLink v-if="primary" class="btn primary" :to="primary.to">{{ primary.label }}</RouterLink>
-        <RouterLink v-if="secondary" class="btn" :to="secondary.to">{{ secondary.label }}</RouterLink>
-        <!-- 额外动作插槽：如首页的"探索 3D 校园"入口 -->
-        <slot name="actions" />
+      <h1><slot /></h1>
+      <p class="hero-description">{{ description }}</p>
+      <div class="hero-actions">
+        <RouterLink class="btn primary" :to="primary.to">
+          {{ primary.label }}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+        </RouterLink>
+        <RouterLink class="btn assistant" :to="secondary.to">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c.9 6 2.8 8 9 9-6.2 1-8.1 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9ZM19 2v6m-3-3h6"/></svg>
+          {{ secondary.label }}
+        </RouterLink>
       </div>
     </div>
-
-    <component :is="photoTo ? RouterLink : 'div'" v-if="photo" class="hero-photo" :to="photoTo || undefined">
-      <img :src="photo" :alt="photoTo && photoNote ? '' : '秋日校园的教学楼和林荫广场'" fetchpriority="high" />
-      <span v-if="photoNote" class="photo-note">
-        {{ photoNote }} <span v-if="photoTo" aria-hidden="true">→</span>
-      </span>
-    </component>
+    <RouterLink class="hero-3d" :to="photoTo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7L12 2Zm0 20V12L3 7m9 5 9-5" /></svg>
+      {{ photoNote }}
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg>
+    </RouterLink>
   </section>
 </template>
 
 <style scoped>
 .campus-hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1.02fr) minmax(0, .98fr);
+  --haze: 236 246 255;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: clamp(326px, 29vw, 368px);
+  border-radius: var(--r-xl);
   overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
+  background: var(--surface-2);
   box-shadow: var(--shadow-sm);
 }
-.hero-copy { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; padding: 42px; }
-.hello-line { display: flex; align-items: center; gap: 7px; margin-bottom: 17px; color: var(--brand); font-size: 12px; overflow-wrap: anywhere; }
-.hello-line svg { width: 16px; height: 16px; flex: none; }
-.hero-copy h1 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: clamp(34px, 3.3vw, 48px); line-height: 1.18; letter-spacing: -.025em; }
-.hero-description { margin: 16px 0 24px; color: var(--ink-3); font-size: 14px; line-height: 1.85; }
-.hero-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.btn {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 42px;
-  padding: 0 16px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 550;
-}
-.btn:hover { border-color: var(--brand-line); }
-.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
-.btn.primary:hover { background: var(--brand-strong); }
-.hero-photo {
-  position: relative;
-  min-height: 360px;
-  margin: 12px 12px 12px 0;
-  border-radius: var(--r-md);
-  overflow: hidden;
-  background: var(--surface-3);
-}
-.hero-photo > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero-photo:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }
-.photo-note {
+:global(html[data-theme="dark"] .campus-hero) { --haze: 7 20 57; }
+.campus-hero::before {
+  content: "";
   position: absolute;
-  inset: auto 16px 16px;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, rgb(var(--haze) / .95), rgb(var(--haze) / .79) 25%, transparent 58%);
+}
+.campus-sky { z-index: -2; --sky-position: 53% 32%; }
+.hero-copy { padding: 32px clamp(26px, 4.2vw, 60px); max-width: 58%; }
+.hello-line {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  min-height: 44px;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+  margin-bottom: 14px;
+}
+.hello-line span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.hello-line svg { flex: none; width: 19px; height: 19px; }
+h1 { font-size: clamp(38px, 3.6vw, 52px); line-height: 1.18; font-weight: 750; letter-spacing: .005em; }
+h1 :slotted(em) { position: relative; color: var(--brand); font-style: normal; white-space: nowrap; }
+h1 :slotted(em)::after {
+  content: "";
+  position: absolute;
+  inset: auto 1% -.09em;
+  height: .16em;
+  background: #ffbd40;
+  border-radius: 80% 50% 50% 70%;
+  transform: rotate(-2deg);
+  clip-path: polygon(0 57%, 16% 21%, 55% 2%, 91% 17%, 100% 78%, 78% 59%, 40% 79%, 12% 100%);
+}
+.hero-description { margin: 17px 0 24px; color: var(--ink-2); font-size: 16px; }
+.hero-actions { display: flex; align-items: center; gap: 12px; }
+.btn, .hero-3d {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--ui-touch);
+  padding: 0 20px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  transition: transform .2s, background-color .2s;
+}
+.btn svg, .hero-3d svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; }
+.primary { box-shadow: 0 6px 15px -5px #245bd677; }
+.assistant { color: var(--ink); background: color-mix(in srgb, var(--surface) 90%, transparent); border-color: transparent; }
+.assistant svg { color: var(--brand); }
+.hero-3d {
+  position: absolute;
+  right: 22px;
+  bottom: 20px;
+  min-height: 40px;
   padding: 0 14px;
-  border: 1px solid rgba(255, 255, 255, .32);
-  border-radius: var(--r-sm);
-  background: rgba(20, 36, 48, .66);
-  backdrop-filter: blur(12px);
-  color: #fff;
-  font-size: 12px;
+  border-radius: var(--r-pill);
+  background: rgba(12,32,61,.66);
+  backdrop-filter: blur(14px);
+  border: 1px solid #fff6;
+  color: white;
+  font-size: 13px;
 }
-.hero-photo:hover .photo-note { background: rgba(20, 36, 48, .74); }
-@media (min-width: 1600px) { .hero-photo { min-height: 390px; } }
-@media (max-width: 1120px) { .hero-copy { padding: 32px; } }
+.hero-3d svg:last-child { width: 15px; }
+.hero-3d:hover { background: rgba(12,32,61,.85); }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .btn:hover, .hero-3d:hover { transform: translateY(-2px); }
+}
 @media (max-width: 900px) {
-  .hero-copy { padding: 28px; }
-  .hero-copy h1 { font-size: 36px; }
+  .hero-copy { padding-inline: 28px; max-width: 65%; }
+  .hero-description { font-size: 14px; }
+  .campus-hero::before { background: linear-gradient(90deg, rgb(var(--haze) / .98), rgb(var(--haze) / .85) 33%, transparent 72%); }
 }
-@media (max-width: 600px) {
-  .campus-hero { grid-template-columns: minmax(0, 1fr); }
-  .hero-copy { padding: 24px 20px 20px; }
-  .hero-copy h1 { font-size: 28px; line-height: 1.25; }
-  .hero-description { margin: 10px 0 18px; font-size: 14px; }
-  .hero-description br { display: none; }
-  /* 移动端首屏优先给内容：配图压缩为一条矮横幅，避免 Hero 占满视口 */
-  .hero-photo { min-height: 132px; max-height: 150px; margin: 0 12px 12px; }
-  .hero-photo img { object-position: center 38%; }
-  /* 132px 横幅上再压一条 44px 浮层会吃掉三分之一画面，移动端改由操作区的按钮承担入口 */
-  .photo-note { display: none; }
-  /* 三个动作排成整齐的两列，第三个整行 */
-  .hero-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .hero-actions > * { min-width: 0; }
-  .hero-actions > :nth-child(3) { grid-column: 1 / -1; }
+@media (max-width: 680px) {
+  .campus-hero { min-height: 325px; border-radius: 18px; align-items: flex-start; }
+  .campus-sky { --sky-position: 60% center; }
+  .campus-hero::before { background: linear-gradient(110deg, rgb(var(--haze) / .99) 2%, rgb(var(--haze) / .87) 33%, transparent 71%); }
+  .hero-copy { padding: 24px 20px; max-width: 85%; }
+  .hello-line { font-size: 13px; margin-bottom: 12px; }
+  h1 { font-size: clamp(27px, 7.6vw, 35px); }
+  .hero-description { display: none; }
+  .hero-actions { margin-top: 23px; gap: 8px; }
+  .btn { padding: 0 12px; font-size: 13px; gap: 5px; }
+  .btn svg { width: 16px; height: 16px; }
+  .hero-3d { right: 12px; bottom: 12px; min-height: 40px; font-size: 12px; }
+}
+@media (max-width: 360px) {
+  .hero-copy { padding-inline: 15px; max-width: 100%; }
+  .btn { padding-inline: 10px; }
 }
 </style>

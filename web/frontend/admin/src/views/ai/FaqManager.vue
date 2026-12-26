@@ -16,6 +16,7 @@
       </div>
     </div>
 
+    <div class="faq-table-scroll" tabindex="0" role="region" aria-label="FAQ 数据表，可横向滚动">
     <el-table v-loading="loading" :data="rows" empty-text="暂无 FAQ，先新增一条标准问答">
       <el-table-column label="标准问题" min-width="220">
         <template #default="{ row }">
@@ -52,11 +53,12 @@
         </template>
       </el-table-column>
     </el-table>
+    </div>
 
     <el-pagination v-if="total > query.size" class="faq-pager" background layout="total, prev, pager, next"
       :total="total" :page-size="query.size" :current-page="query.page" @current-change="changePage" />
 
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑 FAQ' : '新增 FAQ'" width="min(680px, calc(100vw - 32px))"
+    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑 FAQ' : '新增 FAQ'" class="admin-ai-dialog" width="min(680px, calc(100vw - 32px))"
       :close-on-click-modal="false">
       <el-form label-position="top">
         <el-form-item label="标准问题" required>
@@ -222,41 +224,22 @@ onMounted(load)
 </script>
 
 <style scoped>
-.faq-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 14px;
-}
-
-.faq-toolbar-right {
-  margin-left: auto;
-  display: flex;
-  gap: 10px;
-}
-
-.faq-question {
-  font-weight: 500;
-  color: #1f2d3d;
-}
-
-.faq-similar {
-  margin-top: 4px;
-  color: #8a94a6;
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.faq-error {
-  margin-left: 6px;
-  color: #f56c6c;
-  font-size: 12px;
-  cursor: help;
-}
-
-.faq-pager {
-  margin-top: 14px;
-  justify-content: flex-end;
+.faq-manager { min-width: 0; }
+.faq-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
+.faq-toolbar :deep(.el-input__wrapper), .faq-toolbar :deep(.el-select__wrapper), .faq-toolbar :deep(.el-button) { min-height: var(--control-hit-size); }
+.faq-toolbar-right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+.faq-toolbar-right :deep(.el-button) { margin-left: 0; }
+.faq-table-scroll { min-width: 0; width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.faq-manager .faq-table-scroll :deep(.el-table) { min-width: 950px; max-width: none; margin-top: 0; border: 0; box-shadow: none; }
+.faq-table-scroll :deep(.el-button) { min-height: 40px; }
+.faq-question { font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
+.faq-similar { margin-top: 5px; color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.55; overflow-wrap: anywhere; }
+.faq-error { margin-left: 6px; color: var(--error); font-size: var(--fs-xs); cursor: help; }
+.faq-pager { margin-top: 14px; justify-content: flex-end; flex-wrap: wrap; }
+@media(max-width:640px) {
+ .faq-toolbar > :deep(.el-input) { width: 100%; max-width: 100% !important; }
+ .faq-toolbar-right { width: 100%; margin-left: 0; }
+ .faq-toolbar-right :deep(.el-button) { flex: 1; }
+ .faq-table-scroll :deep(.el-button) { min-height: var(--control-hit-size); }
 }
 </style>

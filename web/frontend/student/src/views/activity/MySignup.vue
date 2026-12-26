@@ -53,7 +53,7 @@
     </el-card>
 
     <!-- 报名管理弹窗 -->
-    <el-dialog v-model="memberDialog" title="报名管理" width="min(640px, calc(100vw - 24px))" destroy-on-close>
+    <el-dialog class="activity-member-dialog" v-model="memberDialog" title="报名管理" width="min(640px, calc(100vw - 24px))" destroy-on-close>
       <template v-if="memberActivity">
         <div style="margin-bottom: 12px; font-weight: 600">{{ memberActivity.title }}</div>
         <el-table :data="members" v-loading="memberLoading" size="small">
@@ -194,5 +194,18 @@ onMounted(() => {
 <style scoped src="../../styles/records.css" />
 
 <style scoped>
-.member-pager { display: flex; justify-content: center; margin-top: 12px; }
+.my-signup :deep(.el-card) { border-color: var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
+.my-signup :deep(.el-tabs__item) { min-height: var(--ui-touch, 44px); font-size: var(--fs-sm); }
+.record-list { gap: var(--s-3); }
+.record-row { padding: 14px 16px; border-radius: var(--r-sm); background: var(--surface); }
+.record-head > a { display: inline-flex; align-items: center; min-height: var(--ui-control, 40px); overflow-wrap: anywhere; }
+.record-note, .record-meta { font-size: var(--fs-xs); }
+.record-actions .el-button { min-height: var(--ui-touch, 44px); }
+.member-pager { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+:global(.activity-member-dialog .el-dialog__body > .el-table) { max-width: 100%; }
+@media (max-width: 640px) {
+  .record-row { padding: 12px; }
+  .my-signup :deep(.el-tabs__item) { padding-inline: 12px; }
+  .record-head > a { min-height: var(--ui-touch, 44px); }
+}
 </style>

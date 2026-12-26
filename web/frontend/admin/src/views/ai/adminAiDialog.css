@@ -1,0 +1,15 @@
+/* Shared visual rules for the AI admin dialogs only. */
+.admin-ai-dialog.el-dialog { max-width: calc(100vw - 24px); max-height: calc(100dvh - min(8vh, 72px) - 24px); margin-top: min(8vh,72px); display: flex; flex-direction: column; min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); }
+.admin-ai-dialog .el-dialog__header { border-bottom: 1px solid var(--line); padding-bottom: 12px; }
+.admin-ai-dialog .el-dialog__title { font-size: var(--fs-h3); font-weight: 650; color: var(--ink); }
+.admin-ai-dialog .el-dialog__body { min-height: 0; min-width: 0; overflow: auto; color: var(--ink); overflow-wrap: anywhere; }
+.admin-ai-dialog .el-dialog__footer { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 12px; }
+.admin-ai-dialog .el-dialog__footer .el-button { margin-left: 0; min-height: var(--control-hit-size); }
+.admin-ai-dialog .el-form-item__label { color: var(--ink-2); font-weight: 600; }
+.admin-ai-dialog .el-input__wrapper, .admin-ai-dialog .el-select__wrapper { min-height: 40px; }
+.admin-ai-dialog .el-textarea__inner { line-height: 1.65; font-size: var(--fs-sm); padding: 10px 12px; }
+@media(max-width:640px) {
+ .admin-ai-dialog.el-dialog { width: calc(100vw - 24px) !important; max-height: calc(100dvh - 24px); margin-top: 12px; }
+ .admin-ai-dialog .el-input__wrapper, .admin-ai-dialog .el-select__wrapper { min-height: var(--control-hit-size); }
+ .admin-ai-dialog .el-dialog__footer .el-button { flex: 1 1 auto; }
+}

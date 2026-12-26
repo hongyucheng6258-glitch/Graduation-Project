@@ -9,7 +9,12 @@ import { routes } from './routes'
 
 const router = createRouter({
   history: createWebHistory(),
-  routes
+  routes,
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.path !== from.path && !to.hash) return { top: 0 }
+    return false
+  }
 })
 
 // 路由分包加载失败（旧版本 chunk 已被删除）时刷新整页，而不是停在一个空白页

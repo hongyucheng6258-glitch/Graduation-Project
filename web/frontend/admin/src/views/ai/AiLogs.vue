@@ -1,7 +1,7 @@
 <template>
   <WtPageHeader title="AI 调用日志" subtitle="查询调用记录、场景、Token 用量、耗时与结果。" />
 
-  <div class="admin-list-toolbar">
+  <div class="admin-list-toolbar ai-log-toolbar">
     <el-input-number v-model="userId" placeholder="用户 ID" aria-label="用户 ID"
                      :controls="false" style="width: 120px" />
     <el-select v-model="scene" placeholder="全部场景" aria-label="场景" clearable style="width: 150px" @change="search">
@@ -17,7 +17,7 @@
     </el-select>
     <el-button type="primary" @click="search">查询</el-button>
   </div>
-  <el-table class="admin-list-table" :data="list" v-loading="loading" empty-text="暂无调用日志">
+  <el-table class="admin-list-table ai-log-table" :data="list" v-loading="loading" empty-text="暂无调用日志">
     <el-table-column prop="id" label="ID" width="70" />
     <el-table-column prop="userId" label="用户 ID" width="85" />
     <el-table-column prop="scene" label="场景" min-width="110" show-overflow-tooltip />
@@ -82,3 +82,16 @@ async function load() {
 
 onMounted(load)
 </script>
+
+<style scoped>
+.ai-log-toolbar { padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); }
+.ai-log-toolbar :deep(.el-input__wrapper), .ai-log-toolbar :deep(.el-select__wrapper), .ai-log-toolbar :deep(.el-button) { min-height: var(--control-hit-size); }
+.ai-log-table { min-width: 0; }
+.ai-log-table :deep(.el-table__cell) { font-variant-numeric: tabular-nums; }
+.ai-log-table :deep(.cell) { font-size: var(--fs-sm); }
+@media(max-width:640px) {
+ .ai-log-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+ .ai-log-toolbar > * { width: 100% !important; min-width: 0; margin-left: 0; }
+ .ai-log-table :deep(.el-table__cell) { padding-block: 12px; }
+}
+</style>

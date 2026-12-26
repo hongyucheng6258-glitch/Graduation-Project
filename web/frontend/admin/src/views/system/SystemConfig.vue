@@ -79,6 +79,7 @@
     <!-- 无数据提示 -->
     <el-empty v-if="!loading && filteredConfigs.length === 0" description="暂无配置项" />
     <div class="config-actions">
+      <p class="config-save-note">保存后配置即时生效，请核对当前配置再操作。</p>
       <el-button type="primary" :loading="saving" @click="saveAll">保存全部配置</el-button>
     </div>
   </div>
@@ -172,64 +173,30 @@ onMounted(loadData)
 </script>
 
 <style scoped>
-.category-filter {
-  min-width: 0;
-  gap: var(--s-2);
-}
-.category-filter :deep(.el-radio-button__inner) {
-  border: 1px solid var(--line);
-  border-radius: var(--r-sm);
-  box-shadow: none;
-}
-.config-card {
-  margin-bottom: var(--s-4);
-  border-radius: var(--r-md);
-}
-.card-header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.group-title {
-  font-weight: 650;
-  font-size: var(--fs-body);
-}
-.config-form {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--s-4) 20px;
-  max-width: 820px;
-}
-.config-form :deep(.el-form-item) {
-  min-width: 0;
-  margin: 0;
-}
-.config-form :deep(.el-form-item__label) {
-  color: var(--ink);
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.config-form :deep(.el-input-number) {
-  width: 100%;
-}
-.wide-field {
-  grid-column: 1 / -1;
-}
-.config-key-hint {
-  width: 100%;
-  margin-top: var(--s-1);
-  font-size: var(--fs-xs);
-  color: var(--ink-3);
-  font-family: var(--font-mono);
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-.config-actions {
-  margin-top: 22px;
-}
+.category-filter { min-width: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.category-filter :deep(.el-radio-button__inner) { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-hit-size); border: 1px solid var(--line-strong); border-radius: var(--r-sm); box-shadow: none; font-size: var(--fs-sm); }
+.category-filter :deep(.el-radio-button.is-active .el-radio-button__inner) { color: var(--brand-ink); background: var(--brand); border-color: var(--brand); }
+.admin-list-toolbar > :deep(.el-button) { min-height: var(--control-hit-size); }
+.config-card { margin-bottom: var(--s-4); border-radius: var(--r-lg); min-width: 0; border-color: var(--line); }
+.config-card :deep(.el-card__header) { background: var(--surface-2); border-bottom: 1px solid var(--line); padding: 14px 20px; }
+.config-card :deep(.el-card__body) { padding: 18px; min-width: 0; }
+.card-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.group-title { font-weight: 650; font-size: var(--fs-h3); color: var(--ink); }
+.config-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 1000px; }
+.config-form :deep(.el-form-item) { min-width: 0; margin: 0; padding: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); }
+.config-form :deep(.el-form-item__label) { color: var(--ink); font-weight: 600; font-size: var(--fs-sm); overflow-wrap: anywhere; line-height: 1.5; height: auto; }
+.config-form :deep(.el-input-number) { width: 100%; }
+.config-form :deep(.el-input__wrapper), .config-form :deep(.el-switch) { min-height: var(--control-hit-size); }
+.config-form :deep(.el-textarea__inner) { line-height: 1.65; padding: 10px 12px; overflow: auto; }
+.wide-field { grid-column: 1 / -1; }
+.config-key-hint { width: 100%; margin-top: var(--s-1); font-size: var(--fs-xs); color: var(--ink-3); font-family: var(--font-mono); line-height: 1.5; overflow-wrap: anywhere; }
+.config-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 16px; margin-top: 20px; border: 1px solid var(--brand-line); background: var(--brand-soft); border-radius: var(--r-md); }
+.config-save-note { color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6; min-width: 0; }
+.config-actions :deep(.el-button) { min-height: var(--control-hit-size); margin-inline-start: auto; }
 @media (max-width: 640px) {
-  .config-form {
-    grid-template-columns: minmax(0, 1fr);
-  }
+  .config-form { grid-template-columns: minmax(0, 1fr); }
+  .config-card :deep(.el-card__header) { padding: 12px; }
+  .config-card :deep(.el-card__body) { padding: 10px; }
+  .config-actions :deep(.el-button) { width: 100%; }
 }
 </style>

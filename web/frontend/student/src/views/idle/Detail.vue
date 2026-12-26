@@ -8,7 +8,7 @@
           <el-carousel v-if="detailImages.length" height="100%" :arrow="detailImages.length > 1 ? 'hover' : 'never'" class="gallery-carousel">
             <span v-if="isSchematic" class="schematic-flag">示意图</span>
             <el-carousel-item v-for="img in detailImages" :key="img">
-              <el-image :src="img" fit="cover" style="width:100%;height:100%" :preview-src-list="detailImages" lazy @error="onImgError($event, img)" />
+              <el-image :src="img" fit="contain" style="width:100%;height:100%" :preview-src-list="detailImages" lazy @error="onImgError($event, img)" />
             </el-carousel-item>
           </el-carousel>
           <WtEventArt v-else :item="item" aria-hidden="true" />
@@ -86,12 +86,12 @@
     </section>
 
     <!-- 预约弹窗 -->
-    <el-dialog v-model="appointVisible" title="发起预约" width="440px">
+    <el-dialog v-model="appointVisible" title="发起预约" width="min(440px, calc(100vw - 24px))" class="campus-detail-dialog">
       <el-input
         v-model="appointMsg"
         type="textarea"
         :rows="3"
-        placeholder="给卖家留言（交换方式、时间地点等）"
+        aria-label="预约互换留言" placeholder="给卖家留言（交换方式、时间地点等）"
         maxlength="255"
       />
       <template #footer>
@@ -320,101 +320,43 @@ onMounted(load)
 </script>
 
 <style scoped>
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
-  gap: 28px;
-  align-items: start;
-}
-.detail-back { display: inline-block; margin: 0 0 16px; }
-.detail-main,
-.trade-panel {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-}
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 24px; align-items: start; }
+.detail-back { display: inline-flex; align-items: center; min-height: var(--ui-control); margin: 0 0 12px; font-size: var(--fs-xs); }
+.detail-main, .trade-panel { min-width: 0; overflow-wrap: anywhere; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
 .detail-main { overflow: hidden; }
-.info, .trade-panel { padding: 22px; }
-.trade-panel h2 { margin: 0 0 16px; font-size: 18px; }
-.gallery {
-  background: var(--surface-2);
-  border-radius: 8px;
-  overflow: hidden;
-}
-.gallery :deep(.event-art) { aspect-ratio: 4 / 3; }
-@media (max-width: 820px) {
-  .gallery :deep(.event-art) { aspect-ratio: 1 / 1; }
-}
+.info, .trade-panel { padding: 20px; }
+.trade-panel h2 { margin: 0 0 16px; font-size: var(--fs-h3); }
+.gallery { background: var(--surface-2); border-radius: var(--r-md) var(--r-md) 0 0; overflow: hidden; }
+.gallery :deep(.event-art), .gallery :deep(.el-carousel__container) { aspect-ratio: 16 / 10; max-height: 420px; height: auto !important; }
 .related { margin-top: 32px; }
-.related-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
-.related-head h2 { margin: 0; font-size: 18px; color: var(--ink); }
+.related-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.related-head h2 { margin: 0; font-size: var(--fs-h3); color: var(--ink); }
 .related-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 820px) { .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .related-grid { grid-template-columns: minmax(0, 1fr); } }
-/* 主图改为比例容器：竖图/横图都撑满卡片，不再出现两侧灰边 */
-.gallery :deep(.el-carousel__container) { aspect-ratio: 4 / 3; height: auto !important; }
-@media (max-width: 820px) {
-  .gallery :deep(.el-carousel__container) { aspect-ratio: 1 / 1; }
-}
-.info h1 {
-  margin: 0 0 12px;
-  font-size: var(--fs-h1);
-}
-.meta {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.views {
-  font-size: 12px;
-  color: var(--ink-3);
-}
-.expect {
-  color: var(--warning);
-  margin-bottom: 12px;
-}
-.desc {
-  color: var(--ink-2);
-  line-height: 1.8;
-  white-space: pre-wrap;
-  margin-bottom: 16px;
-}
-.publisher {
-  display: flex;
-  width: 100%;
-  border: 0;
-  text-align: left;
-  cursor: pointer;
-  gap: 10px;
-  align-items: center;
-  padding: 12px;
-  background: var(--surface-2);
-  border-radius: 8px;
-  margin-bottom: 16px;
-}
-.score {
-  font-size: 12px;
-  color: var(--warning);
-}
-.actions {
-  display: flex;
-  gap: 10px;
-  flex-direction: column;
-  align-items: stretch;
-}
+.info h1 { margin: 0 0 12px; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.28; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.meta :deep(.el-tag) { height: 28px; font-size: var(--fs-xs); font-weight: 600; }
+.views { font-size: var(--fs-xs); color: var(--ink-3); }
+.expect { color: var(--campus-clay); background: var(--campus-clay-soft); padding: 12px 14px; border-radius: var(--r-sm); margin-bottom: 14px; font-size: var(--fs-body); }
+.desc { color: var(--ink-2); font-size: var(--fs-body); line-height: 1.85; white-space: pre-wrap; margin-bottom: 12px; }
+.publisher { display: flex; width: 100%; min-height: var(--ui-touch); border: 1px solid var(--line); text-align: left; cursor: pointer; gap: 10px; align-items: center; padding: 12px; background: var(--surface-2); border-radius: var(--r-md); margin-bottom: 16px; }
+.score { font-size: var(--fs-xs); color: var(--campus-clay); }
+.actions { display: flex; gap: 10px; flex-direction: column; align-items: stretch; }
+.actions :deep(.el-button), .actions .btn { min-height: var(--ui-touch); font-size: var(--fs-sm); }
 .actions :deep(.el-button + .el-button) { margin-left: 0; }
-.detail :deep(.el-dialog) { max-width: calc(100% - 32px); }
+.detail :deep(.el-dialog) { max-width: calc(100% - 24px); }
+.rate-row { display: flex; align-items: center; margin-bottom: 12px; }
 @media (max-width: 820px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .related-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gallery :deep(.event-art), .gallery :deep(.el-carousel__container) { aspect-ratio: 4 / 3; max-height: 380px; }
 }
-.rate-row {
-  display: flex;
-  align-items: center;
-  margin-bottom: 12px;
+@media (max-width: 640px) {
+  .detail-back { min-height: var(--ui-touch); }
+  .info, .trade-panel { padding: 14px; }
+  .related-head { flex-wrap: wrap; }
+  .related-head .text-btn { min-height: var(--ui-touch); }
 }
+@media (max-width: 520px) { .related-grid { grid-template-columns: minmax(0, 1fr); } }
 </style>
 
 <style scoped>

@@ -4,7 +4,7 @@
       <header>
         <div>
           <h1>聊天 <span v-if="chatStore.unreadTotal" class="unread-total">{{ chatStore.unreadTotal }}</span></h1>
-          <p>{{ connectionText }}</p>
+          <p class="connection-state" :class="{ online: chatStore.connected }">{{ connectionText }}</p>
         </div>
         <el-button circle aria-label="发起聊天" title="发起聊天" @click="dialogOpen = true">
           <el-icon><Plus /></el-icon>
@@ -86,29 +86,41 @@ onMounted(async () => {
 <style src="./chatWorkspace.css"></style>
 
 <style scoped>
-.inbox { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: #fff; }
-.inbox > header { display: flex; align-items: center; justify-content: space-between; padding: 20px 18px 12px; }
-h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 22px; }
-header p { margin: 3px 0 0; color: #5e6862; font-size: 12px; }
-.unread-total { padding: 2px 7px; border-radius: 12px; background: #e4f8ec; color: #14613b; font-size: 11px; }
-.search { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px; }
-.contacts-link { flex: none; color: #14613b; font-size: 13px; }
-.search :deep(.el-input__wrapper) { background: #f2f3f2; border-radius: 6px; box-shadow: none; }
-.conversations { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid #ededed; }
-.conversation { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 13px 15px; border-bottom: 1px solid #f1f1f1; color: #202521; text-decoration: none; }
-.conversation:hover { background: #f5f6f5; }
-.conversation.router-link-exact-active { background: #e5f4e9; box-shadow: inset 3px 0 #198456; }
-.conversation:focus-visible { outline: 2px solid #198456; outline-offset: -2px; }
-.group { background: #dff2e7; color: #207650; font-size: 21px; }
-.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.top strong, .bottom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.top strong { font-size: 14px; }
-time, .bottom { color: #606b65; font-size: 12px; }
-time { flex: none; }
-.bottom { margin-top: 4px; }
-.inbox-placeholder { display: grid; place-items: center; background: #f4f5f4; color: #606b65; text-align: center; }
-.inbox-placeholder .el-icon { font-size: 56px; color: #83a593; }
+.inbox { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); color: var(--ink); }
+.inbox > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 20px 16px 14px; min-width: 0; }
+.inbox > header > div { min-width: 0; }
+.inbox > header .el-button { width: var(--ui-touch); height: var(--ui-touch); flex: none; color: var(--brand-strong); background: var(--brand-soft); border-color: var(--brand-line); }
+.inbox > header .el-button:hover { border-color: var(--brand); }
+h1 { display: flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-h1); }
+.connection-state { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; color: var(--ink-3); font-size: var(--fs-xs); }
+.connection-state::before { content: ''; width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--ink-3); }
+.connection-state.online { color: var(--campus-leaf); }
+.connection-state.online::before { background: var(--campus-leaf); }
+.unread-total { padding: 3px 8px; border-radius: var(--r-pill); background: var(--brand-soft); color: var(--brand-strong); font-family: var(--font-sans); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.search { display: flex; align-items: center; gap: 8px; padding: 0 14px 12px; min-width: 0; }
+.contacts-link { display: inline-flex; align-items: center; min-height: var(--ui-touch); padding-inline: 8px; border-radius: var(--r-sm); flex: none; background: var(--campus-leaf-soft); color: var(--campus-leaf); font-size: var(--fs-sm); font-weight: 600; }
+.contacts-link:hover { text-decoration: underline; }
+.search :deep(.el-input) { min-width: 0; --el-input-height: var(--ui-touch); }
+.search :deep(.el-input__wrapper) { min-height: var(--ui-touch); background: var(--surface-2); border-radius: var(--r-sm); }
+.conversations { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); scrollbar-gutter: stable; }
+.conversation { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; min-height: 80px; padding: 12px 14px; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.conversation:hover { background: var(--surface-2); }
+.conversation.router-link-exact-active { background: var(--brand-soft); box-shadow: inset 3px 0 var(--brand); }
+.conversation:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+.conversation :deep(.el-avatar) { border-radius: var(--r-md); background: var(--brand-soft); color: var(--brand-strong); }
+.conversation :deep(.el-avatar.group) { background: var(--campus-leaf-soft); color: var(--campus-leaf); font-size: 21px; }
+.body { min-width: 0; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; }
+.top strong, .bottom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.top strong { font-size: var(--fs-body); line-height: 1.5; font-weight: 650; }
+time, .bottom { color: var(--ink-3); font-size: var(--fs-xs); }
+time { flex: none; font-variant-numeric: tabular-nums; }
+.bottom { margin-top: 5px; }
+.conversation:has(.el-badge__content:not([style*="display: none"])) .bottom { color: var(--ink-2); }
+.inbox-placeholder { display: grid; place-items: center; min-width: 0; background: radial-gradient(ellipse at 55% 40%, var(--campus-warm), var(--paper) 82%); color: var(--ink-3); text-align: center; }
+.inbox-placeholder .el-icon { display: grid; place-items: center; font-size: 46px; width: 98px; height: 98px; margin: 0 auto 16px; border-radius: 28px; color: var(--campus-leaf); background: var(--campus-leaf-soft); }
 @media (max-width: 820px) {
   .inbox-placeholder { display: none; }
+  .inbox > header { padding: 16px 14px 12px; }
 }
 </style>

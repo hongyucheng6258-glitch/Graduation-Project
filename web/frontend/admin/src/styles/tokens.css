@@ -5,24 +5,25 @@
    对齐「前端UI-原型-HTML版」V2：两端同变量、同圆角、同字阶。
    ============================================================ */
 :root {
+  --mark-color: #514ED7;
   /* —— 中性 / 表面（云白偏蓝） —— */
-  --paper:        #F4F4FA;
+  --paper:        #F5F7FC;
   --surface:      #FFFFFF;
-  --surface-2:    #F7F6FB;
-  --surface-3:    #ECEAF4;
-  --ink:          #252233;
-  --ink-2:        #504C62;
-  --ink-3:        #5F5B70;
-  --line:         #E8E5F0;
-  --line-strong:  #D8D3E5;
+  --surface-2:    #F4F6FC;
+  --surface-3:    #E9EDF8;
+  --ink:          #18233E;
+  --ink-2:        #404C68;
+  --ink-3:        #5B6680;
+  --line:         #E6EAF4;
+  --line-strong:  #D2D9E9;
 
   /* —— 品牌：取自参考图的蓝紫导航与数据强调 —— */
-  --brand:        #5B4BD1;
-  --brand-strong: #493AB8;
-  --brand-deep:   #382A8A;
+  --brand:        #514ED7;
+  --brand-strong: #3F3BBF;
+  --brand-deep:   #312B90;
   --brand-ink:    #FFFFFF;
-  --brand-soft:   #F0EDFC;
-  --brand-line:   #D8D1F4;
+  --brand-soft:   #EDEEFF;
+  --brand-line:   #CED1F8;
 
   /* —— 强调：杏色（温暖 / 高亮） —— */
   --accent:        oklch(86% 0.055 65);
@@ -64,23 +65,23 @@
   --error-soft:   oklch(95% 0.04 20);
 
   /* —— 品牌渐变（按钮 / 图标底 / 选中态共用，避免各页面硬编码） —— */
-  --brand-gradient: linear-gradient(135deg, #7160E5 0%, #5542C6 100%);
-  --brand-gradient-hover: linear-gradient(135deg, #6554D8 0%, #493AB8 100%);
+  --brand-gradient: linear-gradient(135deg, #6365E7 0%, #4540C7 100%);
+  --brand-gradient-hover: linear-gradient(135deg, #6554D8 0%, #3F3BBF 100%);
 
   /* —— 浅色侧栏（暗色主题仍保留深色导航） —— */
-  --side-bg:  #FCFBFF;
-  --side-ink: #625D73;
-  --side-ink-3: #5F5B70;
-  --side-line: #EAE6F2;
+  --side-bg:  #FFFFFF;
+  --side-ink: #485572;
+  --side-ink-3: #5B6680;
+  --side-line: #E6EAF4;
   --side-active: var(--brand-gradient);
-  --side-hover: #F1EEF9;
+  --side-hover: #F5F6FC;
 
   /* —— 间距（4pt 基准） —— */
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px;
   --s-6:32px; --s-7:48px; --s-8:64px; --s-9:96px;
 
   /* —— 圆角（容器 / 卡片 / 控件 / 胶囊分层） —— */
-  --r-xs:6px; --r-sm:10px; --r-md:14px; --r-lg:18px; --r-xl:26px; --r-pill:999px;
+  --r-xs:6px; --r-sm:10px; --r-md:16px; --r-lg:18px; --r-xl:26px; --r-pill:999px;
 
   /* —— 字体（界面正文 + 几何感标题） —— */
   --font-sans: "PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
@@ -89,10 +90,14 @@
 
   /* —— 字阶 —— */
   --fs-display:2.25rem; --fs-h1:1.75rem; --fs-h2:1.375rem; --fs-h3:1.125rem;
-  --fs-body:.9375rem; --fs-sm:.8125rem; --fs-xs:0.75rem; --fs-cap:0.6875rem;
+  --fs-body:.9375rem; --fs-sm:.875rem; --fs-xs:.8125rem; --fs-cap:.75rem;
+
+  /* 关键操作的稳定触控命中区；密集表格可保留紧凑布局。 */
+  --control-hit-size:44px;
+  --control-compact-size:40px;
 
   /* —— 带蓝紫色相的接触影 / 形体影 / 环境影 —— */
-  --shadow-sm: 0 1px 2px rgba(62, 52, 120, .04), 0 5px 14px -6px rgba(62, 52, 120, .10);
+  --shadow-sm: 0 2px 4px #263d7707, 0 8px 26px -12px #263d7717;
   --shadow-md: 0 2px 5px rgba(62, 52, 120, .04), 0 14px 30px -12px rgba(62, 52, 120, .16);
   --shadow-lg: 0 3px 8px rgba(62, 52, 120, .04), 0 24px 55px -18px rgba(62, 52, 120, .22);
 
@@ -158,8 +163,8 @@
   --side-active: var(--brand-gradient);
   --side-hover: oklch(100% 0 0 / .05);
 
-  --brand-gradient: linear-gradient(135deg, #7160E5 0%, #5542C6 100%);
-  --brand-gradient-hover: linear-gradient(135deg, #6554D8 0%, #493AB8 100%);
+  --brand-gradient: linear-gradient(135deg, #6365E7 0%, #4540C7 100%);
+  --brand-gradient-hover: linear-gradient(135deg, #6554D8 0%, #3F3BBF 100%);
 
   --shadow-sm: 0 1px 2px oklch(0% 0 0 / .3), 0 1px 3px oklch(0% 0 0 / .25);
   --shadow-md: 0 6px 16px oklch(0% 0 0 / .4);

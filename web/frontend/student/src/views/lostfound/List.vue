@@ -1,11 +1,8 @@
 <template>
   <div v-if="loadError" class="load-error" role="alert"><span>{{ loadError }}</span><button type="button" class="text-btn" @click="load">重新加载</button></div>
-  <WtPageHeader title="失物招领" subtitle="每一份遗失，都有回应。">
-    <el-button type="primary" @click="goPublish">＋ 登记信息</el-button>
-  </WtPageHeader>
-  <WtFeature image="/images/generated-lost-found.webp" title="让寻找更有方向"
-    description="登记寻物或拾到信息，通过候选匹配与发布者核实，安全完成认领。">
-    <RouterLink class="btn primary" to="/lostfound/publish">填写信息并匹配</RouterLink>
+  <WtFeature image="/images/generated-lost-found.webp" title="失物招领"
+    description="登记遗失或拾到的物品，匹配校园里的线索。">
+    <button class="btn primary" type="button" @click="goPublish">＋ 登记信息</button>
   </WtFeature>
 
   <div class="lf-list">
@@ -15,7 +12,7 @@
         <button type="button" class="chip" :aria-pressed="type === 0" @click="selectType(0)">我要寻物</button>
         <button type="button" class="chip" :aria-pressed="type === 1" @click="selectType(1)">我拾到物品</button>
       </div>
-      <el-input v-model="keyword" placeholder="搜索…" clearable style="width: 240px" @keyup.enter="search" @clear="search">
+      <el-input v-model="keyword" class="lost-search" placeholder="搜索物品或地点…" aria-label="搜索失物招领" clearable @keyup.enter="search" @clear="search">
         <template #append><el-button @click="search">搜索</el-button></template>
       </el-input>
     </div>
@@ -47,7 +44,6 @@
 import { useListState } from '../../utils/list-state'
 import { ref, watch } from 'vue'
 import WtFeature from '../../components/wt/WtFeature.vue'
-import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { useRoute, useRouter } from 'vue-router'
 import EmptyBox from '../../components/EmptyBox.vue'
 import { listLostFound } from '../../api/lostfound'
@@ -115,84 +111,41 @@ watch(
 )
 </script>
 
+<style scoped src="../../styles/collection.css"></style>
 <style scoped>
-.toolbar {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.chips {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-.chip {
-  padding: 6px 14px;
-  border-radius: var(--r-pill);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-  color: var(--ink-2);
-  cursor: pointer;
-  transition: all .18s var(--ease-out);
-}
-.chip:hover {
-  border-color: var(--brand-line);
-}
-.chip[aria-pressed='true'] {
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  border-color: var(--brand-line);
-}
+.lf-list { min-width: 0; }
 .lost-results {
   margin: 0;
   padding: 0;
   list-style: none;
   border: 1px solid var(--line);
-  border-radius: var(--r-lg, 12px);
+  border-radius: var(--r-md);
   background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .lost-results:empty { display: none; }
+.lost-results li:first-child { border-radius: var(--r-md) var(--r-md) 0 0; }
+.lost-results li:last-child { border-radius: 0 0 var(--r-md) var(--r-md); }
+.lost-results li:only-child { border-radius: var(--r-md); }
 .lost-results li + li { border-top: 1px solid var(--line); }
-.lost-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: inherit;
-  color: var(--ink);
-}
-.lost-row:hover { background: var(--surface-2); }
-.lost-thumb { width: 64px; height: 64px; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
-.lost-summary { overflow-wrap: anywhere; }
-.lost-summary strong { display: block; margin-bottom: 4px; }
-.lost-action { font-size: 12px; color: var(--brand-strong); white-space: nowrap; }
-@media (max-width: 480px) {
-  .lost-row { gap: 8px; padding: 10px; }
-  .lost-thumb { width: 56px; height: 56px; }
-}
-.badge-tag {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: var(--r-pill);
-  font-size: var(--fs-cap);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
+.lost-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 16px; border-radius: inherit; color: var(--ink); }
+.lost-row:hover, .lost-row:focus-visible { background: var(--surface-2); }
+.lost-row:focus-visible { outline-offset: -3px; }
+.lost-thumb { width: 78px; height: 78px; border-radius: var(--r-md); object-fit: cover; background: var(--surface-2); }
+:root[data-theme="dark"] .lost-thumb { filter: brightness(.88) contrast(1.04) saturate(.95); }
+.lost-summary { min-width: 0; overflow-wrap: anywhere; }
+.lost-summary strong { display: block; margin-bottom: 8px; font-size: var(--fs-body); line-height: 1.5; }
+.lost-action { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; font-size: var(--fs-xs); font-weight: 600; color: var(--brand-strong); white-space: nowrap; }
+.lost-action span { font-size: 20px; line-height: 1; }
+.badge-tag { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; }
 .tag-seeking { background: var(--brand-soft); color: var(--brand-strong); }
-.tag-found { background: var(--success-soft); color: var(--success); }
-.card-footer {
-  display: flex;
-  gap: 4px 10px;
-  flex-wrap: wrap;
-  align-items: center;
-  font-size: 12px;
-  color: var(--ink-3);
+.tag-found { background: var(--campus-leaf-soft); color: var(--campus-leaf); }
+.card-footer { display: flex; gap: 6px 10px; flex-wrap: wrap; align-items: center; font-size: var(--fs-xs); line-height: 1.45; color: var(--ink-3); }
+.lf-list :deep(.el-pagination) { margin-top: var(--s-4); flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .lost-row { grid-template-columns: 68px minmax(0, 1fr); gap: 6px 10px; padding: 10px; }
+  .lost-thumb { width: 68px; height: 68px; grid-row: 1 / span 2; }
+  .lost-summary strong { margin-bottom: 5px; }
+  .lost-action { grid-column: 2; justify-content: flex-end; }
 }
 </style>

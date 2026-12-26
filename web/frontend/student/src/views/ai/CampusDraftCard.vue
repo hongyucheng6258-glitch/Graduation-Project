@@ -1,5 +1,5 @@
 <template>
-  <AssistantCard wide>
+  <AssistantCard wide class="campus-draft-card">
     <div class="draft-head">
       <h3>{{ config.title }}</h3>
       <el-tag size="small" round :type="draft.state === 'SUBMITTED' ? 'success' : 'info'">
@@ -146,16 +146,27 @@ async function submit() {
 </script>
 
 <style scoped>
-.draft-head, .draft-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.draft-head { justify-content: space-between; }
-.draft-head h3 { margin: 4px 0; font-size: var(--fs-h3, 18px); }
-.draft-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; margin: 12px 0; }
-dl.draft-fields { background: var(--surface-2); border-radius: 8px; padding: 10px 12px; }
-dt { color: var(--ink-3); font-size: 12px; }
-dd { margin: 3px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.draft-head, .draft-actions { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; }
+.draft-head { justify-content: space-between; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
+.draft-head h3 { margin: 0; flex: 1 1 150px; min-width: 0; color: var(--ink); font-size: var(--fs-h3, 18px); line-height: 1.4; overflow-wrap: anywhere; }
+.draft-head .el-tag { flex: none; }
+.draft-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 12px 0; }
+dl.draft-fields { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; }
+dt { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 550; }
+dd { margin: 4px 0 0; color: var(--ink); font-size: var(--fs-sm); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.draft-fields > div { min-width: 0; overflow-wrap: anywhere; }
+.draft-fields :deep(.el-form-item) { margin-bottom: 4px; min-width: 0; }
+.draft-fields :deep(.el-form-item__label) { color: var(--ink-2); font-weight: 550; line-height: 1.5; }
+.draft-fields :deep(.el-date-editor), .draft-fields :deep(.el-select) { width: 100%; min-width: 0; }
+.draft-fields :deep(.el-input__wrapper), .draft-fields :deep(.el-select__wrapper) { min-height: var(--ui-touch, 44px); }
+.draft-fields :deep(.el-textarea__inner) { min-height: 82px; }
+.draft-actions { justify-content: flex-start; border-top: 1px solid var(--line); padding-top: 12px; }
+.draft-actions :deep(.el-button) { margin: 0; }
 .wide { grid-column: 1 / -1; }
-.draft-fields :deep(.el-date-editor) { width: 100%; min-width: 0; }
+.campus-draft-card > p[role="status"] { padding: 10px 12px; background: var(--surface-2); border-radius: var(--r-sm); color: var(--ink-2); }
+.campus-draft-card :deep(.el-button) { min-height: var(--ui-touch, 44px); }
 @media (max-width: 600px) {
   .draft-fields { grid-template-columns: minmax(0, 1fr); }
+  .draft-actions :deep(.el-button) { flex: 1 1 130px; }
 }
 </style>

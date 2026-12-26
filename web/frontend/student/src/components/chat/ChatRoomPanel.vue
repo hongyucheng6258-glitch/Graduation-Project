@@ -46,7 +46,7 @@
       <el-button size="small" @click="inviteOpen = true">邀请好友</el-button>
     </div>
   </el-dialog>
-  <el-dialog v-if="ownsGroup" v-model="inviteOpen" title="邀请好友" width="min(420px, calc(100vw - 32px))" append-to-body>
+  <el-dialog v-if="ownsGroup" v-model="inviteOpen" title="邀请好友" class="chat-invite-dialog" width="min(420px, calc(100vw - 32px))" append-to-body>
     <el-select v-model="invitee" filterable placeholder="选择好友" aria-label="选择好友" style="width: 100%">
       <el-option v-for="friend in inviteChoices" :key="friend.id" :value="friend.id" :label="friend.nickname || '校园同学'" />
     </el-select>
@@ -268,23 +268,33 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.room { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: #f1f2f1; }
-.room > header { flex: none; display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 9px 18px; border-bottom: 1px solid #e2e5e2; background: #f9faf9; }
+.room { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(165deg, var(--campus-warm), var(--paper) 45%); }
+.room > header { flex: none; display: flex; align-items: center; gap: 10px; min-height: 66px; padding: 8px 18px; border-bottom: 1px solid var(--line); background: var(--surface); }
 .room-title { min-width: 0; }
-header h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; }
-header span { color: #69736d; font-size: 12px; }
+header h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-h3); color: var(--ink); line-height: 1.4; }
+header span { color: var(--ink-3); font-size: var(--fs-xs); }
 .back { display: none; }
-.more { margin-left: auto; }
-.chat-flow { flex: 1; min-height: 0; overflow-y: auto; overflow-anchor: none; padding: 10px 22px 20px; }
-.chat-flow > .el-button { display: flex; margin: 6px auto; }
-.history-end, .timestamp { text-align: center; color: #606b65; font-size: 12px; }
-.timestamp { margin: 19px 0 13px; }
-.members { display: grid; gap: 12px; max-height: 55vh; overflow: auto; }
-.member, .group-management { display: flex; align-items: center; gap: 10px; }
-.group-management { margin-top: 16px; }
+.more { margin-left: auto; flex: none; }
+.room :deep(.more .el-button), .room :deep(.back.el-button) { width: var(--ui-touch); height: var(--ui-touch); padding: 0; border-radius: var(--r-sm); color: var(--ink-2); }
+.room :deep(.more .el-button:hover), .room :deep(.back.el-button:hover) { color: var(--brand-strong); background: var(--brand-soft); }
+.chat-flow { flex: 1; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; overflow-anchor: none; overscroll-behavior: contain; padding: 8px 22px 22px; scrollbar-gutter: stable; }
+.chat-flow > .el-button { display: flex; min-height: var(--ui-touch); margin: 6px auto; padding-inline: 12px; color: var(--brand-strong); }
+.history-end, .timestamp { text-align: center; color: var(--ink-3); font-size: var(--fs-xs); }
+.history-end { padding: 30px 12px; }
+.timestamp { width: fit-content; max-width: 100%; margin: 18px auto 12px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--surface-2); font-variant-numeric: tabular-nums; }
+.members { display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
+.member, .group-management { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.member { min-height: 54px; padding: 8px; border-bottom: 1px solid var(--line); }
+.member a { flex: 1; min-width: 0; color: var(--ink); overflow-wrap: anywhere; }
+.member a:hover { color: var(--brand-strong); text-decoration: underline; }
+.member > span:not(.el-avatar) { color: var(--campus-leaf); font-size: var(--fs-xs); }
+.member :deep(.el-button), .group-management .el-button { min-height: var(--ui-touch); }
+.group-management { margin-top: 14px; }
+:global(.chat-invite-dialog .el-dialog__footer .el-button) { min-height: var(--ui-touch); }
+:global(.chat-invite-dialog .el-select__wrapper) { min-height: var(--ui-touch); }
 @media (max-width: 820px) {
-  .room > header { padding: 8px 10px; }
-  .back { display: inline-flex; }
-  .chat-flow { padding: 8px 12px 14px; }
+  .room > header { min-height: 60px; padding: 7px 8px; gap: 6px; }
+  .back { display: inline-flex; flex: none; }
+  .chat-flow { padding: 8px 10px 14px; }
 }
 </style>

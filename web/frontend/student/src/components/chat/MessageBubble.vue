@@ -28,20 +28,26 @@ defineEmits(['retry', 'report'])
 </script>
 
 <style scoped>
-.row { display: flex; gap: 11px; align-items: flex-start; margin: 12px 0; }
-.row > .el-avatar { flex: none; background: #dce8df; color: #33483c; }
+.row { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; min-width: 0; }
+.row > .el-avatar { flex: none; background: var(--campus-leaf-soft); color: var(--campus-leaf); border-radius: var(--r-sm); }
 .row.mine { flex-direction: row-reverse; }
-.wrap { display: flex; flex-direction: column; align-items: flex-start; max-width: min(76%, 620px); min-width: 0; }
+.row.mine > .el-avatar { color: var(--brand-strong); background: var(--brand-soft); }
+.wrap { display: flex; flex-direction: column; align-items: flex-start; max-width: min(78%, 620px); min-width: 0; }
 .mine .wrap { align-items: flex-end; }
-.sender { margin: 0 0 4px; color: #59635d; font-size: 12px; }
-.bubble { position: relative; max-width: 100%; padding: 8px 12px; border-radius: 6px; background: #fff; color: #1f2923; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.mine .bubble.text { background: #a9ed87; }
-.bubble.text::before { content: ''; position: absolute; top: 12px; left: -5px; width: 9px; height: 9px; background: inherit; transform: rotate(45deg); }
-.mine .bubble.text::before { right: -5px; left: auto; }
-.bubble.image { padding: 0; overflow: hidden; }
-.bubble.image :deep(.el-image) { display: block; max-width: min(100%, 360px); border-radius: 6px; }
-.bubble.image :deep(.el-image__inner) { display: block; height: auto; max-height: 360px; }
-.meta { margin-top: 4px; font-size: 11px; color: #626d66; }
-.meta button { border: 0; padding: 0; color: #ab322c; background: none; cursor: pointer; }
-.report { display: block; padding: 2px 0; border: 0; background: none; color: #626d66; font-size: 11px; cursor: pointer; }
+.sender { margin: 0 0 4px; color: var(--ink-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.bubble { position: relative; max-width: 100%; min-width: 0; padding: 10px 14px; border: 1px solid var(--line); border-radius: 4px var(--r-md) var(--r-md) var(--r-md); background: var(--surface); color: var(--ink); line-height: 1.7; font-size: var(--fs-body); white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; }
+.mine .bubble.text { background: var(--brand-soft); border-color: var(--brand-line); border-radius: var(--r-md) 4px var(--r-md) var(--r-md); }
+.bubble.image { width: fit-content; max-width: min(100%, 360px); padding: 0; overflow: hidden; border-radius: var(--r-md); }
+.bubble.image :deep(.el-image) { display: block; max-width: 100%; border-radius: var(--r-md); cursor: zoom-in; }
+.bubble.image :deep(.el-image__inner) { display: block; max-width: 100%; width: auto; height: auto; max-height: 360px; object-fit: contain; }
+.meta { margin-top: 4px; font-size: var(--fs-xs); color: var(--ink-3); }
+.meta button { min-height: var(--ui-touch); border: 0; padding: 0 8px; border-radius: var(--r-sm); color: var(--error); background: var(--error-soft); cursor: pointer; }
+.report { display: block; min-height: var(--ui-touch); min-width: var(--ui-touch); padding: 0 6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-3); font-size: var(--fs-xs); cursor: pointer; }
+.report:hover { color: var(--error); background: var(--error-soft); }
+@media (max-width: 480px) {
+  .row { gap: 7px; }
+  .wrap { max-width: min(calc(100% - 43px), 620px); }
+  .bubble { padding: 9px 11px; font-size: var(--fs-sm); }
+  .bubble.image { padding: 0; }
+}
 </style>

@@ -6,23 +6,23 @@
    ============================================================ */
 :root {
   /* —— 中性 / 表面（云白偏蓝） —— */
-  --paper:        #F1F4F6;
-  --surface:      #FBFDFD;
-  --surface-2:    #F2F5F7;
-  --surface-3:    #E7EDF0;
-  --ink:          #172331;
-  --ink-2:        #405063;
-  --ink-3:        #5B6878;
-  --line:         rgba(23,35,49,.085);
-  --line-strong:  rgba(23,35,49,.16);
+  --paper:        #F6F8FC;
+  --surface:      #FFFFFF;
+  --surface-2:    #F3F6FB;
+  --surface-3:    #EAF0F8;
+  --ink:          #15243F;
+  --ink-2:        #3D506B;
+  --ink-3:        #5C6D85;
+  --line:         rgba(31,59,106,.085);
+  --line-strong:  rgba(31,59,106,.19);
 
   /* —— 品牌：校园蓝（智慧 / 连接） —— */
-  --brand:        #315FDB;
-  --brand-strong: #244AB4;
+  --brand:        #2D60E3;
+  --brand-strong: #204EC5;
   --brand-deep:   #1737A8;
   --brand-ink:    #FFFFFF;
-  --brand-soft:   #E8EEF9;
-  --brand-line:   #C3D0EF;
+  --brand-soft:   #EAF1FF;
+  --brand-line:   #C4D6FB;
 
   /* —— 强调：杏色（温暖 / 高亮） —— */
   --accent:        oklch(86% 0.055 65);
@@ -34,6 +34,15 @@
   /* —— 雾绿 / 杏色（V2 点缀色，供封面/快捷条使用） —— */
   --peach: oklch(94% 0.035 65);
   --sage:  oklch(94% 0.03 155);
+
+  /* 校园编辑视觉：温暖纸感和梧桐绿点缀，仍以校园蓝作为操作主色。 */
+  --campus-warm: #F9F6EF;
+  --campus-leaf: #32654D;
+  --campus-leaf-soft: #E6F1E9;
+  --campus-clay: #84562D;
+  --campus-clay-soft: #F7EDE0;
+  --ui-control: 40px;
+  --ui-touch: 44px;
 
   /* —— 语义色 —— */
   --success:    oklch(51% 0.11 155);
@@ -67,12 +76,10 @@
   --s-6:32px; --s-7:48px; --s-8:64px; --s-9:96px;
 
   /* —— 圆角 —— */
-  --r-xs:6px; --r-sm:8px; --r-md:12px; --r-lg:18px; --r-xl:24px; --r-pill:999px;
+  --r-xs:6px; --r-sm:10px; --r-md:16px; --r-lg:20px; --r-xl:24px; --r-pill:999px;
 
-  /* —— 字体（V2：中文优先、无衬线，取消衬线展示字） —— */
-  --font-sans: "Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
-  /* 展示型标题：Fraunces 负责拉丁字符，中文回退到宋体系（衬线标题 + 无衬线正文） */
-  --font-display: "Fraunces","Songti SC","STSong","Noto Serif SC","SimSun",Georgia,serif;
+  --font-sans: "PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  --font-display: "Avenir Next",var(--font-sans);
   --font-mono: ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
 
   /* —— 字阶（产品 UI 固定值） ——
@@ -81,8 +88,8 @@
   --fs-body:.9375rem; --fs-sm:.875rem; --fs-xs:.8125rem; --fs-cap:0.75rem;
 
   /* —— 阴影（克制） —— */
-  --shadow-sm: 0 1px 2px oklch(25% 0.04 265 / .05), 0 1px 3px oklch(25% 0.04 265 / .04);
-  --shadow-md: 0 6px 16px oklch(25% 0.04 265 / .08);
+  --shadow-sm: 0 2px 4px rgba(28,57,110,.025), 0 8px 24px -12px rgba(28,57,110,.09);
+  --shadow-md: 0 8px 28px -8px rgba(28,57,110,.14);
   --shadow-lg: 0 18px 40px oklch(25% 0.04 265 / .11);
 
   /* —— 缓动 —— */
@@ -117,6 +124,11 @@
 
   --peach: oklch(30% 0.035 65);
   --sage:  oklch(30% 0.03 155);
+  --campus-warm: oklch(25% 0.023 65);
+  --campus-leaf: oklch(79% 0.075 155);
+  --campus-leaf-soft: oklch(30% 0.045 155);
+  --campus-clay: oklch(81% 0.075 65);
+  --campus-clay-soft: oklch(29% 0.04 65);
 
   --success:    oklch(70% 0.12 155);
   --success-soft: oklch(27% 0.05 155);
@@ -151,7 +163,6 @@
    同时用内描边重建图片边界。只作用于位图，不影响图标与文字。 */
 :root[data-theme="dark"] .content-photo__image img,
 :root[data-theme="dark"] .content-photo__image .el-image__inner,
-:root[data-theme="dark"] .hero-photo img,
 :root[data-theme="dark"] .gallery img,
 :root[data-theme="dark"] .event-cover img,
 :root[data-theme="dark"] .idle-cover img,
@@ -161,7 +172,6 @@
 }
 
 :root[data-theme="dark"] .content-photo,
-:root[data-theme="dark"] .gallery,
-:root[data-theme="dark"] .hero-photo {
+:root[data-theme="dark"] .gallery {
   box-shadow: inset 0 0 0 1px oklch(100% 0 0 / .07);
 }

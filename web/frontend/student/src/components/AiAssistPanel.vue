@@ -1,5 +1,5 @@
 <template>
-  <div class="ai-assist">
+  <div class="ai-assist" :aria-busy="composing || polishing">
     <div class="ai-assist-head">
       <span class="ai-badge">✨ AI 辅助发布</span>
       <span class="ai-sub">{{ typeName }}内容智能生成 / 润色</span>
@@ -11,6 +11,7 @@
         <div class="ai-row">
           <el-input
             v-model="topic"
+            aria-label="草稿主题"
             type="textarea"
             :rows="2"
             placeholder="一句话描述主题，如：周末图书馆读书分享会 / 出九成新教材 + 篮球"
@@ -19,6 +20,7 @@
         <div class="ai-row ai-extra">
           <el-input
             v-model="extra"
+            aria-label="草稿补充信息"
             placeholder="补充信息（时间地点价格等，可选）"
             clearable
           />
@@ -43,13 +45,14 @@
         <div class="ai-row">
           <el-input
             v-model="source"
+            aria-label="待润色内容"
             type="textarea"
             :rows="3"
             placeholder="粘贴已写好的内容，交给 AI 优化"
           />
         </div>
         <div class="ai-row ai-extra">
-          <el-radio-group v-model="action" size="small">
+          <el-radio-group v-model="action" size="small" aria-label="内容优化方式">
             <el-radio-button value="polish">润色</el-radio-button>
             <el-radio-button value="expand">扩写</el-radio-button>
             <el-radio-button value="shorten">精简</el-radio-button>
@@ -151,60 +154,61 @@ function fillPolish() {
 </script>
 
 <style scoped>
+/* 内容发布中的学生 AI 工具：视觉与可访问性，不改变生成、润色、填入行为。 */
 .ai-assist {
-  border: 1px dashed var(--brand, #00b578);
-  border-radius: 12px;
-  padding: 12px 14px 6px;
-  margin-bottom: 16px;
-  background: linear-gradient(120deg, rgba(0, 181, 120, 0.06), rgba(0, 181, 120, 0.02));
+  min-width: 0;
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid var(--brand-line);
+  border-radius: var(--r-lg);
+  background: linear-gradient(125deg, var(--campus-leaf-soft), var(--surface) 78%);
 }
-.ai-assist-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  margin-bottom: 4px;
-}
-.ai-badge {
-  font-weight: 700;
-  color: var(--brand, #00b578);
-}
-.ai-sub {
-  font-size: 12px;
-  color: var(--ink-3, #888);
-}
-.ai-row {
-  margin-bottom: 8px;
-}
-.ai-extra {
-  display: flex;
-  gap: 8px;
-  align-items: center;
+.ai-assist-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 6px; }
+.ai-badge { font-weight: 650; color: var(--brand-strong); font-size: var(--fs-body); letter-spacing: .015em; }
+.ai-sub { font-size: var(--fs-xs); line-height: 1.55; color: var(--ink-3); }
+.ai-tabs { min-width: 0; }
+.ai-tabs :deep(.el-tabs__header) { margin-bottom: 12px; }
+.ai-tabs :deep(.el-tabs__item) { min-height: var(--ui-control); font-size: var(--fs-sm); color: var(--ink-2); }
+.ai-tabs :deep(.el-tabs__item.is-active) { color: var(--brand-strong); font-weight: 650; }
+.ai-tabs :deep(.el-tabs__active-bar) { background: var(--brand); }
+.ai-row { margin-bottom: 10px; min-width: 0; }
+.ai-extra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ai-extra > :deep(.el-input) { flex: 1 1 170px; min-width: 0; width: auto; }
+.ai-assist :deep(.el-input__wrapper) { min-height: var(--ui-control); }
+.ai-assist :deep(.el-textarea__inner) { font-size: var(--fs-sm); line-height: 1.7; }
+.ai-extra :deep(.el-radio-group) { flex-wrap: wrap; }
+.ai-assist :deep(.el-radio-button__inner) { min-height: var(--ui-control); display: inline-flex; align-items: center; justify-content: center; }
+.ai-assist :deep(.el-button) { min-height: var(--ui-control); font-size: var(--fs-sm); }
+.ai-assist :deep(.el-button--primary:not(.is-disabled):not(.is-plain):not(.is-text)) {
+  --el-button-bg-color: var(--brand);
+  --el-button-border-color: var(--brand);
+  --el-button-text-color: var(--brand-ink);
+  --el-button-hover-bg-color: var(--brand-strong);
+  --el-button-hover-border-color: var(--brand-strong);
+  --el-button-hover-text-color: var(--brand-ink);
 }
 .ai-result {
-  border: 1px solid var(--surface-3, #eee);
-  border-radius: 8px;
-  padding: 10px 12px;
-  background: #fff;
-  margin-top: 4px;
+  min-width: 0;
+  padding: 14px;
+  margin-top: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
 }
-.ai-result-title {
-  margin-bottom: 6px;
-}
-.ai-result-content {
-  font-size: 13px;
-  color: var(--ink-2, #444);
-  white-space: pre-wrap;
-  line-height: 1.7;
-}
-.ai-tags {
-  margin-top: 8px;
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.ai-actions {
-  margin-top: 10px;
-  display: flex;
-  gap: 8px;
+.ai-result-title { margin-bottom: 8px; font-size: var(--fs-body); line-height: 1.6; color: var(--ink); }
+.ai-result-content { font-size: var(--fs-sm); color: var(--ink-2); white-space: pre-wrap; line-height: 1.8; overflow-wrap: anywhere; }
+.ai-tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
+.ai-actions { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-actions :deep(.el-button) { margin-left: 0; }
+@media (max-width: 640px) {
+  .ai-assist { padding: 12px; border-radius: var(--r-md); }
+  .ai-tabs :deep(.el-tabs__item), .ai-assist :deep(.el-input__wrapper),
+  .ai-assist :deep(.el-radio-button__inner), .ai-assist :deep(.el-button) { min-height: var(--ui-touch); }
+  .ai-extra > :deep(.el-input) { flex-basis: 150px; }
+  .ai-assist :deep(.el-radio-button__inner) { padding-inline: 12px; }
+  .ai-actions :deep(.el-button) { flex: 1 1 auto; }
+  .ai-result { padding: 12px; }
 }
 </style>

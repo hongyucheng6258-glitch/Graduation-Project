@@ -49,8 +49,6 @@ const v = computed(() => {
   }
 })
 
-const wordHtml = computed(() => v.value.word.replace('\n', '<br>'))
-
 const GRAPHICS = {
   music: '<circle cx="128" cy="104" r="84" fill="currentColor"/><g fill="none" stroke="#ffdcc2" opacity=".4"><circle cx="128" cy="104" r="65"/><circle cx="128" cy="104" r="49"/><circle cx="128" cy="104" r="31"/></g><circle cx="128" cy="104" r="18" fill="#ffdcc2"/><circle cx="128" cy="104" r="5" fill="currentColor"/><path d="M186 18h18v96l-42 20" stroke="#19243d" stroke-width="8" fill="none"/>',
   sport: '<circle cx="128" cy="103" r="79" fill="currentColor"/><g stroke="#ffd69c" stroke-width="3" fill="none"><circle cx="128" cy="103" r="69"/><path d="M49 103h158M128 24v158M69 48c91 12 91 98 0 110M187 48c-91 12-91 98 0 110"/></g>',
@@ -65,7 +63,7 @@ const GRAPHICS = {
   <div class="event-art" :class="[v.cls, { large }]">
     <div class="event-art-copy">
       <span>{{ v.note }}</span>
-      <strong v-html="wordHtml"></strong>
+      <strong>{{ v.word }}</strong>
       <small>{{ v.small }}</small>
     </div>
     <svg class="event-graphic" viewBox="0 0 250 220" aria-hidden="true" v-html="GRAPHICS[v.cls]"></svg>
@@ -95,6 +93,7 @@ const GRAPHICS = {
   letter-spacing: .3px;
 }
 .event-art-copy strong {
+  white-space: pre-line;
   display: block;
   font-size: 25px;
   font-weight: 800;

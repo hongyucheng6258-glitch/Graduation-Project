@@ -1,7 +1,7 @@
 <template>
   <div>
     <WtPageHeader title="通讯录" subtitle="找同学、处理好友申请，从好友列表继续聊天。" />
-    <section class="directory" v-loading="loading">
+    <section class="directory" v-loading="loading" aria-label="校园通讯录">
       <el-tabs v-model="tab">
         <el-tab-pane :label="`好友 (${friends.length})`" name="contacts" />
         <el-tab-pane :label="`好友申请 (${incoming.length})`" name="requests" />
@@ -176,17 +176,29 @@ function remove(row) {
 </script>
 
 <style scoped>
-.directory { max-width: 850px; padding: 12px 22px 22px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.directory { max-width: 940px; margin-inline: auto; min-width: 0; padding: 12px 20px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
+.directory :deep(.el-tabs__item) { min-height: var(--ui-touch, 44px); font-size: var(--fs-sm); }
+.directory :deep(.el-tabs__item.is-active) { color: var(--brand-strong); font-weight: 650; }
 .search-form, .contact, .person, .actions { display: flex; align-items: center; gap: 10px; }
-.search-form { margin-bottom: 8px; max-width: 420px; }
-.contact { justify-content: space-between; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.person { min-width: 0; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
-.person:hover strong { text-decoration: underline; }
-.person :deep(.el-avatar) { flex: none; }
-.contact small { display: block; margin-top: 4px; color: var(--ink-2); }
-.actions { flex: none; gap: 2px; }
-.actions :deep(.el-button + .el-button) { margin-left: 0; }
+.search-form { margin: 0 0 12px; max-width: 480px; min-width: 0; }
+.search-form :deep(.el-input__wrapper), .search-form .el-button { min-height: var(--ui-touch, 44px); }
+.search-form .el-input { min-width: 0; }
+.contact { justify-content: space-between; padding: 13px 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); min-width: 0; }
+.contact > strong { min-width: 0; overflow-wrap: anywhere; }
+.person { min-width: 0; flex: 1; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; min-height: var(--ui-touch, 44px); }
+.person > div { min-width: 0; }
+.person:hover strong { color: var(--brand-strong); text-decoration: underline; }
+.person :deep(.el-avatar) { flex: none; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand-strong); }
+.contact strong { color: var(--ink); font-size: var(--fs-body); font-weight: 650; }
+.contact small { display: block; margin-top: 4px; color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.6; white-space: pre-wrap; }
+.actions { flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.actions :deep(.el-button) { min-height: var(--ui-touch, 44px); min-width: var(--ui-touch, 44px); margin: 0; font-size: var(--fs-sm); }
 @media (max-width: 600px) {
   .directory { padding: 8px 12px 14px; }
+  .directory :deep(.el-tabs__item) { padding-inline: 12px; }
+  .contact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; }
+  .actions { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 8px; }
+  .actions :deep(.el-button) { flex: 1 1 90px; }
+  .search-form { gap: 8px; }
 }
 </style>

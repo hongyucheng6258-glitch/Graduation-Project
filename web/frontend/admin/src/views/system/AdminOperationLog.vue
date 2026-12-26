@@ -1,6 +1,6 @@
 <template>
   <WtPageHeader title="操作日志" />
-  <form class="admin-list-toolbar" aria-label="筛选操作日志" @submit.prevent="search">
+  <form class="admin-list-toolbar log-filter" aria-label="筛选操作日志" @submit.prevent="search">
     <el-input v-model="filters.username" aria-label="操作账号" placeholder="操作账号" clearable maxlength="64" />
     <el-select v-model="filters.module" aria-label="业务模块" placeholder="全部模块" clearable>
       <el-option v-for="(label, key) in modules" :key="key" :label="label" :value="key" />
@@ -18,7 +18,8 @@
     <el-button :disabled="loading" @click="load">刷新</el-button>
   </form>
   <el-alert v-if="loadError" :title="loadError" type="error" :closable="false" show-icon class="load-error" />
-  <el-table class="admin-list-table" :data="rows" v-loading="loading"
+  <p class="table-scroll-hint">横向滚动表格可查看全部字段。</p>
+  <el-table class="admin-list-table operation-log-table" :scrollbar-tabindex="0" :data="rows" v-loading="loading"
     :empty-text="loadError ? '日志加载失败' : '暂无操作日志'">
     <el-table-column label="时间" width="170">
       <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
@@ -128,7 +129,20 @@ onMounted(load)
 </script>
 
 <style scoped>
-.admin-list-toolbar > .el-input,
-.admin-list-toolbar > .el-select { width: 140px; }
+.log-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.log-filter > .el-input, .log-filter > .el-select { flex: 1 1 148px; width: 148px; max-width: 220px; min-width: 0; }
+.log-filter > :deep(.el-date-editor) { flex: 2 1 340px; min-width: 0; max-width: 420px; min-height: var(--control-hit-size); }
+.log-filter :deep(.el-input__wrapper), .log-filter :deep(.el-select__wrapper), .log-filter :deep(.el-button) { min-height: var(--control-hit-size); }
+.log-filter :deep(.el-button + .el-button) { margin-left: 0; }
 .load-error { margin-bottom: 12px; }
+.operation-log-table :deep(.el-table__body td:nth-child(1) .cell), .operation-log-table :deep(.el-table__body td:last-child .cell) { font-variant-numeric: tabular-nums; }
+.operation-log-table :deep(.el-table__body td:nth-child(2) .cell) { color: var(--ink); font-weight: 650; }
+.table-scroll-hint { display: none; color: var(--ink-3); font-size: var(--fs-xs); margin-bottom: 8px; }
+@media (max-width: 980px) { .table-scroll-hint { display: block; } }
+@media (max-width: 600px) {
+  .log-filter > .el-input, .log-filter > .el-select { flex: 1 1 calc(50% - 10px); width: auto; max-width: none; }
+  .log-filter > :deep(.el-date-editor) { flex-basis: 100%; max-width: none; width: 100%; }
+  .log-filter :deep(.el-date-editor .el-range-input) { min-width: 0; }
+  .log-filter :deep(.el-button) { flex: 1 1 0; }
+}
 </style>

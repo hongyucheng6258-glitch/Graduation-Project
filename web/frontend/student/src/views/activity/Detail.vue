@@ -19,7 +19,7 @@
             <p v-if="act.subtitle">{{ act.subtitle }}</p>
           </div>
           <div class="detail-cover content-photo">
-            <el-image v-if="detailImages.length" :src="detailImages[0]" fit="cover" class="detail-cover-img"
+            <el-image v-if="detailImages.length" :src="detailImages[0]" fit="contain" class="detail-cover-img"
               :alt="act.title" :preview-src-list="detailImages" preview-teleported />
             <WtEventArt v-else :item="act" aria-hidden="true" />
             <span v-if="detailImages.length" class="cover-preview-label" aria-hidden="true">查看原图</span>
@@ -115,7 +115,7 @@
           <h2>活动介绍</h2>
           <p>{{ act.description?.trim() || '发起方暂未填写活动介绍。' }}</p>
           <div class="detail-actions">
-            <button type="button" class="btn" :class="{ favorited }" @click="toggleFavorite">
+            <button type="button" class="btn" :class="{ favorited }" :aria-pressed="favorited" @click="toggleFavorite">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 17.3 5.8 21l1.6-6.8L2 9.2l7-.6L12 2l3 6.6 7 .6-5.4 5 1.6 6.8z"/></svg>
               {{ favorited ? '已收藏' : '收藏' }}
             </button>
@@ -126,11 +126,11 @@
 
       <!-- ===== 保留全部弹窗 ===== -->
       <!-- 报名弹窗 -->
-      <el-dialog v-model="signupVisible" title="报名活动" width="min(440px, calc(100vw - 24px))">
+      <el-dialog class="activity-detail-dialog" v-model="signupVisible" title="报名活动" width="min(440px, calc(100vw - 24px))">
         <SignupConflictNotice v-if="signupVisible && userStore.isLoggedIn" :activity-id="id"
           @checking="checkingConflicts = $event" />
         <el-input v-model="remark" type="textarea" :rows="3"
-                  placeholder="报名说明/组队信息（如：计科2201张三，求组队）" maxlength="255" />
+                  aria-label="报名说明或组队信息（可选）" placeholder="报名说明/组队信息（如：计科2201张三，求组队）" maxlength="255" />
         <template #footer>
           <el-button @click="signupVisible = false">取消</el-button>
           <el-button type="primary" :loading="signing" :disabled="checkingConflicts" @click="doSignup">确认报名</el-button>
@@ -138,7 +138,7 @@
       </el-dialog>
 
       <!-- 名单管理弹窗（发布者） -->
-      <el-dialog v-model="membersVisible" title="报名名单" width="min(640px, calc(100vw - 24px))">
+      <el-dialog class="activity-detail-dialog" v-model="membersVisible" title="报名名单" width="min(640px, calc(100vw - 24px))">
         <el-table :data="members" size="small">
           <el-table-column prop="nickname" label="昵称" width="100" />
           <el-table-column prop="studentNo" label="学号" width="110" />
@@ -180,7 +180,7 @@
         </div>
 
       <!-- 签到二维码弹窗 -->
-      <el-dialog v-model="qrVisible" title="活动签到" width="min(420px, calc(100vw - 24px))">
+      <el-dialog class="activity-detail-dialog" v-model="qrVisible" title="活动签到" width="min(420px, calc(100vw - 24px))">
         <el-alert type="success" :closable="false" title="参与者可扫码，或复制签到内容到活动详情页提交。" />
         <div class="qr-code-wrap">
           <img v-if="qrImage" :src="qrImage" class="qr-code" alt="活动签到二维码" />
@@ -189,7 +189,7 @@
         <p class="qr-tip">如扫码不便，可复制上方签到内容手动录入。</p>
       </el-dialog>
 
-      <el-dialog v-model="signinVisible" title="提交活动签到" width="min(420px, calc(100vw - 24px))">
+      <el-dialog class="activity-detail-dialog" v-model="signinVisible" title="提交活动签到" width="min(420px, calc(100vw - 24px))">
         <form @submit.prevent="submitSignin">
           <label for="activity-signin-code">签到内容</label>
           <el-input id="activity-signin-code" v-model.trim="signinCode" placeholder="粘贴发布者提供的签到内容" />
@@ -198,14 +198,14 @@
       </el-dialog>
 
       <!-- 举报弹窗 -->
-      <el-dialog v-model="reportVisible" title="举报该活动" width="min(440px, calc(100vw - 24px))">
-        <el-select v-model="reportReasonType" style="width: 100%; margin-bottom: 10px">
+      <el-dialog class="activity-detail-dialog" v-model="reportVisible" title="举报该活动" width="min(440px, calc(100vw - 24px))">
+        <el-select v-model="reportReasonType" aria-label="举报原因类型" style="width: 100%; margin-bottom: 10px">
           <el-option label="虚假/欺诈信息" value="欺诈" />
           <el-option label="违规内容" value="违规" />
           <el-option label="广告骚扰" value="广告" />
           <el-option label="其他" value="其他" />
         </el-select>
-        <el-input v-model="reportReason" type="textarea" :rows="3" maxlength="500" placeholder="补充说明（可空）" />
+        <el-input v-model="reportReason" type="textarea" :rows="3" maxlength="500" aria-label="举报补充说明（可选）" placeholder="补充说明（可空）" />
         <template #footer>
           <el-button @click="reportVisible = false">取消</el-button>
           <el-button type="primary" @click="doReport">提交举报</el-button>
@@ -449,173 +449,110 @@ onMounted(load)
 <style scoped>
 .event-page { min-width: 0; container-type: inline-size; }
 .detail-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 2px 0 16px;
-  color: var(--ink-3);
-  font-size: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 0 0 12px; color: var(--ink-3); font-size: var(--fs-xs);
 }
-.detail-breadcrumb a { color: var(--brand-strong); text-decoration: none; }
+.detail-breadcrumb a { display: inline-flex; align-items: center; min-height: var(--ui-control, 40px); color: var(--brand-strong); text-decoration: none; }
 .detail-breadcrumb a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .detail-breadcrumb [aria-current] { color: var(--ink-2); }
-
-.event-detail-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(270px, 300px);
-  grid-template-areas: 'overview registration' 'description registration';
-  gap: 16px 22px;
-  align-items: start;
-}
-.event-overview, .event-description, .event-ticket {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-}
+.event-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 308px); grid-template-areas: 'overview registration' 'description registration'; gap: 16px 20px; align-items: start; }
+.event-overview, .event-description, .event-ticket { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
 .event-overview {
-  grid-area: overview;
-  display: grid;
-  grid-template-columns: minmax(0, 31%) minmax(0, 1fr);
-  grid-template-rows: max-content max-content 1fr;
-  grid-template-areas: 'cover heading' 'cover facts' 'cover host';
-  gap: 14px 22px;
-  padding: 20px;
-  overflow-wrap: anywhere;
+  grid-area: overview; display: grid; grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
+  grid-template-rows: max-content max-content 1fr; grid-template-areas: 'cover heading' 'cover facts' 'cover host';
+  gap: 14px 20px; padding: 20px; overflow-wrap: anywhere;
 }
-.detail-cover { grid-area: cover; align-self: start; }
+.detail-cover { grid-area: cover; align-self: start; border: 1px solid var(--line); border-radius: var(--r-sm); }
 .detail-cover-img, .detail-cover :deep(.event-art) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .detail-cover-img { cursor: zoom-in; }
 .detail-cover :deep(.event-art-copy) { display: none; }
 .detail-cover :deep(.event-graphic) { inset: 50% auto auto 50%; width: 72%; height: 72%; translate: -50% -50%; }
-.cover-preview-label {
-  position: absolute;
-  inset: auto 6px 6px auto;
-  padding: 2px 7px;
-  border-radius: var(--r-pill);
-  background: rgb(15 23 42 / 72%);
-  color: #fff;
-  font-size: 10px;
-  pointer-events: none;
-}
+.cover-preview-label { position: absolute; inset: auto 6px 6px auto; padding: 3px 8px; border-radius: var(--r-pill); background: rgb(15 23 42 / 82%); color: #fff; font-size: var(--fs-cap); pointer-events: none; }
 .event-detail-heading { grid-area: heading; min-width: 0; }
 .head-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.tag { padding: 3px 9px; border-radius: var(--r-pill); font-size: 11px; font-weight: 650; line-height: 1.55; }
+.tag { padding: 4px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 650; line-height: 1.45; }
 .tag-category { background: var(--brand-soft); color: var(--brand-strong); }
 .tag-success { background: var(--success-soft); color: var(--success); }
 .tag-warning { background: var(--warning-soft); color: var(--gold-strong); }
 .tag-muted { background: var(--surface-3); color: var(--ink-2); }
 .tag-error { background: var(--error-soft); color: var(--error); }
-.event-detail-heading h1 { margin: 8px 0 0; color: var(--ink); font-size: clamp(24px, 3vw, 34px); font-weight: 700; line-height: 1.24; }
-.event-detail-heading p { margin: 6px 0 0; color: var(--ink-3); font-size: 13px; }
-.event-facts { grid-area: facts; display: grid; gap: 8px; align-content: center; margin: 0; }
-.event-fact { display: grid; grid-template-columns: 16px 4.5em minmax(0, 1fr); align-items: baseline; gap: 7px; font-size: 13px; }
-.event-fact .el-icon { color: var(--brand-strong); align-self: start; margin-top: 3px; }
+.event-detail-heading h1 { margin: 8px 0 0; color: var(--ink); font-size: clamp(24px, 3vw, 34px); font-weight: 700; line-height: 1.25; }
+.event-detail-heading p { margin: 6px 0 0; color: var(--ink-3); font-size: var(--fs-sm); }
+.event-facts { grid-area: facts; display: grid; gap: 9px; align-content: center; margin: 0; padding: 12px; border-radius: var(--r-sm); background: var(--surface-2); }
+.event-fact { display: grid; grid-template-columns: 16px 4.5em minmax(0, 1fr); align-items: baseline; gap: 7px; font-size: var(--fs-sm); }
+.event-fact .el-icon { color: var(--campus-leaf, var(--brand-strong)); align-self: start; margin-top: 3px; }
 .event-fact dt { color: var(--ink-3); white-space: nowrap; }
-.event-fact dd { margin: 0; color: var(--ink); font-weight: 550; line-height: 1.5; }
+.event-fact dd { margin: 0; color: var(--ink); font-weight: 550; line-height: 1.5; overflow-wrap: anywhere; }
 .event-end { display: inline-block; margin-inline-start: 5px; }
-.event-host { grid-area: host; align-self: end; display: flex; align-items: center; gap: 9px; padding-top: 10px; border-top: 1px solid var(--line); }
+.event-host { grid-area: host; align-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding-top: 12px; border-top: 1px solid var(--line); }
 .event-host .el-avatar { flex: none; }
-.host-identity { min-width: 0; }
+.host-identity { min-width: 0; flex: 1 1 84px; }
 .host-identity b, .host-identity small { display: block; }
-.host-identity b { color: var(--ink); font-size: 13px; }
-.host-identity small { color: var(--ink-3); font-size: 11px; }
-.event-host > .text-btn { flex: none; margin-inline-start: auto; font-size: 12px; }
+.host-identity b { color: var(--ink); font-size: var(--fs-sm); }
+.host-identity small { color: var(--ink-3); font-size: var(--fs-xs); }
+.event-host > .text-btn { flex: none; margin-inline-start: auto; }
 
 .event-description { grid-area: description; padding: 20px; overflow-wrap: anywhere; }
-.event-description h2 { margin: 0; color: var(--ink); font-size: 19px; }
-.event-description > p { margin: 10px 0 16px; max-width: 75ch; color: var(--ink-2); font-size: 14px; line-height: 1.8; white-space: pre-wrap; }
-.detail-actions { display: flex; align-items: center; gap: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.event-description h2 { margin: 0; color: var(--ink); font-size: var(--fs-h3); }
+.event-description > p { margin: 12px 0 16px; max-width: 75ch; color: var(--ink-2); font-size: var(--fs-body); line-height: 1.8; white-space: pre-wrap; }
+.detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line); }
 .btn {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 8px 18px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: var(--ink);
-  font-size: 13px;
-  font-weight: 550;
-  white-space: nowrap;
-  line-height: 1.6;
-  cursor: pointer;
-  transition: border-color .18s, background-color .18s, color .18s;
-  font-family: var(--font-sans);
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+  min-height: var(--ui-touch, 44px); padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--ink); font-size: var(--fs-sm); font-weight: 550; white-space: nowrap;
+  line-height: 1.6; cursor: pointer; transition: border-color .18s, background-color .18s, color .18s; font-family: var(--font-sans);
 }
-.btn:hover { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand); }
-.btn.primary { background: var(--brand); border-color: var(--brand); color: #fff; }
-.btn.primary:hover { background: var(--brand-strong); border-color: var(--brand-strong); }
-.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:not(:disabled):hover { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-strong); }
+.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.btn.primary:not(:disabled):hover { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--brand-ink); }
+.btn:disabled { opacity: .58; cursor: not-allowed; }
 .btn.favorited { color: var(--gold-strong); border-color: var(--gold-line); background: var(--gold-soft); }
 .btn svg { width: 16px; height: 16px; }
 .text-btn {
-  border: 0;
-  background: none;
-  color: var(--brand);
-  font-size: 13px;
-  padding: 3px 0;
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-  cursor: pointer;
-  white-space: nowrap;
+  border: 0; background: none; color: var(--brand-strong); font-size: var(--fs-sm); padding: 5px 8px;
+  display: inline-flex; gap: 7px; align-items: center; min-height: var(--ui-touch, 44px); cursor: pointer; white-space: nowrap;
 }
 .text-btn:hover { text-decoration: underline; text-underline-offset: 4px; }
 
 .event-registration { grid-area: registration; align-self: stretch; min-width: 0; }
-.event-ticket { position: sticky; top: 18px; padding: 20px; }
-.event-ticket h2 { margin: 0 0 12px; color: var(--ink); font-size: 19px; }
-.registration-count, .registration-deadline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; color: var(--ink-2); font-size: 13px; }
-.registration-count strong { color: var(--ink); font-size: 20px; font-variant-numeric: tabular-nums; }
-.progress { height: 5px; margin-top: 6px; overflow: hidden; border-radius: var(--r-pill); background: var(--surface-2); }
-.progress > i { display: block; height: 100%; background: var(--brand); }
-.ticket-hint { margin: 6px 0 0; color: var(--ink-3); font-size: 12px; }
+.event-ticket { position: sticky; top: 88px; padding: 18px; border-top: 3px solid var(--campus-leaf, var(--brand)); }
+.event-ticket h2 { margin: 0 0 12px; color: var(--ink); font-size: var(--fs-h3); }
+.registration-count, .registration-deadline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; color: var(--ink-2); font-size: var(--fs-sm); }
+.registration-count strong { color: var(--ink); font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.progress { height: 7px; margin-top: 8px; overflow: hidden; border-radius: var(--r-pill); background: var(--surface-3); }
+.progress > i { display: block; height: 100%; background: var(--campus-leaf, var(--brand)); }
+.ticket-hint { margin: 6px 0 0; color: var(--campus-leaf, var(--ink-3)); font-size: var(--fs-xs); }
 .registration-deadline { margin-top: 12px; }
-.registration-deadline time { color: var(--ink); font-weight: 550; }
+.registration-deadline time { color: var(--ink); font-weight: 600; }
 .stack { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-.stack .btn { width: 100%; min-height: 44px; font-size: 14px; white-space: normal; }
-.ticket-tag {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 550;
-  text-align: center;
-}
+.stack .btn { width: 100%; min-height: var(--ui-touch, 44px); font-size: var(--fs-sm); white-space: normal; }
+.stack :deep(.waitlist-actions .el-button) { min-height: var(--ui-touch, 44px); }
+.ticket-tag { display: inline-flex; justify-content: center; align-items: center; min-height: var(--ui-touch, 44px); padding: 8px 14px; border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 550; text-align: center; }
 .ticket-tag.warning { background: var(--warning-soft); color: var(--gold-strong); }
 .ticket-tag.success { background: var(--success-soft); color: var(--success); }
 .ticket-tag.error { background: var(--error-soft); color: var(--error); }
 
 .qr-code-wrap { display: flex; justify-content: center; padding: 20px 0 8px; }
-.qr-code { width: 240px; height: 240px; border-radius: 8px; }
-.qr-content { word-break: break-all; background: var(--surface-2); padding: 12px; border-radius: 6px; margin-top: 12px; font-family: monospace; }
-.qr-tip { font-size: 12px; color: var(--ink-3); margin-top: 8px; }
-
+.qr-code { width: min(240px, 100%); height: auto; aspect-ratio: 1; border-radius: 8px; }
+.qr-content { word-break: break-all; background: var(--surface-2); padding: 12px; border-radius: var(--r-xs); margin-top: 12px; font-family: var(--font-mono); }
+.qr-tip { font-size: var(--fs-xs); color: var(--ink-3); margin-top: 8px; }
+.members-pager { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+:global(.activity-detail-dialog .el-dialog__footer .el-button) { min-height: 44px; }
+:global(.activity-detail-dialog .el-dialog__body > form .el-button) { min-height: 44px; }
 @container (max-width: 850px) {
-  .event-detail-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'overview' 'registration' 'description';
-    gap: 12px;
-  }
+  .event-detail-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'overview' 'registration' 'description'; gap: 12px; }
   .event-ticket { position: static; }
 }
 @container (max-width: 540px) {
-  .event-overview {
-    grid-template-columns: minmax(0, 30%) minmax(0, 1fr);
-    grid-template-areas: 'heading heading' 'cover facts' 'host host';
-    gap: 10px 12px;
-  }
-  .event-overview, .event-description, .event-ticket { padding: 13px; }
+  .event-overview { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); grid-template-areas: 'heading heading' 'cover facts' 'host host'; gap: 10px 12px; }
+  .event-overview, .event-description, .event-ticket { padding: 14px; }
   .event-detail-heading h1 { font-size: 24px; }
-  .event-fact { grid-template-columns: 14px minmax(0, 1fr); gap: 1px 5px; font-size: 12px; }
+  .event-facts { padding: 9px; gap: 8px; }
+  .event-fact { grid-template-columns: 14px minmax(0, 1fr); gap: 2px 5px; font-size: var(--fs-xs); }
   .event-fact dd { grid-column: 2; }
   .event-end { margin-inline-start: 0; }
+  .detail-breadcrumb a { min-height: var(--ui-touch, 44px); }
 }
-.members-pager { display: flex; justify-content: center; margin-top: 12px; }
+@container (max-width: 300px) {
+  .event-overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'heading' 'cover' 'facts' 'host'; }
+}
 </style>

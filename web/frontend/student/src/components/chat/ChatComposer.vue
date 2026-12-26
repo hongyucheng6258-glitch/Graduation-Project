@@ -43,8 +43,19 @@ async function upload({ file }) {
 </script>
 
 <style scoped>
-.composer { display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:end; padding:14px 16px; border-top:1px solid var(--line); background:#f9faf9; }
-.composer :deep(.el-textarea__inner) { border-radius:6px; padding:11px 14px; box-shadow:none; resize:none; border:1px solid #e3e8e4; }
-.composer > .el-button { background:#148343; border-color:#148343; color:white; }
-.composer > .el-button.is-disabled { opacity:.48; }
+.composer {
+  flex: none; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 10px; align-items: end;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--surface); min-width: 0;
+}
+.composer :deep(.el-upload .el-button) { width: var(--ui-touch); height: var(--ui-touch); color: var(--brand-strong); border-color: var(--brand-line); background: var(--brand-soft); }
+.composer :deep(.el-textarea) { min-width: 0; }
+.composer :deep(.el-textarea__inner) { min-height: var(--ui-touch) !important; border-radius: var(--r-sm); padding: 11px 12px; resize: none; font-size: 16px; color: var(--ink); background: var(--surface-2); line-height: 1.4; }
+.composer > .el-button { min-height: var(--ui-touch); min-width: 56px; padding-inline: 14px; margin: 0; border-radius: var(--r-sm); background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.composer > .el-button:hover:not(.is-disabled) { background: var(--brand-strong); border-color: var(--brand-strong); }
+.composer > .el-button.is-disabled { opacity: .55; }
+@media (max-width: 480px) {
+  .composer { padding: 9px 8px max(9px, env(safe-area-inset-bottom)); gap: 6px; }
+  .composer :deep(.el-textarea__inner) { padding-inline: 9px; }
+  .composer > .el-button { min-width: var(--ui-touch); padding-inline: 10px; }
+}
 </style>

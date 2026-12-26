@@ -1,14 +1,14 @@
 <template>
   <WtPageHeader title="用户管理" subtitle="查询、启用或禁用账号，重置密码。" />
 
-  <div v-if="record" class="admin-list-toolbar">
+  <div v-if="record" class="admin-list-toolbar user-record-toolbar">
     <span>用户 #{{ record }}</span>
     <RouterLink :to="listRoute">查看全部用户</RouterLink>
     <el-button :disabled="loading" @click="load">刷新</el-button>
   </div>
-  <form v-else class="admin-list-toolbar" @submit.prevent="search">
-    <el-input v-model="keyword" aria-label="学号或昵称" placeholder="学号 / 昵称搜索" clearable style="width: 220px" @clear="search" />
-    <el-select v-model="status" aria-label="账号状态" placeholder="全部状态" clearable style="width: 130px" @change="search">
+  <form v-else class="admin-list-toolbar user-filter-toolbar" @submit.prevent="search">
+    <el-input class="user-filter-query" v-model="keyword" aria-label="学号或昵称" placeholder="学号 / 昵称搜索" clearable style="width: 220px" @clear="search" />
+    <el-select class="user-filter-status" v-model="status" aria-label="账号状态" placeholder="全部状态" clearable style="width: 130px" @change="search">
       <el-option label="正常" :value="0" />
       <el-option label="已禁用" :value="1" />
     </el-select>
@@ -44,7 +44,7 @@
     </ul>
     <p v-else-if="!loading" role="status">{{ loadError || '暂无符合条件的用户' }}</p>
   </div>
-  <el-table class="admin-list-table" :data="list" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无符合条件的用户'">
+  <el-table class="admin-list-table user-table" aria-label="用户管理列表" :data="list" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无符合条件的用户'">
     <el-table-column prop="id" label="ID" width="70" />
     <el-table-column prop="studentNo" label="学号" width="120">
       <template #default="{ row }">{{ row.studentNo || '—' }}</template>
@@ -72,7 +72,7 @@
         </el-tag>
       </template>
     </el-table-column>
-    <el-table-column label="操作" width="150">
+    <el-table-column label="操作" width="186" class-name="user-operation-cell">
       <template #default="{ row }">
         <el-button v-if="canResetPassword" link type="primary" @click="resetPwd(row)">重置密码</el-button>
         <el-button v-if="row.status === 0" link type="danger" @click="toggle(row, 1)">禁用</el-button>
@@ -190,41 +190,37 @@ watch([record, appliedKeyword, appliedStatus, pageNum], load, { immediate: true 
 </script>
 
 <style scoped>
-.user-name {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.user-name .el-avatar {
-  flex: none;
-  background: var(--brand-soft);
-  color: var(--brand);
-  font-weight: 600;
-}
+.user-name { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.user-name .el-avatar, .mobile-user .el-avatar { flex: none; background: var(--brand-soft); color: var(--brand-strong); font-weight: 650; }
+.user-name > span { min-width: 0; overflow-wrap: anywhere; font-weight: 550; color: var(--ink); }
+.user-table { min-width: 0; max-width: 100%; }
+.user-table :deep(.user-operation-cell .cell) { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; }
+.user-table :deep(.user-operation-cell .el-button) { margin: 0; min-height: 36px; font-size: var(--fs-sm); }
+.user-record-toolbar > span { font-size: var(--fs-sm); color: var(--ink-2); font-weight: 600; }
+.user-record-toolbar > a { color: var(--brand-strong); display: inline-flex; align-items: center; min-height: var(--control-hit-size, 44px); }
 .mobile-users { display: none; }
 @media (max-width: 680px) {
-  .admin-list-table { display: none; }
+  .user-filter-toolbar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .user-filter-toolbar .user-filter-query, .user-filter-toolbar .user-filter-status { grid-column: 1 / -1; width: 100% !important; }
+  .user-filter-toolbar > .el-button { width: 100%; margin: 0; min-height: var(--control-hit-size, 44px); }
+  .user-record-toolbar > .el-button { min-height: var(--control-hit-size, 44px); }
+  .user-table { display: none; }
   .mobile-users { display: block; }
-  .mobile-users ul { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; }
+  .mobile-users ul { display: grid; gap: 10px; padding: 0; margin: 0; list-style: none; }
   .mobile-user {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 6px 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 10px;
+    padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm);
   }
-  .mobile-user-info { overflow-wrap: anywhere; }
-  .mobile-user-info small { display: block; color: var(--ink-2); }
+  .mobile-user-info { min-width: 0; overflow-wrap: anywhere; }
+  .mobile-user-info strong { font-size: var(--fs-body); line-height: 1.4; color: var(--ink); }
+  .mobile-user-info small { display: block; margin-top: 3px; color: var(--ink-2); font-size: var(--fs-xs); }
+  .mobile-user > .el-tag { justify-self: end; }
   .mobile-user-detail {
-    grid-column: 2 / -1;
-    justify-self: end;
-    display: flex;
-    align-items: center;
-    min-height: 32px;
-    color: var(--brand-strong);
+    grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end;
+    min-height: var(--control-hit-size, 44px); margin-top: 2px; padding: 5px 6px;
+    border-top: 1px solid var(--line); border-radius: 0 0 var(--r-xs) var(--r-xs);
+    color: var(--brand-strong); font-size: var(--fs-sm); font-weight: 600;
   }
+  .mobile-user-detail:hover { background: var(--brand-soft); }
 }
 </style>

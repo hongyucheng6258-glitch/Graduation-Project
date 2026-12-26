@@ -65,52 +65,42 @@ onMounted(load)
 </script>
 
 <style scoped>
-.notice-list {
-  min-width: 0;
-  max-width: 820px;
-  margin-inline: auto;
-}
-.list-page {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+.notice-list { min-width: 0; max-width: 900px; margin-inline: auto; }
+.list-page { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
 .notice-card {
-  display: flex;
-  gap: 11px;
-  align-items: center;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-  color: inherit;
-  text-decoration: none;
+  display: flex; gap: 16px; align-items: center;
+  min-height: 94px; padding: 14px 18px;
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  background: var(--surface); box-shadow: var(--shadow-sm);
+  color: var(--ink); text-decoration: none;
+  transition: border-color .18s, background-color .18s;
 }
 .notice-card:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
 .notice-card:hover { border-color: var(--brand-line); }
-.n-date { flex: none; display: grid; place-items: center; width: 43px; min-height: 46px; padding: 3px; border-radius: 8px; color: var(--brand-strong); background: var(--brand-soft); font-size: 11px; line-height: 1.2; }
-.n-date strong { font-size: 18px; font-variant-numeric: tabular-nums; }
-.notice-main {
-  flex: 1;
-  min-width: 0;
+.notice-card:hover .n-title { color: var(--brand-strong); }
+.notice-card:hover .n-view { background: var(--brand-soft); }
+.n-date {
+  flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 3px; width: 62px; min-height: 62px; padding: 8px;
+  border-radius: var(--r-sm); color: var(--campus-leaf); background: var(--campus-leaf-soft);
+  font-size: var(--fs-xs); line-height: 1.2;
 }
-.n-title {
-  font-weight: 600;
-  font-size: var(--fs-body);
-  margin: 0 0 4px;
-  overflow-wrap: anywhere;
-  color: var(--ink);
-}
-.n-meta {
-  font-size: var(--fs-cap);
-  color: var(--ink-3);
-}
+.n-date strong { font-size: 25px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.notice-main { flex: 1; min-width: 0; }
+.n-title { font-weight: 650; font-size: 17px; line-height: 1.5; margin: 0 0 6px; overflow-wrap: anywhere; color: var(--ink); }
+.n-meta { font-size: var(--fs-xs); color: var(--ink-3); }
 .n-view {
-  font-size: var(--fs-sm);
-  color: var(--brand-strong);
-  flex: none;
+  display: inline-grid; place-items: center; flex: none;
+  width: 40px; height: 40px; border-radius: var(--r-pill);
+  font-size: var(--fs-h3); color: var(--brand-strong); background: var(--surface-2);
 }
+.list-page :deep(.el-pagination) { justify-content: center; flex-wrap: wrap; }
+.list-page :deep(.btn-prev), .list-page :deep(.btn-next), .list-page :deep(.el-pager li) { min-width: var(--ui-touch); min-height: var(--ui-touch); }
 @media (max-width: 640px) {
-  .notice-card { padding: 14px; gap: 10px; }
+  .notice-card { min-height: 86px; padding: 12px; gap: 10px; }
+  .n-date { width: 48px; min-height: 54px; padding: 6px; }
+  .n-date strong { font-size: 22px; }
+  .n-title { font-size: var(--fs-body); margin-bottom: 4px; }
+  .n-view { width: 34px; height: 34px; }
 }
 </style>

@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="🤖 AI 生成复习提纲" width="680px" append-to-body>
+  <el-dialog v-model="visible" title="🤖 AI 生成复习提纲" width="680px" class="wrong-ui-dialog" append-to-body>
     <!-- 三种生成方式 -->
     <div v-if="!loading && !error && !result" class="modes">
       <button
@@ -133,83 +133,41 @@ function reset() {
 </script>
 
 <style scoped>
-.modes {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.mode-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  padding: 14px 16px;
-  border: 1px solid #e4e7ed;
-  border-radius: 10px;
-  background: #fff;
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.2s;
-}
-.mode-btn:hover:not(:disabled) {
-  border-color: #409eff;
-  background: #ecf5ff;
-}
-.mode-btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.m-icon {
-  font-size: 22px;
-}
-.m-title {
-  font-weight: 600;
-  font-size: 14px;
-}
-.m-desc {
-  font-size: 12px;
-  color: var(--ink-3, #909399);
-}
-.loading-box {
-  min-height: 180px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  color: var(--ink-2, #606266);
-}
-.err-box {
-  text-align: center;
-  padding: 24px 0;
-}
-.err-icon {
-  font-size: 40px;
-  margin-bottom: 8px;
-}
-.err-box h3 {
-  margin: 0 0 8px;
-}
-.err-desc {
-  color: var(--ink-3, #909399);
-  font-size: 13px;
-  line-height: 1.7;
-  margin: 0 0 16px;
-}
-.err-ops {
-  display: flex;
-  justify-content: center;
-  gap: 8px;
-}
-.result-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-.md-body {
-  max-height: 460px;
-  overflow-y: auto;
-  line-height: 1.7;
-}
+.modes { display: flex; flex-direction: column; gap: 10px; }
+.mode-btn { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; min-height: var(--ui-touch); padding: 15px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; transition: background .18s, border-color .18s; }
+.mode-btn:hover:not(:disabled) { border-color: var(--brand-line); background: var(--brand-soft); }
+.mode-btn:disabled { opacity: .64; cursor: not-allowed; }
+.m-icon { font-size: 22px; }
+.m-title { font-weight: 650; font-size: var(--fs-body); }
+.m-desc { font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.55; overflow-wrap: anywhere; }
+
+.loading-box { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 18px; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink-2); }
+.err-box { text-align: center; padding: 24px 12px; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink); }
+.err-icon { font-size: 32px; margin-bottom: 8px; }
+.err-box h3 { margin: 0 0 8px; font-size: var(--fs-h3); }
+.err-desc { color: var(--ink-3); font-size: var(--fs-sm); line-height: 1.65; margin: 0 0 16px; }
+.err-ops { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+.result-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.md-body { max-height: min(460px, 60dvh); overflow-y: auto; overflow-x: hidden; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
+
+.md-body { min-width: 0; max-width: 100%; color: var(--ink); overflow-wrap: anywhere; line-height: 1.75; font-size: var(--fs-sm); }
+.md-body :deep(h1), .md-body :deep(h2), .md-body :deep(h3) { margin: 16px 0 8px; line-height: 1.4; }
+.md-body :deep(h1) { font-size: var(--fs-h2); }
+.md-body :deep(h2) { font-size: var(--fs-h3); }
+.md-body :deep(h3) { font-size: var(--fs-body); }
+.md-body :deep(p), .md-body :deep(ul), .md-body :deep(ol) { margin: 8px 0 12px; }
+.md-body :deep(ul), .md-body :deep(ol) { padding-left: 1.4em; }
+.md-body :deep(ul) { list-style: disc; }
+.md-body :deep(ol) { list-style: decimal; }
+.md-body :deep(a) { color: var(--brand); text-decoration: underline; }
+.md-body :deep(pre) { max-width: 100%; overflow-x: auto; white-space: pre; margin: 12px 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font: 13px/1.65 var(--font-mono); }
+.md-body :deep(code) { font-family: var(--font-mono); }
+.md-body :deep(:not(pre) > code) { background: var(--brand-soft); color: var(--ink); border-radius: 4px; padding: 1px 4px; }
+.md-body :deep(table) { display: block; width: max-content; max-width: 100%; overflow-x: auto; border-collapse: collapse; margin: 12px 0; }
+.md-body :deep(th), .md-body :deep(td) { min-width: 100px; padding: 8px 10px; border: 1px solid var(--line-strong); text-align: left; }
+.md-body :deep(th) { background: var(--surface-2); }
+.md-body :deep(blockquote) { margin: 12px 0; padding: 6px 12px; border-left: 3px solid var(--brand-line); background: var(--surface-2); color: var(--ink-2); }
+.md-body :deep(img) { max-width: 100%; height: auto; }
+:global(:root[data-theme="dark"] .wrong-ui-dialog .md-body .hljs) { color: var(--ink); background: var(--surface-2); }
+:global(:root[data-theme="dark"] .wrong-ui-dialog .md-body .hljs *) { color: inherit; }
 </style>

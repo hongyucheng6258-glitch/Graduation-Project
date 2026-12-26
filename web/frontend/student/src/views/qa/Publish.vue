@@ -1,7 +1,7 @@
 <template>
   <WtPageHeader title="我要提问" subtitle="描述清楚，更容易得到帮助" eyebrow="校园服务" />
 
-  <div class="publish">
+  <div class="publish campus-publish">
     <el-card>
       <template #header><h3>发布问题</h3></template>
       <el-form :model="form" label-width="90px" style="max-width: 640px">
@@ -53,8 +53,5 @@ async function submit() {
 </script>
 
 <style scoped>
-.publish {
-  max-width: 760px;
-  margin: 0 auto;
-}
+.publish { max-width: 820px; margin: 0 auto; min-width: 0; }
 </style>

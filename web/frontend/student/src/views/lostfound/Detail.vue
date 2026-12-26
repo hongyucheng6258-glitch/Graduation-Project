@@ -2,12 +2,12 @@
   <div class="detail" v-loading="loading">
     <RouterLink to="/lostfound" class="text-btn detail-back">返回失物招领</RouterLink>
     <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/lostfound" link-text="返回失物列表" @retry="load" />
-    <el-card v-if="lf">
+    <el-card v-if="lf" class="lost-detail-card">
       <div class="layout">
         <div class="gallery">
           <el-carousel v-if="detailImages.length" height="100%" class="gallery-carousel" :arrow="detailImages.length > 1 ? 'hover' : 'never'">
             <el-carousel-item v-for="img in detailImages" :key="img">
-              <el-image :src="img" fit="cover" style="width:100%;height:100%" :preview-src-list="detailImages" />
+              <el-image :src="img" fit="contain" style="width:100%;height:100%" :preview-src-list="detailImages" />
             </el-carousel-item>
           </el-carousel>
           <WtEventArt v-else :item="lf" aria-hidden="true" />
@@ -57,10 +57,10 @@
     </el-card>
 
     <!-- 申请认领弹窗 -->
-    <el-dialog v-model="claimVisible" title="申请认领" width="440px">
+    <el-dialog v-model="claimVisible" title="申请认领" width="min(440px, calc(100vw - 24px))" class="campus-detail-dialog">
       <p style="margin-top:0;color:var(--ink-2)">请填写物品特征说明（如卡号、证件信息等）和联系方式，发布者核实后将与你联系。</p>
-      <el-input v-model="claimForm.message" type="textarea" :rows="3" maxlength="255" placeholder="物品特征/证明信息…" />
-      <el-input v-model="claimForm.contact" style="margin-top:10px" maxlength="64" placeholder="联系方式（手机/微信/QQ）" />
+      <el-input v-model="claimForm.message" type="textarea" :rows="3" maxlength="255" aria-label="物品特征或证明信息" placeholder="物品特征/证明信息…" />
+      <el-input v-model="claimForm.contact" style="margin-top:10px" maxlength="64" aria-label="认领联系方式" placeholder="联系方式（手机/微信/QQ）" />
       <template #footer>
         <el-button @click="claimVisible = false">取消</el-button>
         <el-button type="primary" :loading="claiming" @click="doClaim">提交申请</el-button>
@@ -68,7 +68,7 @@
     </el-dialog>
 
     <!-- 认领申请管理弹窗（发布者） -->
-    <el-dialog v-model="claimsVisible" title="认领申请管理" width="680px" destroy-on-close>
+    <el-dialog v-model="claimsVisible" title="认领申请管理" width="min(680px, calc(100vw - 24px))" class="campus-detail-dialog" destroy-on-close>
       <el-table :data="claims" v-loading="claimsLoading" size="small">
         <el-table-column prop="claimNickname" label="申请人" width="100" />
         <el-table-column prop="message" label="认领说明" min-width="160" show-overflow-tooltip />
@@ -106,7 +106,7 @@
       </div>
     </el-dialog>
 
-    <el-dialog v-model="reportVisible" title="举报该信息" width="440px">
+    <el-dialog v-model="reportVisible" title="举报该信息" width="min(440px, calc(100vw - 24px))" class="campus-detail-dialog">
       <el-select v-model="reasonType" style="width: 100%; margin-bottom: 10px">
         <el-option label="虚假/欺诈信息" value="欺诈" />
         <el-option label="违规内容" value="违规" />
@@ -289,62 +289,34 @@ onMounted(load)
 </script>
 
 <style scoped>
-.layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: 24px;
-}
-.detail-back { display: inline-block; margin-bottom: 16px; }
-.detail :deep(.el-card) { border-color: var(--line); border-radius: var(--r-md); }
-.detail :deep(.el-dialog) { max-width: calc(100% - 32px); }
+.layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: 24px; }
+.detail-back { display: inline-flex; min-height: var(--ui-control); align-items: center; margin-bottom: 12px; font-size: var(--fs-xs); }
+.lost-detail-card { border-color: var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
+.lost-detail-card :deep(.el-card__body) { padding: 20px; }
 .info { min-width: 0; overflow-wrap: anywhere; }
-.info h1 { margin: 10px 0; font-size: var(--fs-h1); }
+.info h1 { margin: 10px 0 16px; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.28; }
 .detail-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+.detail-tags :deep(.el-tag) { height: 28px; font-size: var(--fs-xs); font-weight: 600; }
+.gallery { min-width: 0; background: var(--surface-2); border-radius: var(--r-md); overflow: hidden; }
 .gallery :deep(.el-carousel__container) { aspect-ratio: 4 / 3; height: auto !important; }
 .gallery :deep(.event-art) { aspect-ratio: 4 / 3; }
-@media (max-width: 820px) {
-  .gallery :deep(.el-carousel__container) { aspect-ratio: 1 / 1; }
-}
-.gallery {
-  background: var(--surface-2);
-  border-radius: var(--r-md);
-  overflow: hidden;
-}
-.kv {
-  color: var(--ink-2);
-  font-size: 14px;
-  margin: 8px 0;
-}
-.desc {
-  color: var(--ink-2);
-  line-height: 1.8;
-  white-space: pre-wrap;
-  margin: 12px 0;
-}
-.contact {
-  background: #fdf6ec;
-  padding: 10px 14px;
-  border-radius: 6px;
-  color: #b88230;
-  margin-bottom: 14px;
-}
-.publisher {
-  width: fit-content;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-  margin-bottom: 16px;
-}
-.actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-}
+.kv { color: var(--ink-2); font-size: var(--fs-body); line-height: 1.6; margin: 8px 0; }
+.desc { color: var(--ink-2); font-size: var(--fs-body); line-height: 1.85; white-space: pre-wrap; margin: 16px 0; padding-top: 14px; border-top: 1px solid var(--line); }
+.contact { background: var(--campus-clay-soft); border: 1px solid color-mix(in srgb, var(--campus-clay) 17%, transparent); padding: 12px 14px; border-radius: var(--r-sm); color: var(--campus-clay); margin-bottom: 14px; font-size: var(--fs-sm); }
+.publisher { display: flex; width: fit-content; max-width: 100%; min-height: var(--ui-touch); gap: 10px; align-items: center; padding: 6px 12px 6px 6px; margin-bottom: 16px; border-radius: var(--r-pill); background: var(--surface-2); }
+.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+.actions :deep(.el-button) { min-height: var(--ui-control); font-size: var(--fs-sm); }
 .actions :deep(.el-button + .el-button) { margin-left: 0; }
+.claim-pager { display: flex; justify-content: center; margin-top: 12px; }
 @media (max-width: 820px) {
   .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .gallery :deep(.el-carousel__container), .gallery :deep(.event-art) { aspect-ratio: 5 / 4; }
+  .lost-detail-card :deep(.el-card__body) { padding: 14px; }
 }
-
-.claim-pager { display: flex; justify-content: center; margin-top: 12px; }
+@media (max-width: 640px) {
+  .detail-back, .actions :deep(.el-button) { min-height: var(--ui-touch); }
+  .info h1 { font-size: var(--fs-h1); }
+  .actions :deep(.el-button) { flex: 1 1 auto; }
+  .contact { padding: 10px; }
+}
 </style>

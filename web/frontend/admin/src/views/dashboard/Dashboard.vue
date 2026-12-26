@@ -1,22 +1,45 @@
 <template>
   <div class="dashboard">
-    <!-- V2 问候头 -->
     <section class="admin-greeting">
+      <CampusSky />
       <div>
         <p class="greet-date">{{ dateLabel }}</p>
         <h1>欢迎回来，校园管理员</h1>
-        <span class="greet-sub">今天的校园，也交给你了。这里是今日运营概览。</span>
       </div>
-      <span class="system-pill" :class="{ warn: errors.length }">
-        <i></i>
-        {{ loading ? '正在更新概览' : errors.length ? '部分数据加载失败' : '概览数据已更新' }}
-      </span>
     </section>
 
     <div v-if="errors.length" class="dashboard-error" role="alert">
       <span>未能加载：{{ errors.join('、') }}。空白区域不代表没有数据。</span>
       <button class="text-btn" :disabled="loading" @click="loadDashboard">重新加载</button>
     </div>
+    <section class="chart-panel pending-panel" aria-labelledby="pending-title">
+      <div class="panel-head">
+        <div class="pending-summary">
+          <h2 id="pending-title">待办工作台</h2>
+          <span class="system-pill" :class="{ warn: errors.length || pending.failed }" role="status">
+            <i></i>
+            {{ loading || pending.loading ? '正在更新概览' : errors.length || pending.failed ? '部分数据加载失败' : '概览数据已更新' }}
+          </span>
+        </div>
+        <button type="button" class="text-btn" :disabled="loading || pending.loading"
+          @click="loadDashboard">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20 5v6h-6M20 10a8 8 0 1 0-1 7" />
+          </svg>
+          {{ pending.failed ? '重试更新' : '刷新数据' }}
+        </button>
+      </div>
+      <p v-if="pending.failed" class="pending-message" role="status">
+        {{ pending.counts ? '待办数更新失败，以下为上次结果。' : '暂时无法读取待办数，仍可进入各队列。' }}
+      </p>
+      <div class="pending-grid">
+        <RouterLink v-for="queue in queues" :key="queue.key" class="pending-link" :to="queue.to">
+          <span>{{ queue.label }}</span>
+          <DashboardCount class="pending-count" :value="pending.counts ? pending.counts[queue.key] ?? 0 : '—'" />
+        </RouterLink>
+      </div>
+    </section>
+
     <!-- 统计卡 -->
     <section class="stat-grid">
       <div v-for="c in cards" :key="c.label" class="stat-card">
@@ -30,26 +53,6 @@
       </div>
     </section>
 
-    <section class="chart-panel pending-panel" aria-labelledby="pending-title">
-      <div class="panel-head">
-        <div>
-          <h2 id="pending-title">待办工作台</h2>
-          <span>按优先级处理今日审核与社区事务</span>
-        </div>
-        <button type="button" class="text-btn" :disabled="loading || pending.loading"
-          @click="loadDashboard">{{ pending.failed ? '重试更新' : '刷新数据' }} ↻</button>
-      </div>
-      <p v-if="pending.failed" class="pending-message" role="status">
-        {{ pending.counts ? '待办数更新失败，以下为上次结果。' : '暂时无法读取待办数，仍可进入各队列。' }}
-      </p>
-      <div class="pending-grid">
-        <RouterLink v-for="queue in queues" :key="queue.key" class="pending-link" :to="queue.to">
-          <span>{{ queue.label }}</span>
-          <DashboardCount class="pending-count" :value="pending.counts ? pending.counts[queue.key] ?? 0 : '—'" />
-        </RouterLink>
-      </div>
-    </section>
-
     <!-- 图表区 -->
     <section class="admin-charts">
       <div class="chart-panel trend-panel">
@@ -57,7 +60,7 @@
           <h3>近 30 天活跃趋势</h3>
           <span>每日活跃用户（人）</span>
         </div>
-        <div ref="trendRef" class="chart" />
+        <div ref="trendRef" class="chart" role="img" aria-label="近 30 天每日活跃用户趋势图" />
         <p class="trend-note">按注册、最近一次登录、AI 调用及发布记录去重；过去仅登录且后来再次登录的用户可能漏计。</p>
       </div>
       <div class="chart-panel donut-panel">
@@ -65,7 +68,7 @@
           <h3>失物状态</h3>
           <span>分布一览</span>
         </div>
-        <div ref="pieRef" class="chart donut" />
+        <div ref="pieRef" class="chart donut" role="img" aria-label="失物状态分布图" />
       </div>
     </section>
 
@@ -76,7 +79,7 @@
           <h3>各模块发布量</h3>
           <span>内容生态一览</span>
         </div>
-        <div ref="moduleRef" class="chart bar-chart" />
+        <div ref="moduleRef" class="chart bar-chart" role="img" aria-label="各模块发布量柱状图" />
       </div>
       <div class="chart-panel">
         <div class="panel-head">
@@ -102,6 +105,7 @@
 </template>
 
 <script setup>
+import CampusSky from '../../../../shared/CampusSky.vue'
 import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import * as echarts from 'echarts/core'
 import { LineChart, BarChart, PieChart } from 'echarts/charts'
@@ -169,7 +173,7 @@ const cards = computed(() => {
   return [
     { label: '总用户数', value: overview.value.totalUsers ?? '-', icon: ICONS.users, color: p.brand, soft: softOf(p.brand, 10) },
     { label: '今日活跃', value: overview.value.todayActiveUsers ?? '-', icon: ICONS.spark, color: p.success, soft: softOf(p.success, 10) },
-    { label: '今日AI调用', value: overview.value.todayAiCalls ?? '-', icon: ICONS.ai, color: p.accent, soft: softOf(p.accent, 13) },
+    { label: '今日 AI 调用', value: overview.value.todayAiCalls ?? '-', icon: ICONS.ai, color: p.accent, soft: softOf(p.accent, 13) },
     { label: '待审核内容', value: overview.value.pendingAudits ?? '-', icon: ICONS.clock, color: p.warning, soft: softOf(p.warning, 11) }
   ]
 })
@@ -200,12 +204,21 @@ async function loadDashboard() {
       return {
         tooltip: { trigger: 'axis', valueFormatter: value => `${value} 人` },
         legend: { show: false },
-        xAxis: { type: 'category', data: trend.dates, axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.ink2 } },
-        yAxis: { type: 'value', name: '人', minInterval: 1, axisLabel: { color: p.ink2 }, splitLine: { lineStyle: { color: p.line } } },
+        xAxis: { type: 'category', data: trend.dates, axisTick: { show: false }, axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.ink2 } },
+        yAxis: { type: 'value', minInterval: 1, axisLabel: { color: p.ink2 }, splitLine: { lineStyle: { color: p.line, type: 'dashed' } } },
         series: [
-          { name: '每日活跃用户', type: 'line', smooth: true, data: trend.dailyActiveUsers, areaStyle: { color: softOf(p.brand, 12) }, color: seriesColors.value[0] }
+          {
+            name: '每日活跃用户', type: 'line', smooth: .28, data: trend.dailyActiveUsers,
+            showSymbol: trend.dates.length < 10, symbolSize: 7, lineStyle: { width: 3 }, color: p.brand,
+            areaStyle: {
+              color: {
+                type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+                colorStops: [{ offset: 0, color: p.brand + '50' }, { offset: 1, color: p.brand + '03' }]
+              }
+            }
+          }
         ],
-        grid: { left: 48, right: 24, bottom: 30, top: 36 }
+        grid: { left: 44, right: 18, bottom: 30, top: 18 }
       }
     })
   } catch (e) { errors.value.push('趋势图') }
@@ -218,8 +231,8 @@ async function loadDashboard() {
       return {
         tooltip: {},
         legend: { show: false },
-        xAxis: { type: 'category', data: moduleData.map((d) => d.name), axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.ink2 } },
-        yAxis: { type: 'value', axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.ink2 }, splitLine: { lineStyle: { color: p.line } } },
+        xAxis: { type: 'category', data: moduleData.map((d) => d.name), axisTick: { show: false }, axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.ink2 } },
+        yAxis: { type: 'value', axisTick: { show: false }, axisLine: { lineStyle: { color: p.line } }, axisLabel: { color: p.ink2 }, splitLine: { lineStyle: { color: p.line, type: 'dashed' } } },
         series: [{
           type: 'bar', data: moduleData.map((d) => d.value), color: seriesColors.value[0], barWidth: 34,
           itemStyle: { borderRadius: [6, 6, 0, 0] },
@@ -239,7 +252,7 @@ async function loadDashboard() {
       const p = palette.value
       return {
         tooltip: { trigger: 'item' },
-        legend: { bottom: 0, textStyle: { color: p.ink2 } },
+        legend: { icon: 'circle', itemWidth: 10, itemGap: 12, bottom: 0, textStyle: { color: p.ink2 } },
         // 环心放总数，否则圆环中间是一块空白
         graphic: [
           { type: 'text', left: 'center', top: '38%', style: { text: String(lostTotal), fill: p.ink, fontSize: 22, fontWeight: 700, textAlign: 'center' } },
@@ -247,8 +260,8 @@ async function loadDashboard() {
         ],
         series: [
           {
-            name: '失物状态', type: 'pie', radius: ['46%', '74%'], center: ['50%', '43%'],
-            data: pie.lostStatus, label: { show: false }, emphasis: { label: { show: true, formatter: '{b}: {c}' } }, color: seriesColors.value
+            name: '失物状态', type: 'pie', radius: ['53%', '73%'], center: ['50%', '43%'], padAngle: 2, itemStyle: { borderRadius: 5 },
+            data: pie.lostStatus, label: { show: false }, emphasis: { scaleSize: 5 }, color: seriesColors.value
           }
         ]
       }
@@ -300,149 +313,112 @@ function rebuildCharts() {
 </script>
 
 <style scoped>
-.dashboard-error { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 18px; border: 1px solid var(--brand-line); border-radius: 12px; background: var(--surface); color: var(--ink-2); }
-.dashboard { display: flex; flex-direction: column; gap: 16px; }
+.dashboard { display: flex; flex-direction: column; gap: var(--s-4); }
+.dashboard-error {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3);
+  padding: var(--s-3) var(--s-4); border: 1px solid var(--brand-line);
+  border-radius: var(--r-md); background: var(--surface); color: var(--ink-2);
+}
 
-/* —— V2 问候头 —— */
+/* 紧凑问候：不与待办抢空间 */
 .admin-greeting {
   position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 118px;
+  padding: 18px 26px;
   overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  min-height: 126px;
-  padding: 25px 28px;
-  border: 1px solid var(--line);
+  background: linear-gradient(110deg, var(--brand-soft), var(--surface));
   border-radius: var(--r-lg);
-  background:
-    radial-gradient(circle at 88% 10%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 34%),
-    linear-gradient(110deg, var(--surface) 42%, var(--brand-soft));
-  box-shadow: var(--shadow-sm);
+  --sky-position: center 16%;
 }
-.admin-greeting::after {
-  content: ""; position: absolute; right: 13%; bottom: -58px; width: 150px; height: 150px;
-  border: 22px solid color-mix(in srgb, var(--brand) 5%, transparent); border-radius: 50%; pointer-events: none;
+.admin-greeting .campus-sky {
+  inset: 0 0 0 auto;
+  width: min(68%, 530px);
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, black 54%);
 }
-.admin-greeting > * { position: relative; z-index: 1; }
-.greet-date { font-size: 12px; color: var(--brand-strong); margin: 0 0 7px; font-weight: 600; }
-.admin-greeting h1 { font-family: var(--font-display); font-size: 27px; font-weight: 700; color: var(--ink); margin: 0; }
-.greet-sub { display: block; font-size: 12px; color: var(--ink-3); margin-top: 9px; }
-.system-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  background: var(--success-soft);
-  border-radius: var(--r-pill);
-  padding: 8px 14px;
-  font-size: var(--fs-sm);
-  color: var(--success);
-  flex-shrink: 0;
+.greet-date { font-size: var(--fs-xs); color: var(--brand-strong); margin: 0 0 3px; font-weight: 600; }
+.admin-greeting h1 { font-family: var(--font-display); font-size: clamp(21px, 2.1vw, 26px); font-weight: 700; color: var(--ink); margin: 0; line-height: 1.3; }
+.pending-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 14px; }
+.panel-head .system-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: var(--fs-cap); color: var(--success); flex-shrink: 0;
 }
-.system-pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
-.system-pill.warn { color: #b45309; background: #fffbeb; border-color: #fde68a; }
-.system-pill.warn i { background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, .18); }
+.system-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
+.panel-head .system-pill.warn { color: var(--warning); }
 
-/* —— 统计卡 —— */
-.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.stat-card {
-  display: flex;
-  align-items: center;
-  gap: 15px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 20px;
-  min-width: 0;
-  box-shadow: var(--shadow-sm);
-  transition: transform .2s var(--ease-out), box-shadow .2s, border-color .2s;
+/* 待办工作台优先呈现；单个卡片是直接链接而不是额外操作 */
+.pending-panel .text-btn { border-color: transparent; background: var(--brand-soft); min-height: 38px; }
+.pending-panel h2 { margin: 0; color: var(--ink); font-size: 18px; }
+.pending-message { margin: 0 0 12px; color: var(--ink-2); font-size: var(--fs-sm); }
+.pending-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(120px, 100%), 1fr)); gap: var(--s-2); }
+.pending-link {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px;
+  min-height: 54px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--r-sm);
+  background: var(--surface-2); color: var(--ink); font-size: var(--fs-sm); font-weight: 500;
+  text-decoration: none; transition: border-color .2s, background .2s;
 }
-.stat-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--brand-line); }
-.stat-card:nth-child(1) { background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--surface) 72%, var(--brand-soft))); }
-.stat-card:nth-child(2) { background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--surface) 82%, var(--info-soft))); }
-.stat-card:nth-child(3) { background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--surface) 72%, var(--accent-soft))); }
-.stat-card:nth-child(4) { background: linear-gradient(135deg, var(--surface), color-mix(in srgb, var(--surface) 84%, var(--surface-3))); }
+.pending-link:hover { border-color: var(--brand); background: var(--brand-soft); }
+.pending-link .pending-count {
+  color: var(--brand-strong); font-size: 20px; font-weight: 700;
+  font-variant-numeric: tabular-nums; line-height: 1.2;
+}
+
+/* 数据概览 */
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-3); }
+.stat-card {
+  display: flex; align-items: center; gap: var(--s-3); background: var(--surface);
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 18px 20px; min-width: 0; box-shadow: var(--shadow-sm);
+}
+.stat-card .stat-icon { margin-left: auto; order: 1; }
 .stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
+  width: 44px; height: 44px; border-radius: var(--r-sm);
+  display: grid; place-items: center; flex-shrink: 0;
 }
 .stat-icon svg { width: 21px; height: 21px; stroke-width: 1.8; }
 .stat-copy { min-width: 0; }
-.stat-card b { display: block; font-family: var(--font-display); font-size: 29px; font-weight: 700; color: var(--ink); line-height: 1.1; }
-.stat-card small { display: block; font-size: 12px; color: var(--ink-3); margin: 0 0 7px; }
+.stat-card b { display: block; font-family: var(--font-display); font-size: clamp(23px, 2.2vw, 29px); font-weight: 700; color: var(--ink); line-height: 1.1; overflow-wrap: anywhere; }
+.stat-card small { display: block; font-size: var(--fs-xs); color: var(--ink-3); margin: 0 0 5px; }
 
-/* —— 图表 —— */
-.admin-charts { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr); gap: 14px; }
-.admin-panels { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 14px; }
+/* 图表：保留 ECharts 数据及交互，只调整容器与可读标签 */
+.admin-charts { display: grid; grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr); gap: var(--s-3); }
+.admin-panels { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--s-3); }
 .chart-panel {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  padding: 20px;
-  min-width: 0;
-  box-shadow: var(--shadow-sm);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 18px; min-width: 0; box-shadow: var(--shadow-sm);
 }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; }
-.panel-head h3 { font-size: 15px; font-weight: 650; color: var(--ink); margin: 0; }
-.panel-head span { font-size: 11px; color: var(--ink-3); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); margin-bottom: var(--s-3); flex-wrap: wrap; }
+.panel-head h3 { font-size: 16px; font-weight: 650; color: var(--ink); margin: 0; }
+.panel-head span { font-size: var(--fs-xs); color: var(--ink-3); }
 .chart { height: 240px; width: 100%; }
 .chart.donut { height: 240px; }
 .chart.bar-chart { height: 220px; }
+.trend-note { margin: 4px 0 0; line-height: 1.65; font-size: var(--fs-xs); color: var(--ink-2); }
 
-/* —— 待办审核 —— */
-.pending-panel h2 { margin: 0; color: var(--ink); font-size: 17px; }
-.pending-message { margin: 0 0 12px; color: var(--ink-3); font-size: var(--fs-sm); }
-.pending-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(125px, 100%), 1fr)); gap: 10px; }
-.pending-link {
-  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-  padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm);
-  background: var(--surface-2); color: var(--ink); font-size: var(--fs-sm); text-decoration: none;
-}
-.pending-link:hover { border-color: var(--brand); }
-.pending-link .pending-count { color: var(--brand-strong); font-variant-numeric: tabular-nums; }
+/* 快捷处理 */
 .audit-table { display: flex; flex-direction: column; }
-.audit-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--line);
-  min-width: 0;
-}
+.audit-row { display: flex; align-items: center; gap: var(--s-3); padding: 9px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .audit-row:last-child { border-bottom: 0; }
 .audit-type {
-  font-size: 10px;
-  font-weight: 550;
-  padding: 4px 9px;
-  border-radius: 6px;
-  flex-shrink: 0;
-  min-width: 42px;
-  text-align: center;
-  background: var(--peach);
-  color: var(--on-accent-soft);
+  font-size: var(--fs-xs); font-weight: 550; padding: 4px 9px;
+  border-radius: var(--r-xs); flex-shrink: 0; min-width: 42px; text-align: center;
+  background: var(--peach); color: var(--on-accent-soft);
 }
 .audit-row > div { flex: 1; min-width: 0; }
-.audit-row b { display: block; font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.audit-row small { display: block; font-size: 11px; color: var(--ink-3); margin-top: 3px; }
+.audit-row b { display: block; font-size: var(--fs-sm); color: var(--ink); overflow-wrap: anywhere; }
+.audit-row small { display: block; font-size: var(--fs-xs); color: var(--ink-3); margin-top: 3px; }
 .text-btn {
-  border: 0;
-  background: none;
-  color: var(--brand);
-  font-size: 12px;
-  padding: 3px 0;
-  display: inline-flex;
-  gap: 7px;
-  align-items: center;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
+  border: 1px solid var(--brand-line); border-radius: var(--r-sm);
+  background: var(--surface); color: var(--brand-strong);
+  font-size: var(--fs-sm); font-weight: 600; min-height: var(--control-hit-size); padding: 6px 12px;
+  display: inline-flex; gap: 7px; align-items: center; cursor: pointer; white-space: nowrap; flex-shrink: 0;
 }
-.text-btn:hover { text-decoration: underline; text-underline-offset: 4px; }
-.audit-empty { text-align: center; color: var(--ink-3); font-size: 12px; padding: 30px 0; }
+.text-btn:not(:disabled):hover { border-color: var(--brand); background: var(--brand-soft); }
+.text-btn:disabled { opacity: .55; cursor: not-allowed; }
+.audit-empty { text-align: center; color: var(--ink-3); font-size: var(--fs-sm); padding: 30px 0; }
 
 @media (max-width: 1220px) {
   .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -450,15 +426,30 @@ function rebuildCharts() {
   .chart.bar-chart { height: 260px; }
 }
 @media (max-width: 760px) {
-  .admin-greeting { align-items: flex-start; }
-  .admin-greeting h1 { font-size: 21px; }
-  .system-pill { display: none; }
-  .stat-grid { gap: 10px; }
+  .dashboard { gap: var(--s-3); }
+  .admin-greeting { flex-wrap: wrap; align-items: flex-start; gap: var(--s-2); padding: 12px 16px; }
+  .admin-greeting { min-height: 106px; --sky-position: 62% center; }
+  .admin-greeting .campus-sky { width: 65%; mask-image: linear-gradient(90deg, transparent 10%, black 95%); }
+  .admin-greeting h1 { font-size: 19px; }
+  .greet-date { font-size: 12px; }
+  .pending-summary { flex-direction: column; align-items: flex-start; }
+  .pending-panel .text-btn { min-height: 44px; padding-inline: 9px; }
+  .pending-grid .pending-link:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .stat-grid { gap: var(--s-2); }
   .stat-card { padding: 12px; gap: 8px; }
-  .stat-icon { width: 38px; height: 38px; }
-  .stat-card b { font-size: 22px; }
-  .chart-panel { padding: 16px; }
-  .panel-head span { display: none; }
+  .stat-icon { width: 36px; height: 36px; }
+  .stat-card b { font-size: 23px; }
+  .chart-panel { padding: 14px; }
+  .pending-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pending-link { min-height: 48px; padding: 8px 10px; }
+  .pending-link .pending-count { font-size: 18px; }
+  .panel-head { align-items: center; gap: 4px 8px; }
+  .chart-panel .panel-head h3 { flex: 1 1 auto; }
+  .trend-note { font-size: var(--fs-xs); }
 }
-.trend-note { margin: 4px 0 0; font-size: 12px; color: var(--ink-2); }
+@media (max-width: 340px) {
+  .stat-icon { display: none; }
+  .pending-link { padding: 8px; font-size: 13px; }
+  .admin-greeting h1 { font-size: 17px; }
+}
 </style>

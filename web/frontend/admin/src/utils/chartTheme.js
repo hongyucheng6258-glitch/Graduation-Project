@@ -4,17 +4,17 @@
 // 主题切换后由 Dashboard 重建图表，不需要重新请求数据。
 
 const LIGHT = {
-  brand: '#5B4BD1',
-  accent: '#D89A3D',
-  success: '#2C7A8C',
-  warning: '#B77A16',
+  brand: '#514ED7',
+  accent: '#F3AA50',
+  success: '#149C91',
+  warning: '#E27241',
   error: '#C0453C',
   info: '#7581A8',
-  ink: '#252233',
-  ink2: '#5F5B70',
-  line: '#E8E5F0',
+  ink: '#18233E',
+  ink2: '#5B6680',
+  line: '#E6EAF4',
   tooltipBg: 'rgba(255,255,255,0.96)',
-  tooltipBorder: '#E8E5F0',
+  tooltipBorder: '#E6EAF4',
 }
 
 const DARK = {

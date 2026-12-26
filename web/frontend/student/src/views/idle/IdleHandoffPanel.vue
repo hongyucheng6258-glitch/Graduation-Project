@@ -128,4 +128,16 @@ onMounted(load)
 .handoff-form, .handoff-form label { display: grid; gap: 6px; }
 .handoff-form input { width: 100%; min-width: 0; padding: 6px; font: inherit; border: 1px solid var(--line); border-radius: 6px; }
 .handoff-hint { font-size: .875rem; color: var(--ink-3); }
+
+.handoff-panel { gap: 10px; margin-top: 12px; padding: 14px; background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: var(--r-md); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; }
+.handoff-panel p:first-child { font-size: var(--fs-body); font-weight: 600; color: var(--ink); }
+.handoff-form { min-width: 0; padding: 12px; border-radius: var(--r-sm); background: var(--surface); gap: 12px; }
+.handoff-form label { gap: 6px; min-width: 0; color: var(--ink-2); font-size: var(--fs-sm); font-weight: 600; }
+.handoff-form input { min-height: var(--ui-touch); width: 100%; max-width: 100%; min-width: 0; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); font-size: 16px; font-weight: 400; color-scheme: light; }
+.handoff-form input:focus { outline: 2px solid var(--brand); outline-offset: 1px; }
+:global(:root[data-theme="dark"] .handoff-panel input) { color-scheme: dark; }
+.handoff-actions { gap: 8px; }
+.handoff-panel .el-button { min-height: var(--ui-touch); padding-inline: 12px; font-size: var(--fs-sm); }
+.handoff-hint { padding: 8px 10px; border-inline-start: 3px solid var(--brand); background: var(--surface); border-radius: 0 var(--r-xs) var(--r-xs) 0; }
+@media(max-width: 440px) { .handoff-panel { padding: 10px; } .handoff-form { padding: 10px; } }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <WtPageHeader :title="editId ? '编辑信息' : '发布招领'" :subtitle="editId ? '修改信息，保存后重新进入审核' : '帮物品找到它的主人'" eyebrow="校园服务" />
 
-  <div class="publish">
+  <div class="publish campus-publish">
     <el-card>
       <template #header><h3>发布失物/招领信息</h3></template>
       <el-alert type="info" :closable="false" title="发布后需管理员审核通过才会公开展示" style="margin-bottom: 16px" />
@@ -31,7 +31,7 @@
         <el-form-item label="图片">
           <UploadImg reference @uploading="imageUploading = $event" v-model="form.images" :max="6" />
         </el-form-item>
-        <el-form-item>
+        <el-form-item class="publish-actions">
           <el-button type="primary" :disabled="imageUploading" :loading="submitting" @click="submit">提交审核</el-button>
           <el-button @click="$router.back()">取消</el-button>
         </el-form-item>
@@ -154,20 +154,15 @@ async function submit() {
 </script>
 
 <style scoped>
-.publish {
-  max-width: 760px;
-  margin: 0 auto;
-}
-.match-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 12px; }
-.match-head h3 { margin: 0; font-size: var(--fs-body); }
-.match-tip { font-size: var(--fs-cap); color: var(--ink-3); }
+.publish { max-width: 780px; margin: 0 auto; }
+.match-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 12px; }
+.match-head h3 { margin: 0; font-size: var(--fs-h3); color: var(--campus-leaf); }
+.match-tip { font-size: var(--fs-sm); line-height: 1.65; color: var(--ink-3); }
 .match-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-.match-card {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  padding: 14px 16px; border: 1px solid var(--success-line, #b3e6d0);
-  border-radius: var(--r-md); background: var(--success-soft, #f0faf5);
-}
-.match-card__main b { display: block; font-size: var(--fs-sm); margin-bottom: 4px; }
-.match-reason { display: block; font-size: var(--fs-cap); color: var(--success-strong, #008a5c); margin-bottom: 6px; }
-.match-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: var(--fs-cap); color: var(--ink-2); }
+.match-card { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px; border: 1px solid color-mix(in srgb, var(--campus-leaf) 28%, transparent); border-radius: var(--r-md); background: var(--campus-leaf-soft); }
+.match-card__main { min-width: 0; overflow-wrap: anywhere; }
+.match-card__main b { display: block; font-size: var(--fs-body); margin-bottom: 4px; }
+.match-reason { display: block; font-size: var(--fs-sm); color: var(--campus-leaf); margin-bottom: 6px; }
+.match-meta { display: flex; flex-wrap: wrap; gap: 8px 12px; font-size: var(--fs-xs); color: var(--ink-2); }
+@media (max-width: 640px) { .match-card { flex-wrap: wrap; padding: 12px; } }
 </style>
