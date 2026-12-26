@@ -61,7 +61,7 @@ export const places = [
 ]
 export const buildings = places.filter((p) => p.width)
 export const placeFor = (id) => places.find((p) => p.id === id || p.services.includes(id))
-export const home = { x: 0, z: 23, yaw: 0.42 }
+export const home = { x: 0.35, z: 16, yaw: 0.46, pitch: 0.092 }
 export function offset(p, right, out) {
   const c = Math.cos(p.angle),
     s = Math.sin(p.angle)

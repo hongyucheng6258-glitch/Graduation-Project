@@ -12,6 +12,7 @@ import {
 } from './campus-layout.js'
 import { createArt } from './campus-art.js'
 import { buildWorld } from './campus-world.js'
+import { loadCampusModels, plantTrees } from './campus-models.js'
 import { campusLife } from './campus-life.js'
 import { buildRoom } from './campus-room.js'
 import { configureRendering, createSkyMaterial, qualityFor } from './campus-rendering.js'
@@ -46,7 +47,7 @@ export function createCampusScene({
     ground = createGround()
   const ray = new T.Raycaster(),
     pointer = new T.Vector2()
-  const user = { ...home, pitch: 0.115 }
+  const user = { ...home }
   let insideId = null,
     aerial = false,
     comfort = false,
@@ -66,12 +67,23 @@ export function createCampusScene({
     dirty = true
     schedule()
   })
+  const loading = loadCampusModels(art)
   const rendering=configureRendering(renderer,world)
   const sky=art.mesh(world,new T.SphereGeometry(245,40,24),art.keep(createSkyMaterial()),0,0,0)
   const outdoors=buildWorld(world,art,ground)
   const {targets,water}=outdoors
   const routeGuide=routeVisual(world,art)
-  const updatePeople = campusLife(world, art)
+  let updateTrees, updatePeople, modelsLoaded, campusTime = 0
+  const ready = loading.then(models => {
+    if (disposed) return
+    updateTrees = plantTrees(world, art, outdoors.trees, models)
+    if (!updateTrees) outdoors.fallbackTrees()
+    updatePeople = campusLife(world, art, models)
+    modelsLoaded = Object.keys(models)
+    renderer.shadowMap.needsUpdate = true
+    dirty = true
+    schedule()
+  })
   const room = buildRoom(art)
   const pins = places.map((p) => {
     const btn = document.createElement('button')
@@ -141,7 +153,11 @@ export function createCampusScene({
     if(camera.fov!==intendedFov){camera.fov=intendedFov;camera.updateProjectionMatrix()}
     sky.position.copy(camera.position)
     camera.updateMatrixWorld()
-    if(!insideId)outdoors.updateDetail(camera.position,aerial)
+    if (!insideId) {
+      outdoors.updateDetail(camera.position, aerial)
+      if (updateTrees) updateTrees(campusTime)
+      updatePeople?.(plan?.intro ? plan.elapsed - plan.duration : campusTime, camera, aerial, quality)
+    }
     const displayed=insideId ? room.scene : world
     if (insideId && !displayed.environment) displayed.environment=world.environment
     renderer.render(displayed, camera)
@@ -165,7 +181,7 @@ export function createCampusScene({
   }
   function cancelNavigation() {
     if (!plan) return
-    if (plan.intro) Object.assign(user, home, { pitch: 0.115 })
+    if (plan.intro) Object.assign(user, home)
     plan = null
     routeGuide.hide()
     onNavigate?.({ phase: 'idle' })
@@ -188,7 +204,7 @@ export function createCampusScene({
     resetInput()
     insideId = null
     aerial = false
-    Object.assign(user, home, { pitch: 0.115 })
+    Object.assign(user, home)
     renderer.shadowMap.needsUpdate=true
     dirty = true
     schedule()
@@ -225,7 +241,7 @@ export function createCampusScene({
     plan = null
     routeGuide.hide()
     onNavigate?.({ phase: 'idle' })
-    if (intro) Object.assign(user, home, { pitch: 0.115 })
+    if (intro) Object.assign(user, home)
     else {
       Object.assign(user, approach(p), { pitch: 0.06, yaw: -p.angle })
       if (id) {
@@ -287,7 +303,7 @@ export function createCampusScene({
     }
     if (m.intro) {
       m.lift = 44 * (1 - f) ** 2
-      Object.assign(user, { x: 0, z: 60 - 37 * f, pitch: -0.59 + 0.705 * f, yaw: home.yaw * f })
+      Object.assign(user, { x: home.x * f, z: 60 + (home.z - 60) * f, pitch: -0.59 + (home.pitch + 0.59) * f, yaw: home.yaw * f })
     } else {
       let remaining = f * m.total
       for (let i = 1; i < m.pts.length; i++) {
@@ -350,13 +366,13 @@ export function createCampusScene({
         dirty = true
       }
       if (!comfort && !insideId && !aerial && now - frameTime > qualityFor(quality).interval) {
-        updatePeople(now / 1000)
+        if (!plan?.intro) campusTime += Math.min(.25, (now - frameTime) / 1000)
         water.uniforms.time.value = now / 1100
         dirty = true
         frameTime = now
       }
     }
-    if (dirty) draw()
+    if (dirty && modelsLoaded) draw()
     if (active() && (keys.size || stick || plan || (!comfort && !insideId && !aerial))) schedule(true)
   }
   listen(window, 'keydown', (e) => {
@@ -458,6 +474,7 @@ export function createCampusScene({
   observer.observe(container)
   resize()
   return {
+    ready,
     start,
     goHall,
     navigate,
@@ -521,6 +538,7 @@ export function createCampusScene({
       return {
         insideId,
         roomLayout:insideId?room.layout:null,
+        assets: modelsLoaded,
         loadedRooms:room.loadedCount,
         roomStations,
         hoveredStationId,

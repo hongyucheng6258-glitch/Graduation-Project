@@ -1,0 +1,18 @@
+梧桐校园 · 三维模型来源与许可
+
+人物模型
+Man with Backpack / Woman in Denim Jacket / Woman in Oversized Sweater
+作者  vinish.dev
+来源  https://vinish.dev/free-3d-models/casual-people
+许可  Creative Commons Attribution 4.0 International (CC BY 4.0)
+      https://creativecommons.org/licenses/by/4.0/
+场景内调整了比例、服装与发色、配饰、动作播放和人物姿势。
+
+树木与人物模型
+Plane Tree         https://tevy.dev/models/plane-tree
+European Beech     https://tevy.dev/models/european-beech
+Casual Walker      https://tevy.dev/models/casual-walker
+来源  tevy.dev
+许可  CC0 1.0 Universal
+      https://creativecommons.org/publicdomain/zero/1.0/
+纹理转为 WebP，场景内调整了尺寸、材质、颜色和动作播放。

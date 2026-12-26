@@ -49,17 +49,18 @@ export function buildWorld(parent, art, ground) {
   road({ x: 0, z: 32 }, { x: 32, z: 39 }, 6)
   road({ x: 0, z: 0 }, { x: 0, z: 76 }, 12)
   const plaza = new T.CircleGeometry(21, 112)
-  mesh(parent, plaza, tiled('stone', 8.4, 8.4), 0, 0.055, 0).rotation.x = -Math.PI / 2
+  mesh(parent, plaza, tiled('stone', 10.5, 10.5, 0xe4dbd4), 0, 0.055, 0).rotation.x = -Math.PI / 2
   function ring(x, z, y, inside, outside, m) {
     mesh(parent, new T.RingGeometry(inside, outside, 144), m, x, y, z).rotation.x = -Math.PI / 2
   }
   for (const r of [5.5, 6, 13, 13.36, 20.45]) ring(0, 0, 0.066, r, r + 0.15, 0x928c83)
-  cylinder(0x625746, 0, 0.24, 0, 4.12, 0.42, 96)
-  cylinder(tiled('grass', 3, 3), 0, 0.475, 0, 3.76, 0.055, 96)
+  cylinder(0x33271e, 0, 0.24, 0, 4.12, 0.42, 96)
+  cylinder(tiled('grass', 3, 3, 0x576748), 0, 0.475, 0, 3.76, 0.055, 96)
+  const seat = tiled('wood', .27, .48, 0xdba87c)
   for (let i = 0; i < 176; i++) {
     const a = (i * TAU) / 176
-    box(wood, Math.sin(a) * 4.06, 0.49, Math.cos(a) * 4.06, 0.135, 0.14, 0.74, a)
-    box(wood, Math.sin(a) * 4.36, 0.294, Math.cos(a) * 4.36, 0.145, 0.38, 0.1, a)
+    box(seat, Math.sin(a) * 4.06, 0.49, Math.cos(a) * 4.06, 0.13, 0.14, 0.74, a)
+    box(seat, Math.sin(a) * 4.36, 0.294, Math.cos(a) * 4.36, 0.136, 0.38, 0.1, a)
   }
 
   function building(p) {
@@ -91,45 +92,29 @@ export function buildWorld(parent, art, ground) {
     box(0x979690, 0, h + 0.12, 0, w + 0.5, 0.28, 15.5)
     box(facade, 0, h + 0.75, -2, w * 0.46, 1.35, 6)
     for (let i = 0; i < 4; i++) box(0x8f9390, w * 0.25 + i * 1.4, h + 0.48, 3, 1.1, 0.7, 1.3)
-    const glass = tiled('glass', 3, 1)
-    for (let row = 0; row < p.floors; row++) {
-      const y = row === 0 ? 2.7 : 3.55 + row * 3.6
-      const height = row === 0 ? 4.7 : library ? 3.55 : 2.45
-      for (const side of [-1, 1]) {
-        if(library){
-          if(side===-1) box(glass, 0, y, side * 7.52, w - 1.4, height, 0.12, 0, false)
-          box(tiled('glass', 2, 1), side * (w / 2 + 0.06), y, 0, 0.16, height * 0.88, 12, 0, false)
-          box(facade, 0, y - height / 2 - 0.09, side * 7.66, w, 0.18, 0.42)
+    if (library) {
+      const glass=art.glass()
+      for (let row=0;row<p.floors;row++) {
+        const y=row===0?2.7:3.55+row*3.6, height=row===0?4.2:2.85
+        for(let i=-9;i<9;i++)box(glass,(i+.5)*2.24,y,-7.52,2.1,height,.12,0,false)
+        for(const s of [-1,1]){
+          for(let i=-3;i<3;i++)box(glass,s*(w/2+.065),y,(i+.5)*2.25,.15,height,2.13,0,false)
+          box(facade,s*(w/2+.1),y-height/2-.09,0,.32,.18,13.6)
         }
       }
     }
-    if (library) {
-      for (const s of [-1, 1]) box(facade, s * (w / 2 - 0.4), h / 2, 7.75, 0.86, h, 0.65)
-      box(facade, 0, h - 0.48, 7.88, w, 1, 0.84)
-      box(facade, 0, 5.24, 7.98, w, 0.52, 1.16)
-      for (let x = -19.5; x < 20; x += 0.86) {
-        if (Math.abs(x) < 2.6) continue
-        const bottom = 9.6 + 0.45 * Math.cos(x * 0.34)
-        box(wood, x, (bottom + 5.53) / 2, 8.08, 0.19, bottom - 5.53, 0.66)
-        box(wood, x, (bottom + h - 0.94) / 2, 8.45, 0.19, h - 0.94 - bottom, 0.68)
-        box(0xc98a54, x, bottom, 8.24, 0.19, 0.25, 1.08)
-      }
+    // A paved landing connects the full width of each flight to the path.
+    floor(0, 13.05, library ? 27 : 19, 10.7, .031)
+    const steps=tiled('stone',4,.85,0xdad4cf)
+    for (let i=0;i<7;i++){
+      const front=11.82-i*.365, top=.19+i*.14
+      box(steps,0,top/2,(front+7.72)/2,17,top,front-7.72)
+      box(0x897f74,0,top-.039,front+.012,17,.028,.034,0,false)
     }
-    for (let i = 0; i < 7; i++)
-      box(
-        tiled('stone', 3, 1),
-        0,
-        0.075 + i * 0.14,
-        9.82 - i * 0.26,
-        17 - i * 0.12,
-        0.15 + i * 0.28,
-        3.92 - i * 0.51,
-      )
-    if(library){
-      for (let x = -6; x <= 6; x += 3) box(metal, x, 3.01, 7.86, 0.23, 4, 0.43)
-      for (const x of [-1.65, -0.15, 0.15, 1.65]) box(0xf2dbad, x, 2.21, 7.83, 0.06, 0.7, 0.1)
-      box(metal,0,4.93,9.42,12.2,.63,.28)
-      box(label(p.name.split('').join(' ')),0,4.93,9.58,5.5,.58,.025,0,false)
+    for (const s of [-1,1]){
+      const incline=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.atan2(.97,2.55))
+      box(steps,8.66*s,.42,10.57,.34,1.04,2.82,incline)
+      box(steps,8.66*s,.69,8.53,.34,1.38,1.68)
     }
     const pick = mesh(parent, new T.BoxGeometry(w, h, 15.8), mat(0, { visible: false }), p.x, h / 2, p.z)
     pick.rotation.y = p.angle
@@ -276,64 +261,41 @@ export function buildWorld(parent, art, ground) {
     color:0xffffff,map:maps.leaves,alphaTest:.48,alphaToCoverage:true,side:T.DoubleSide,
     emissive:0xd5d0a2,emissiveMap:maps.leaves,emissiveIntensity:.52,
   }))
-  // Bend the closest leaf clusters so their silhouette stays rounded at grazing angles.
-  function canopy(segments=5) {
-    const geometry = new T.PlaneGeometry(1, 1, segments, segments)
-    const pos = geometry.getAttribute('position')
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i),
-        y = pos.getY(i)
-      pos.setZ(i, 0.14 - 0.68 * (x * x + y * y))
-    }
-    geometry.computeVertexNormals()
-    return geometry
-  }
+  const trees = []
   function cluster(x, y, z, r, h, angle, tint, tilt = 0, cast = true) {
     const q = new T.Quaternion().setFromEuler(new T.Euler(tilt, angle, 0, 'YXZ'))
-    if (r > 3 && Math.hypot(x, z) < 19)
-      put('canopy', canopy, leaf, x, y, z, r, h, r, q, cast, new T.Color(tint))
-    else if(r>3&&cast) put('canopy-mid',()=>canopy(3),leaf,x,y,z,r,h,r,q,cast,new T.Color(tint))
-    else put('plane', () => new T.PlaneGeometry(), leaf, x, y, z, r, h, 1, q, cast, new T.Color(tint))
+    put('plane', () => new T.PlaneGeometry(), leaf, x, y, z, r, h, 1, q, cast, new T.Color(tint))
   }
-  function tree(x, z, size, main = false, far = false) {
-    if (!far) ground.disks.push({ x, z, r: size * 0.33 + 0.32 })
-    const base = [x, 0, z],
-      fork = [x + 0.14 * size, 2.45 * size, z - 0.12 * size]
-    beam(bark, base, fork, size * 0.32, true)
-    if (far) beam(bark, fork, [x, 6 * size, z], size * 0.24, true)
-    const count = main ? 9 : far ? 3 : 6,
-      twist = random() * TAU
-    for (let i = 0; i < count; i++) {
-      const a = i * 2.4 + twist,
-        s = Math.sin(a) * size,
-        c = Math.cos(a) * size
-      const length = far ? 1.25 : 1.15 + random() * (main ? 2.65 : 1.6)
-      const tip = [x + s * length, (7.95 - length * 1.25 + random()) * size, z + c * length]
-      const mid = [x + s * length * 0.51, (3.15 + random() * 1.25) * size, z + c * length * 0.51]
-      if (!far) {
-        beam(bark, fork, mid, size * 0.114, true)
-        beam(bark, mid, tip, size * 0.069, true)
-        if (main) {
-          const split = [tip[0] + c * 1.25, tip[1] - 0.22, tip[2] - s * 1.25]
-          beam(bark, mid, split, 0.135, true)
-          cluster(...split, 4.6, 4.2, a + 0.47, 0xbecb7c, -0.72)
-          cluster(...split, 4.6, 4.2, a + 1.92, 0x9aa871, 0.9)
-        }
-      }
-      const span = size * (far ? 6 : 3.5 + random()),
-        tint = [0xc6c48d, 0xe1d3a0, 0xc4bb91, 0xf4d09a, 0xb1b58e][i % 5]
-      cluster(...tip, span, span * 0.85, a, tint, -0.36, !far)
-      if (!far) cluster(...tip, span, span * 0.85, a + 1.6, tint, -0.85)
-      if (main) cluster(...tip, span, span * 0.82, a + 0.45, tint, 1.42)
+  // The perimeter beyond the walkable area only needs a silhouette.
+  function distantTree(batch, x, z, size, twist) {
+    batch.beam(bark, [x,0,z], [x+.13*size,5.8*size,z], size*.3, true)
+    for(let i=0;i<4;i++){
+      const a=twist+2.4*i
+      const q=new T.Quaternion().setFromEuler(new T.Euler(-.36,a,0,'YXZ'))
+      batch.put('plane',()=>new T.PlaneGeometry(),leaf,
+        x+Math.sin(a)*size,(5.7+Math.sin(a*3)*.65)*size,z+Math.cos(a)*size,
+        6*size,5*size,1,q,false,new T.Color(0xc4bb91))
     }
+  }
+  function fallbackTrees(){
+    const batch=art.batch(parent)
+    trees.forEach(t=>distantTree(batch,t.x,t.z,t.size,t.angle))
+    batch.flush()
+  }
+  function tree(x,z,size,main=false,far=false){
+    const angle=random()*TAU
+    if(far) return distantTree({beam,put},x,z,size,angle)
+    ground.disks.push({x,z,r:size*.33+.32})
+    trees.push({x,z,size,main,angle})
   }
   tree(0, 0, 1.67, true)
   for (const s of [-1, 1]) {
     for (let z = 24; z < 62; z += 7) tree(7.8 * s, z, 0.98 + random() * 0.38)
     for (let z = -20; z >= -37; z -= 7) tree(7.7 * s, z, 1.14)
     for (let z = 25; z <= 60; z += 2) {
-      for (let i = 0; i < 3; i++)
-        cluster(s * (7 + random()), 0.45, z + random(), 2.6, 1.28, i * 1.2, 0x93a576, -0.32)
+      for (let i = 0; i < 6; i++)
+        cluster(s * (7 + random()), .43+random()*.13, z + random()*1.75, 1.7, .88+random()*.55,
+          i * 1.2 + random(), i%2?0x789256:0x9c9a5f, -.27-random()*.63)
     }
   }
   for (const [x, z] of [
@@ -347,7 +309,10 @@ export function buildWorld(parent, art, ground) {
     [14, 28],
     [11, 39],
     [12, 43],
-    [20, -20],
+    [16, -24],
+    [10.8, -21.1],
+    [12.5, -29.8],
+    [-11.5, -26.9],
     [-21, -19],
     [27, -29],
     [-32, -24],
@@ -373,8 +338,24 @@ export function buildWorld(parent, art, ground) {
       true,
     )
   }
-  for (let i = 0; i < 65; i++)
-    cluster(Math.sin(i) * 3.18, 0.65, Math.cos(i) * 3.18, 1.35, 0.62, i, 0x8c974d, -0.32)
+  const grassTips=mat(0x9a9d4a,{side:T.DoubleSide})
+  for(let i=0;i<117;i++){
+    const a=i*2.39996, r=2.5+Math.sin(i*4)*.89
+    detail.put('grassTips',reedGeometry,grassTips,Math.cos(a)*r,.49,Math.sin(a)*r,
+      1.18,.31+Math.cos(a*5)*.17,1.4,a,false)
+  }
+  for (let i = 0; i < 277; i++) {
+    const a = i * 2.39996, r = 1.1+random()*2.44
+    cluster(Math.sin(a)*r,.67+random()*.12,Math.cos(a)*r,.67+random()*.48,
+      .45+random()*.46,a+random()*2,[0x6b8649,0x978d4f,0x738254][i%3],-.42-random()*.74)
+    if(i%3) continue
+    for (let k=0;k<4;k++){
+      const rr=r+random()*.14
+      const angle=a+random()*.078
+      detail.put('meadowFlowers',()=>new T.IcosahedronGeometry(1,0),i%2?0xffedbc:0xf9c762,
+        Math.sin(angle)*rr,.86+random()*.2,Math.cos(angle)*rr,.035,.024,.029,a,false)
+    }
+  }
   function fallenLeaf(){
     const s=new T.Shape()
     s.moveTo(0,-.45); s.lineTo(-.12,-.18); s.lineTo(-.46,-.2);s.lineTo(-.34,.1)
@@ -479,7 +460,8 @@ export function buildWorld(parent, art, ground) {
   for (const s of [-1, 1]) {
     for (let n = 0; n < 20; n++) {
       const z = -18 - n * 1.2
-      for (let k = 0; k < 2; k++) cluster(s * 7.6, 0.42, z, 2.2, 1.57, k * 1.4, 0x849956, -0.32)
+      for (let k = 0; k < 4; k++) cluster(s * (7.2+random()*.82), .39+random()*.19, z + random(),
+        1.7,.95+random()*.55,k*1.4+random(),k%2?0x728f60:0x9b9b63,-.22-random()*.66)
     }
   }
   for (const [x, z] of [
@@ -511,9 +493,10 @@ export function buildWorld(parent, art, ground) {
         -0.44,
       )
     }
-    for (let n = 0; n < 24; n++) {
-      const a = (n * TAU) / 24
-      cluster(x + Math.cos(a) * 1.87, 0.54, z + Math.sin(a) * 1.87, 1.55, 0.9, Math.PI / 2 - a, 0x81964c, -0.27)
+    for (let n = 0; n < 47; n++) {
+      const a = n*2.39996, r = 1.54+random()*.46
+      cluster(x + Math.cos(a)*r, .46+random()*.16, z + Math.sin(a)*r,
+        .76+random()*.6,.66+random()*.44, a+random()*2, n%2?0x849958:0xb6b965,-.09-random()*.8)
     }
     for(let i=0;i<16;i++){
       const a=i*2.399963,r=1.25+random()*.65
@@ -528,11 +511,11 @@ export function buildWorld(parent, art, ground) {
         () => new T.IcosahedronGeometry(1, 0),
         n % 3 ? 0xffe6ac : 0xf6bc68,
         x + Math.cos(a) * r,
-        0.81 + random() * 0.13,
+        0.68 + random() * 0.32,
         z + Math.sin(a) * r,
-        0.09,
-        0.085,
-        0.09,
+        0.058,
+        0.042,
+        0.058,
         a,
         false,
       )
@@ -597,7 +580,7 @@ export function buildWorld(parent, art, ground) {
   flush()
   detail.flush()
   return {
-    targets,water,
+    targets,water,trees,fallbackTrees,
     setQuality(profile){
       detailEnabled=profile.detail
       detailGroup.visible=profile.detail

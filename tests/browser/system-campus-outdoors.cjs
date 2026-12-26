@@ -6,6 +6,11 @@ async function run() {
   try {
     const page = await browser.newPage({ viewport: { width: 960, height: 600 } })
     const errors = []
+    const models = new Set()
+    page.on('response', (response) => {
+      const path = new URL(response.url()).pathname
+      if (response.ok() && path.startsWith('/models/campus/') && path.endsWith('.glb')) models.add(path)
+    })
     page.on('pageerror', (err) => errors.push(err.message))
     page.on('console', (msg) => {
       if (/GL_INVALID|Shader Error/.test(msg.text())) errors.push(msg.text())
@@ -18,18 +23,28 @@ async function run() {
     await page.getByRole('button', { name: '开始探索' }).click()
     await page.getByRole('button', { name: '跳过航拍' }).click()
     await page.locator('.mini').waitFor()
+    assert.ok(models.has('/models/campus/plane-tree-0.glb'))
+    assert.ok(models.has('/models/campus/casual-walker-1.glb'))
+    const initialZ = Number(
+      (await page.locator('.mini g').getAttribute('transform')).match(/translate\([^ ]+ ([^)]+)/)[1],
+    )
     await page.keyboard.down('w')
     await page.waitForFunction(
-      () =>
+      (startZ) =>
         Number(
           document
             .querySelector('.mini g')
             .getAttribute('transform')
             .match(/translate\([^ ]+ ([^)]+)/)[1],
-        ) < 23,
+        ) < startZ,
+      initialZ,
     )
     await page.keyboard.up('w')
     await page.keyboard.press('m')
+    assert.equal(
+      await page.getByRole('link', { name: '模型来源与许可' }).getAttribute('href'),
+      '/models/campus/CREDITS.txt',
+    )
     await page.locator('.map-dialog input').fill('代码纠错')
     assert.equal(await page.locator('.map-room').count(), 1)
     await page.locator('.map-room-route').click()

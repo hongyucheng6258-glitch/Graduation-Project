@@ -1,65 +1,122 @@
-// Original procedural library frontage. Layered actual geometry rather than a repeated photograph.
+import * as T from 'three'
+
 export function buildLibraryFront(art, box, p, facade, wood, detailBox) {
-  const w=p.width, h=p.floors*3.6+1.9
-  const frame=art.mat(0x343e40,{roughness:.38,metalness:.72})
-  const inner=art.mat(0x4f4b40,{roughness:.86})
-  const books=[0x9e5840,0x466e70,0xd8c497,0x687755,0xb0865a,0x777d84]
-  const glazing=art.mat(0x98b3c6,{roughness:.18,metalness:.3,transparent:true,opacity:.41,depthWrite:false,envMapIntensity:1.35})
-  const light=art.mat(0xe7c891,{emissive:0xe9b774,emissiveIntensity:.47,roughness:.52})
-  box(inner,0,h/2,6.05,w-.6,h-.25,.2)
-  for(let row=0;row<p.floors;row++){
-    const y=row===0?2.7:3.55+row*3.6
-    const height=row===0?4.7:3.55
-    const bot=y-height/2, top=y+height/2
-    // floor slab, ceiling and warm linear fixtures, visible beyond the glass
-    box(facade,0,bot+.09,6.8,w-.55,.21,1.44)
-    box(facade,0,top-.06,6.8,w-.55,.19,1.44)
-    box(light,0,top-.24,6.64,w-1.1,.035,.09,0,false)
-    const bays=14,bay=(w-1.1)/bays
-    for(let i=0;i<=bays;i++){
-      const x=-w/2+.55+i*bay
-      box(frame,x,y,7.65,.12,height,.19,0,false)
-      if(i===bays)continue
-      const cx=x+bay/2
-      box(glazing,cx,y,7.60,bay-.13,height-.18,.04,0,false)
-      box(frame,cx,bot+.52,7.65,bay,.055,.08,0,false)
-      if(row===0&&Math.abs(cx)<3.4) continue
-      if((i+row*3)%5===0){
-        box(wood,cx,bot+.77,6.78,bay-.56,.10,.52,0,false)
-        box(inner,cx,bot+.42,6.77,.08,.71,.46,0,false)
-        box(light,cx+.38,bot+1.24,6.95,.12,.25,.13,0,false)
+  const w = p.width,
+    h = p.floors * 3.6 + 1.9
+  const frame = art.mat(0x2b3031, { roughness: 0.37, metalness: 0.48 })
+  const bronze = art.mat(0x76543b, { roughness: 0.32, metalness: 0.35 })
+  const inner = art.mat(0x362e26, { roughness: 0.88 })
+  const light = art.mat(0xffdf9b, { emissive: 0xffba55, emissiveIntensity: 2.4 })
+  const glass = art.glass(0.39, 0.87),
+    upper = art.glass(0.81, 0.93)
+  const books = [0x764b38, 0x425153, 0xa48b62, 0x66584b, 0x544435]
+  box(inner, 0, h / 2, 6.03, w - 0.5, h - 0.28, 0.18)
+  // Recess the two reading rooms behind the ground-floor posts and glazing.
+  const reading = art.mat(0xffe3bf, { map: art.maps.library }, true)
+  const readingReverse = art.keep(reading.clone())
+  readingReverse.map = art.keep(reading.map.clone())
+  readingReverse.map.repeat.x = -1
+  const bay = (w - 1.2) / 20
+  for (const s of [-1, 1]) {
+    const cx = s * (bay * 6)
+    box(s < 0 ? reading : readingReverse, cx, 2.59, 6.18, bay * 8, 4.96, 0.055, 0, false)
+    for (let i = 0; i < 4; i++) {
+      const x = s * (i + 1.5) * bay * 2
+      box(wood, x, 1.05, 6.84, 2.68, 0.086, 0.56, 0, false)
+      for (const dx of [-1.08, 1.08]) {
+        box(frame, x + dx, 0.6, 6.84, 0.07, 0.92, 0.43, 0, false)
+        detailBox(light, x + dx, 1.44, 6.74, 0.33, 0.13, 0.16, 0, false)
+        detailBox(bronze, x + dx, 1.25, 6.74, 0.035, 0.34, 0.035, 0, false)
+      }
+    }
+    for (const k of [2, 6, 10]) {
+      const x = s * k * bay
+      box(frame, x, 2.59, 7.57, 0.64, 5.17, 0.68)
+      detailBox(bronze, x, 2.55, 7.93, 0.064, 5, 0.04, 0, false)
+    }
+  }
+
+  for (let row = 0; row < p.floors; row++) {
+    const bottom = row === 0 ? 0.04 : 5.48 + (row - 1) * 3.35
+    const top = row === 0 ? 5.04 : Math.min(bottom + 3.35, h - 0.8)
+    const height = top - bottom,
+      y = (top + bottom) / 2
+    box(inner, 0, top - 0.09, 6.84, w - 0.64, 0.18, 1.5)
+    box(frame, 0, top - 0.04, 7.68, w - 0.8, 0.13, 0.19, 0, false)
+    box(frame, 0, bottom + 0.07, 7.68, w - 0.8, 0.15, 0.19, 0, false)
+    for (let i = -10; i < 10; i++) {
+      const x = (i + 0.5) * bay
+      box(frame, x - bay / 2, y, 7.69, 0.088, height, 0.18, 0, false)
+      if (!row && Math.abs(x) < bay * 2) continue
+      box(row ? upper : glass, x, y, 7.6, bay - 0.055, height - 0.12, 0.03, 0, false)
+      box(frame, x, top - 0.99, 7.68, bay, 0.067, 0.11, 0, false)
+      if ((i + row * 2) % 3 !== 1) box(light, x, top - 0.49, 6.64, bay * 0.83, 0.044, 0.089, 0, false)
+      if (!row) continue
+      if ((i + 2 * row) % 4 === 0 || Math.abs(x) < bay * 1.7) {
+        box(wood, x, bottom + 0.88, 6.95, bay - 0.2, 0.087, 0.58, 0, false)
+        box(frame, x, bottom + 0.48, 6.95, 0.09, 0.85, 0.36, 0, false)
         continue
       }
-      box(wood,cx,y-.1,6.48,bay-.44,height*.69,.17,0,false)
-      for(let j=0;j<4;j++){
-        const sy=bot+.62+j*(height-.9)/4
-        box(wood,cx,sy,6.68,bay-.49,.065,.41,0,false)
-        for(let k=0;k<11;k++){
-          const bh=.2+((k*13+i*7+row*5+j*9)%19)*.012
-          const bx=cx-bay*.36+k*(bay*.72/11)
-          detailBox(books[(k*3+i*7+j+row)%books.length],bx,sy+.025+bh/2,6.91,.11+(k%3)*.018,bh,.11,0,false)
+      for (let j = 0; j < 5; j++) {
+        const sy = bottom + 0.19 + j * 0.414
+        box(wood, x, sy, 6.48, bay, 0.054, 0.49, 0, false)
+        for (let k = 0; k < 15; k++) {
+          const bh = 0.21 + ((k * 13 + i * 7 + row * 5 + j * 9 + 100) % 19) * 0.008
+          detailBox(
+            books[(k * 3 + i * 7 + j + row + 100) % books.length],
+            x - bay * 0.44 + k * 0.125,
+            sy + 0.026 + bh / 2,
+            6.59,
+            0.11,
+            bh,
+            0.17,
+            0,
+            false,
+          )
         }
       }
     }
-    box(frame,0,bot+.1,7.69,w-.7,.10,.16,0,false)
-    box(frame,0,top-.09,7.69,w-.7,.10,.16,0,false)
   }
-  // Warm central lobby is visible through the glazing, including a lit information desk and sign.
-  box(art.mat(0x8d8674,{roughness:.82}),0,2.1,6.19,6.3,3.9,.09,0,false)
-  box(wood,0,.75,6.41,3.65,1.12,.44,0,false)
-  box(facade,0,1.36,6.47,3.75,.1,.55,0,false)
-  box(light,0,3.8,6.57,5.45,.058,.4,0,false)
-  box(art.label('图书馆 · 服务大厅','#34484b','#fcf0cf'),0,2.97,6.28,4.4,.51,.035,0,false)
-  // Recessed main entrance: doors, pull bars, stone sill and deeper projecting canopy.
-  for(const side of [-1,1]){
-    const x=side*1.53
-    // Perimeter only: a solid panel would mask the translucent glass and lobby.
-    for(const y of [.22,4.0])box(frame,x,y,7.84,2.91,.12,.13)
-    for(const d of [-1.40,1.40])box(frame,x+d,2.11,7.84,.10,3.78,.13)
-    box(glazing,x,2.13,7.91,2.69,3.57,.04,0,false)
-    box(frame,x+side*1.28,2.13,7.98,.09,3.6,.11)
-    box(frame,x-side*.53,2.12,8.03,.06,.88,.15)
+
+  // The occupied entrance level is one metre above the square, flush with the top tread.
+  box(inner, 0, 2.51, 6.25, 8.2, 3.06, 0.2, 0, false)
+  box(light, 0, 3.86, 6.48, 7.74, 0.054, 0.37, 0, false)
+  for (let i = -4; i <= 4; i++) box(bronze, i * 0.86, 2.5, 6.42, 0.044, 2.77, 0.1, 0, false)
+  for (let i = -1; i <= 1; i++) box(light, i * 2.36, 3.44, 6.69, 1.97, 0.053, 0.12, 0, false)
+  box(art.label('图书馆 · 服务大厅', '#413b31', '#fff0ce'), 0, 2.54, 6.54, 3.87, 0.41, 0.065, 0, false)
+  box(bronze, 0, 1.47, 6.78, 3.9, 0.93, 0.46, 0, false)
+  box(facade, 0, 1.97, 6.78, 4.02, 0.07, 0.56, 0, false)
+  for (const side of [-1, 1]) {
+    const x = side * bay
+    for (const y of [1.04, 3.94, 4.96]) box(frame, x, y, 7.8, bay * 2, 0.11, 0.16)
+    for (const d of [-bay, 0, bay]) box(frame, x + d, 2.49, 7.8, 0.096, 3, 0.17)
+    box(art.glass(0.25), x, 2.98, 7.78, bay * 2 - 0.1, 3.94, 0.04, 0, false)
+    for (const d of [-0.14, 0.14]) box(facade, x + d, 2.29, 7.96, 0.046, 0.97, 0.09)
   }
-  box(facade,0,4.37,8.54,12.2,.26,2.18)
-  box(light,0,4.21,8.72,10,.03,.09,0,false)
+  box(frame, 0, 4.47, 8.56, 12.2, 0.72, 1.92)
+  box(light, 0, 4.09, 8.77, 10.7, 0.035, 0.083, 0, false)
+  box(art.label('图 书 馆', '#222e32', '#fff0cf'), 0, 4.46, 9.54, 4.3, 0.63, 0.035, 0, false)
+
+  // Pale limestone margins and continuous bent oak sun screens, with a glazed central atrium.
+  const coping = art.tiled('stone', 7, 0.13, 0xfff6ea)
+  for (const s of [-1, 1]) box(facade, s * (w / 2 - 0.4), h / 2, 7.83, 0.84, h, 0.89)
+  box(coping, 0, h - 0.43, 8, w, 0.92, 1.1)
+  box(coping, 0, 5.26, 8.1, w, 0.55, 1.36)
+  box(bronze, 0, 5.55, 8.26, w - 0.96, 0.06, 0.86)
+  const oak = art.tiled('wood', 0.5, 1.5, 0xffe7be)
+  oak.map.center.set(0.5, 0.5)
+  oak.map.rotation = Math.PI / 2
+  oak.color.multiplyScalar(1.83)
+  for (let s of [-1, 1])
+    for (let i = 0; i < 19; i++) {
+      const x = s * (3.42 + i * 0.907)
+      const bend = 9.22 + 0.38 * Math.sin(x * 0.26)
+      const dz = 0.51,
+        rise = 1.08
+      const tilt = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), Math.atan2(dz, rise))
+      box(oak, x, (5.55 + bend) / 2, 8.11, 0.219, bend - 5.55, 0.72)
+      box(oak, x, bend + rise / 2, 8.11 + dz / 2, 0.219, Math.hypot(dz, rise) + 0.16, 0.67, tilt)
+      box(oak, x, (bend + rise + h - 0.81) / 2, 8.11 + dz, 0.219, h - 0.81 - bend - rise, 0.72)
+      detailBox(bronze, x, bend - 0.1, 8.1, 0.23, 0.028, 0.75, 0, false)
+    }
 }

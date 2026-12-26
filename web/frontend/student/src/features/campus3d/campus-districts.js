@@ -7,7 +7,7 @@ export const DISTRICTS = Object.freeze({
     programs: ['校园活动', '动态广场', '你画我猜'],
   },
   study: {
-    shell: 0xe8e5da, trim: 0xc5d0d3, accent: 0x405f91, metal: 0x34464f,
+    shell: 0xe8e5da, trim: 0xc5d0d3, accent: 0x405566, metal: 0x34464f,
     frontage: '教学楼', subtitle: 'AI 学习 · 编程 · 复习', bay: 4.3,
     programs: ['AI 答疑', '代码纠错', '错题本'],
   },
@@ -34,8 +34,8 @@ export function buildDistrictFront(art, p, facade, primary, detail) {
   const frame=art.mat(spec.metal,{roughness:.35,metalness:.62})
   const stone=art.mat(spec.trim,{roughness:.78})
   const accent=art.mat(spec.accent,{roughness:.52,metalness:.12})
-  const glazing=art.mat(0x9bbaca,{roughness:.15,metalness:.26,transparent:true,opacity:.26,depthWrite:false,envMapIntensity:1.15})
-  const panes=[0xb8ccda,0xafc5cf,0xc1d3d7,0xa5bbc9].map(c=>art.mat(c,{map:art.maps.facadeGlass,roughness:.22,metalness:.36,envMapIntensity:1.08}))
+  const glazing=art.glass(.44)
+  const panes=[.65,.82,.53,.96].map(light=>art.glass(1,light))
   const dark=art.mat(0x4b514e,{roughness:.83})
   const warm=art.mat(0xe7cc96,{emissive:0xffd79a,emissiveIntensity:.5,roughness:.72})
   const oak=art.tiled('wood',2,1,0xefcea9)
@@ -112,6 +112,7 @@ export function buildDistrictFront(art, p, facade, primary, detail) {
       box(frame,x,y,7.23,bay-.31,ht+.22,.14,0,false)
       box(panes[(i*5+row*3)%panes.length],x,y,7.38,bay-.48,ht-.02,.055,0,false)
       box(frame,x,y,7.44,.077,ht,.13,0,false)
+      box(frame,x,y+ht*.21,7.44,bay-.41,.069,.11,0,false)
       box(stone,x,y-ht/2-.12,7.58,bay-.11,.16,.41)
       box(stone,x,y+ht/2+.12,7.63,bay-.11,.18,.48)
       // A few rendered blind ribs catch light only on the near decorative tier.
@@ -152,7 +153,7 @@ export function buildDistrictFront(art, p, facade, primary, detail) {
     box(accent,0,4.55,8.89,12.4,.30,2.32)
   }else if(p.id==='study'){
     // The blue vertical circulation spine and white brise-soleil identify the teaching building.
-    const spine=art.mat(0x456a98,{roughness:.2,metalness:.42,envMapIntensity:1.2})
+    const spine=art.glass(1,.36)
     box(accent,0,(h+5)/2,7.70,5.4,h-5,.20)
     for(let row=1;row<p.floors;row++){
       const y=3.55+row*3.6

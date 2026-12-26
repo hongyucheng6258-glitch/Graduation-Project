@@ -239,6 +239,7 @@
           </section>
           <p v-if="!mapGroups.length">没有匹配的服务，请换个关键词。</p>
         </div>
+        <a class="model-credits" href="/models/campus/CREDITS.txt" target="_blank" rel="noopener">模型来源与许可</a>
       </section>
     </div>
   </main>
@@ -401,7 +402,7 @@ function onGuideKey(event) {
     event.preventDefault()
     closeGuide()
   } else if (event.key === 'Tab') {
-    const buttons = guideDialog.value.querySelectorAll('button:not(:disabled),input')
+    const buttons = guideDialog.value.querySelectorAll('button:not(:disabled),input,a[href]')
     const first = buttons[0]
     const last = buttons[buttons.length - 1]
     if (event.shiftKey && document.activeElement === first) {
@@ -551,7 +552,8 @@ function handlePosition(data) {
   if (selected.value && selected.value.id !== data.near) selected.value = null
 }
 
-function boot() {
+async function boot() {
+  let current
   loading.value = true
   errorMessage.value = ''
   scene.value?.destroy?.()
@@ -583,12 +585,15 @@ function boot() {
     scene.value.setQuality(quality.value)
     scene.value.setComfort(comfort.value)
     scene.value.setPaused(true)
+    current = scene.value
+    await current.ready
+    if (scene.value !== current) return
     // 仅开发环境暴露场景实例，供真实浏览器自动化驱动 navigate/exit 与诊断内存，生产构建不挂载。
     if (import.meta.env.DEV) window.__campusScene = scene.value
   } catch (error) {
-    errorMessage.value = error?.message || '浏览器不支持当前三维场景。'
+    if (!current || current === scene.value) errorMessage.value = error?.message || '浏览器不支持当前三维场景。'
   } finally {
-    loading.value = false
+    if (!current || current === scene.value) loading.value = false
   }
 }
 
@@ -610,6 +615,7 @@ onBeforeUnmount(() => {
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {})
   document.removeEventListener('fullscreenchange', syncFullscreen)
   scene.value?.destroy?.()
+  scene.value = null
   if (import.meta.env.DEV) window.__campusScene = null
 })
 </script>
@@ -801,6 +807,12 @@ onBeforeUnmount(() => {
   color: var(--ink-3);
   font-size: 24px;
   cursor: pointer;
+}
+.model-credits {
+  display: inline-block;
+  margin-top: 12px;
+  color: #586779;
+  font-size: 12px;
 }
 .map-zones {
   display: grid;

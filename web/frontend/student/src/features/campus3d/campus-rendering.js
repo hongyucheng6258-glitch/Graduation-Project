@@ -3,11 +3,11 @@ import * as T from 'three'
 // Stable quality presets: no expensive screen-space ray tracing.  Pixel budgets cap HiDPI cost.
 export const QUALITY = Object.freeze({
   low: { pixels: 640000, dpr: 1, shadow: 0, detail: false, detailDistance: 0, normals: false, interval: 110 },
-  balanced: { pixels: 1650000, dpr: 1.45, shadow: 1536, detail: true, detailDistance: 52, normals: true, interval: 50 },
-  high: { pixels: 2800000, dpr: 2, shadow: 2048, detail: true, detailDistance: 82, normals: true, interval: 33 },
+  balanced: { pixels: 1650000, dpr: 1.45, shadow: 2048, detail: true, detailDistance: 52, normals: true, interval: 50 },
+  high: { pixels: 2800000, dpr: 2, shadow: 3072, detail: true, detailDistance: 82, normals: true, interval: 33 },
 })
 export const qualityFor = (value) => QUALITY[value] || QUALITY.balanced
-export const SUN_POSITION = new T.Vector3(-32, 34, 53)
+export const SUN_POSITION = new T.Vector3(-52, 43, -19)
 const SUN_DIRECTION = SUN_POSITION.clone().normalize()
 
 // The sky is evaluated in linear light, so the same scene can also be filtered into a
@@ -29,11 +29,11 @@ export function createSkyMaterial() {
       void main(){
         vec3 d=normalize(v);
         float y=max(0.,d.y), angle=max(0.,dot(d,sun));
-        vec3 col=mix(vec3(.44,.62,.84),vec3(.07,.25,.57),smoothstep(.0,.72,y));
+        vec3 col=mix(vec3(.67,.76,.87),vec3(.125,.31,.73),smoothstep(.0,.72,y));
         vec2 p=d.xz/(.24+y)*3.;
         float cloud=n(p)*.53+n(p*2.03+3.)*.28+n(p*4.13-7.)*.13+n(p*8.17)*.06;
         float vapor=smoothstep(.54,.75,cloud)*smoothstep(.025,.19,y);
-        col=mix(col,vec3(1.0,.96,.90)+(pow(angle,10.)*.25),vapor*.45);
+        col=mix(col,vec3(1.0,.96,.90)+(pow(angle,10.)*.25),vapor*.24);
         col+=vec3(1.,.61,.28)*(.22*pow(angle,9.)+2.1*pow(angle,1300.));
         col=mix(col,vec3(.22,.22,.19),smoothstep(.01,.30,-d.y));
         gl_FragColor=vec4(col,1.);
@@ -47,7 +47,7 @@ export function configureRendering(renderer, world) {
   renderer.outputColorSpace = T.SRGBColorSpace
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.13
-  const sun = new T.DirectionalLight(0xffdfb9, 2.95)
+  const sun = new T.DirectionalLight(0xffdfad, 3.45)
   sun.position.copy(SUN_POSITION)
   sun.castShadow = true
   Object.assign(sun.shadow.camera, { left: -62, right: 62, top: 62, bottom: -62, near: 1, far: 175 })
@@ -56,7 +56,7 @@ export function configureRendering(renderer, world) {
   sun.shadow.radius = 2
   renderer.shadowMap.type = T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate = false
-  world.add(new T.HemisphereLight(0xc7def6, 0xbca88d, 0.84), sun)
+  world.add(new T.HemisphereLight(0xe0e9ff, 0xcca77f, 0.70), sun)
   world.fog = new T.FogExp2(0xcbd8d8, 0.005)
   world.background = new T.Color(0xcbd8d8)
 

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { createGlazing } from './campus-glazing.js'
 
 // Small local textures keep the surface detail independent of screen resolution.
 export function createArt(invalidate) {
@@ -154,33 +155,8 @@ export function createArt(invalidate) {
   const detailedMaterials = []
   maps.library = image('/images/campus3d/library.webp')
   maps.leaves = image('/images/campus3d/leaves.webp')
-  maps.glass = paint(512, 256, (c, w, h) => {
-    for (let i = 0; i < 8; i++) {
-      const g = c.createLinearGradient(0, 0, 0, h)
-      g.addColorStop(0, '#97b8cb')
-      g.addColorStop(0.56, '#485e71')
-      g.addColorStop(1, '#27373d')
-      c.fillStyle = g
-      c.fillRect(i * 64, 0, 64, h)
-      c.fillStyle = '#ffdda82b'
-      c.fillRect(i * 64, 0, 63, random() * 190)
-      c.fillStyle = '#242c32'
-      c.fillRect(i * 64, 0, 4, h)
-      c.fillRect(i * 64, 72, 64, 4)
-      c.fillStyle = '#ffe5b986'
-      c.fillRect(i * 64 + 8, 92, 47, 2)
-    }
-  })
   maps.leaves.anisotropy = 1
-  // A single shared reflection-tone gradient, independent of the physical mullions.
-  maps.facadeGlass=paint(128,256,(c,w,h)=>{
-    const g=c.createLinearGradient(0,0,0,h)
-    g.addColorStop(0,'#b8d2db');g.addColorStop(.37,'#90b3c3');g.addColorStop(.67,'#7b98a5');g.addColorStop(1,'#516979')
-    c.fillStyle=g;c.fillRect(0,0,w,h)
-    const soft=c.createLinearGradient(0,0,w,h)
-    soft.addColorStop(0,'#f9f3dc24');soft.addColorStop(.52,'#d5e8ec05');soft.addColorStop(1,'#b4cddf00')
-    c.fillStyle=soft;c.fillRect(0,0,w,h)
-  })
+  const glass = createGlazing({ image, keep })
   const textures = new Map()
   function tiled(name, u = 1, v = 1, color = 0xffffff, unlit = false) {
     const key = [name, u, v, color, unlit].join('/')
@@ -306,5 +282,5 @@ export function createArt(invalidate) {
     for (const item of assets) item.dispose()
     assets.clear()
   }
-  return { random, keep, mat, maps, tiled, label, image, paint, batch, mesh, setQuality, destroy }
+  return { random, keep, mat, maps, glass, tiled, label, image, paint, batch, mesh, setQuality, destroy }
 }
