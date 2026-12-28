@@ -1,14 +1,14 @@
 <template>
-  <el-dialog v-model="visible" title="🤖 AI 生成今日复习计划" width="680px" class="wrong-ui-dialog" append-to-body>
+  <el-dialog v-model="visible" title="AI 生成今日复习计划" width="680px" class="wrong-ui-dialog" append-to-body>
     <div v-if="!loading && !error && !result" class="empty">
-      <p>将基于今日待复习错题生成个性化复习计划，点击开始生成。</p>
+      <img src="../reading.svg" width="128" alt="" />
+      <p>让 AI 根据今天待复习的错题，帮你安排复习顺序。</p>
       <el-button type="primary" @click="run">开始生成</el-button>
     </div>
 
-    <div v-else-if="loading" v-loading="true" class="loading-box" element-loading-text="AI 正在制定复习计划，通常需要 20~40 秒…">
-      <p>正在分析今日待复习错题…</p>
-      <el-button size="small" @click="visible = false">取消</el-button>
-    </div>
+    <StudyProgress v-else-if="loading" message="正在制定今日复习计划，通常需要 20 到 40 秒…">
+      <el-button @click="visible = false">取消</el-button>
+    </StudyProgress>
 
     <div v-else-if="error" class="err-box">
       <div class="err-icon">{{ error.icon }}</div>
@@ -31,6 +31,7 @@
 </template>
 
 <script setup>
+import StudyProgress from './StudyProgress.vue'
 import { computed, ref, watch } from 'vue'
 import { reviewPlan } from '../../../api/wrong'
 import { renderMarkdown } from '../../../utils/markdown'
@@ -68,6 +69,10 @@ async function run() {
   result.value = ''
   try {
     const res = await reviewPlan(props.currentSubject)
+    if (typeof res !== 'string' || !res.trim()) {
+      error.value = aiErrorInfo({ code: 1006, message: '没有收到复习计划，请稍后重试。' })
+      return
+    }
     result.value = res
   } catch (err) {
     error.value = aiErrorInfo(err)
@@ -78,10 +83,9 @@ async function run() {
 </script>
 
 <style scoped>
-.empty { text-align: center; padding: 24px 12px; background: var(--campus-warm); border-radius: var(--r-md); color: var(--ink-2); }
+.empty { text-align: center; padding: 24px 12px; background: var(--campus-leaf-soft); border-radius: var(--r-md); color: var(--ink-2); }
 .empty p { margin: 0 0 12px; line-height: 1.7; }
 
-.loading-box { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 18px; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink-2); }
 .err-box { text-align: center; padding: 24px 12px; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink); }
 .err-icon { font-size: 32px; margin-bottom: 8px; }
 .err-box h3 { margin: 0 0 8px; font-size: var(--fs-h3); }

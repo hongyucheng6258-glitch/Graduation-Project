@@ -1,5 +1,5 @@
 <script setup>
-// 品牌按钮：primary(校园蓝) / accent(杏色) / soft / ghost
+// 品牌按钮：primary(梧桐绿) / accent(杏色) / soft / ghost
 const props = defineProps({
   type:   { type: String, default: 'primary' }, // primary | accent | soft | ghost
   size:   { type: String, default: 'md' },       // md | sm
@@ -34,9 +34,9 @@ const emit = defineEmits(['click'])
 }
 .wt-btn--sm { min-height: 36px; padding: 0 16px; font-size: var(--fs-xs); }
 
-.wt-btn--primary { background: linear-gradient(140deg, var(--brand), var(--brand-strong)); color: var(--brand-ink); box-shadow: var(--shadow-sm); }
+.wt-btn--primary { background: var(--brand); color: var(--brand-ink); box-shadow: var(--shadow-sm); }
 .wt-btn--primary:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
-.wt-btn--accent  { background: linear-gradient(140deg, var(--accent), var(--accent-strong)); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
+.wt-btn--accent  { background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-sm); }
 .wt-btn--accent:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .wt-btn--soft { background: var(--brand-soft); color: var(--brand-strong); }
 .wt-btn--soft:hover { background: var(--brand-line); }

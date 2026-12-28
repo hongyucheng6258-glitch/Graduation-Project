@@ -1,7 +1,5 @@
 <script setup>
-// 活动封面（V2）：HTML/SVG 生成式活动海报封面。
-// 对齐「前端UI-原型-HTML版」eventArt：6 套视觉（音乐/运动/志愿/阅读/夜跑/灵感），
-// 深色模式保留印刷色，图形不依赖主题变量。
+// A local illustrated cover for listings without an uploaded photo.
 import { computed } from 'vue'
 
 const props = defineProps({
@@ -20,32 +18,12 @@ function clsByCategory(cat = '') {
   return 'ideas'
 }
 
-// 各视觉类型的兜底文案（仅在无真实标题数据时使用）
-const PRESETS = {
-  music: { word: '把夜晚\n交给音乐', note: '校园音乐活动', day: '25', month: '9 月', cls: 'music' },
-  sport: { word: '热爱上场\n就现在', note: '校园体育赛事', day: '08', month: '10 月', cls: 'sport' },
-  volunteer: { word: '小小善意\n大大温暖', note: '校园志愿服务', day: '27', month: '9 月', cls: 'volunteer' },
-  reading: { word: '在书页里\n遇见彼此', note: '校园共读计划', day: '28', month: '9 月', cls: 'reading' },
-  running: { word: '迎着晚风\n跑一小段', note: '晚风夜跑计划', day: '29', month: '9 月', cls: 'running' },
-  ideas: { word: '让好点子\n发生', note: '校园灵感工作坊', day: '30', month: '9 月', cls: 'ideas' },
-}
-const FALLBACK = { word: '一起出发\n遇见同好', note: '校园活动', day: '新', month: '校园', cls: 'reading' }
-
-// 真实数据驱动：视觉按分类映射，文案/日期取活动的真实字段
 const v = computed(() => {
-  const item = props.item || {}
-  const cls = clsByCategory(item.category)
-  const preset = PRESETS[cls] || FALLBACK
-  const d = item.startTime ? new Date(String(item.startTime).replace(/-/g, '/')) : null
-  const title = item.title || item.note || preset.note
-  const cat = item.category || '校园活动'
+  const { category, title } = props.item
   return {
-    cls,
-    word: title || preset.word,
-    note: item.category ? cat : preset.note,
-    day: d ? String(d.getDate()).padStart(2, '0') : (item.day || preset.day),
-    month: d ? `${d.getMonth() + 1} 月` : (item.month || preset.month),
-    small: item.title ? '梧桐校园' : `梧桐校园 · ${cat}`,
+    cls: clsByCategory(category || title),
+    word: title,
+    note: category || '梧桐校园'
   }
 })
 
@@ -61,10 +39,9 @@ const GRAPHICS = {
 
 <template>
   <div class="event-art" :class="[v.cls, { large }]">
-    <div class="event-art-copy">
+    <div v-if="large" class="event-art-copy">
       <span>{{ v.note }}</span>
       <strong>{{ v.word }}</strong>
-      <small>{{ v.small }}</small>
     </div>
     <svg class="event-graphic" viewBox="0 0 250 220" aria-hidden="true" v-html="GRAPHICS[v.cls]"></svg>
   </div>
@@ -73,81 +50,55 @@ const GRAPHICS = {
 <style scoped>
 /* —— 封面印刷色（深色主题下保持实物感，不随主题变量） —— */
 .event-art {
-  height: 178px;
+  width: 100%;
+  height: 100%;
   position: relative;
   overflow: hidden;
-  background: #ffe2cc;
-  color: #b34b32;
-  isolation: isolate;
+  background: #ffdf8c;
+  color: #194831;
+  container-type: inline-size;
 }
 .event-art-copy {
   position: relative;
-  z-index: 2;
-  padding: 18px 19px;
-  width: 75%;
+  z-index: 1;
+  padding: 8%;
+  width: 90%;
 }
 .event-art-copy > span {
   display: block;
-  font-size: 10px;
+  font-size: clamp(12px, 3.5cqi, 18px);
   font-weight: 550;
-  letter-spacing: .3px;
 }
 .event-art-copy strong {
-  white-space: pre-line;
-  display: block;
-  font-size: 25px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  font-size: clamp(22px, 8cqi, 44px);
   font-weight: 800;
-  letter-spacing: -.5px;
-  line-height: 1.32;
-  margin: 11px 0;
+  letter-spacing: -.02em;
+  line-height: 1.26;
+  margin-top: 3%;
 }
-.event-art-copy small { font-size: 9px; display: block; }
 .event-graphic {
   position: absolute;
-  width: 170px;
-  height: 170px;
-  right: -41px;
-  bottom: -22px;
-  color: #4260da;
-  transform: rotate(-12deg);
-  z-index: 1;
+  inset: 50% auto auto 50%;
+  width: 72%;
+  height: 72%;
+  color: #176348;
+  transform: translate(-50%, -50%) rotate(-12deg);
 }
-.event-art.sport { background: #dce5ff; color: #2c4596; }
-.event-art.sport .event-graphic { color: #e4974e; right: -39px; bottom: -23px; transform: rotate(-25deg); }
-.event-art.volunteer { background: #ddece7; color: #376657; }
-.event-art.volunteer .event-graphic { color: #7db298; right: -30px; transform: rotate(-12deg); }
-.event-art.reading { background: #e5e5f9; color: #6666a3; }
-.event-art.reading .event-graphic { color: #8282b4; }
-.event-art.running { background: #e8efdb; color: #536c39; }
-.event-art.running .event-graphic { color: #7d9e62; }
-.event-art.ideas { background: #f6e4d5; color: #a4724e; }
-.event-art.ideas .event-graphic { color: #d5a878; }
-
-/* 大尺寸（详情页） */
-.event-art.large { height: 290px; }
-.event-art.large .event-art-copy { padding: 30px 39px; }
-.event-art.large .event-art-copy > span { font-size: 13px; }
-.event-art.large .event-art-copy strong { font-size: 45px; line-height: 1.3; margin: 18px 0; }
-.event-art.large .event-art-copy small { font-size: 12px; }
-.event-art.large .event-graphic { width: 360px; height: 315px; right: -12px; bottom: -55px; transform: rotate(-15deg); }
-
-@media (max-width: 1080px) {
-  .event-art.large .event-art-copy { padding: 27px; }
-  .event-art.large .event-art-copy strong { font-size: 36px; }
-  .event-art.large .event-graphic { width: 270px; right: -50px; }
-}
-@media (max-width: 760px) {
-  .event-art { height: 147px; }
-  .event-art-copy { padding: 16px 13px; width: 100%; }
-  .event-art-copy > span { font-size: 9px; }
-  .event-art-copy strong { font-size: 21px; }
-  .event-art-copy small { font-size: 8px; }
-  .event-graphic { width: 140px; height: 140px; right: -52px; bottom: -36px; }
-  .event-art.large { height: 265px; }
-  .event-art.large .event-art-copy { padding: 26px; }
-  .event-art.large .event-art-copy strong { font-size: 39px; }
-  .event-art.large .event-art-copy > span { font-size: 11px; }
-  .event-art.large .event-art-copy small { font-size: 10px; }
-  .event-art.large .event-graphic { width: 238px; height: 255px; right: -66px; bottom: -55px; opacity: .8; }
-}
+.large .event-graphic { inset: auto -11% -14% auto; transform: rotate(-12deg); width: 62%; height: auto; }
+.event-art.sport { background: #d6f4de; color: #13452d; }
+.sport .event-graphic { color: #e9833f; }
+.event-art.volunteer { background: #f9e1d9; color: #783421; }
+.volunteer .event-graphic { color: #da6943; }
+.event-art.reading { background: #e4e9f6; color: #243e59; }
+.reading .event-graphic { color: #526e96; }
+.event-art.running { background: #e8efdb; color: #334b22; }
+.running .event-graphic { color: #60864a; }
+.event-art.ideas { background: #ffefbb; color: #704915; }
+.ideas .event-graphic { color: #edac26; }
 </style>

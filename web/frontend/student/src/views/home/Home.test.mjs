@@ -6,13 +6,15 @@ import { homeActivities } from './homeActivities.mjs'
 
 const source = await readFile(new URL('./Home.vue', import.meta.url), 'utf8')
 
-test('首页使用校园日夜插画和可访问的 3D 校园链接', async () => {
-  assert.match(source, /<WtHero/)
+test('首页展示可操作的活动海报、日程和 3D 校园入口', async () => {
+  assert.match(source, /<WtHero :items="features"[^>]+:archive="archive"/)
+  assert.match(source, /<CampusAgenda/)
+  assert.match(source, /<CampusRail/)
   const hero = await readFile(new URL('../../components/wt/WtHero.vue', import.meta.url), 'utf8')
-  assert.match(hero, /<CampusSky/)
-  assert.match(hero, /<RouterLink class="hero-3d" :to="photoTo">/)
-  assert.match(source, /photo-note="探索 3D 校园"/)
-  assert.match(source, /photo-to="\/campus-3d"/)
+  const rail = await readFile(new URL('../../components/CampusRail.vue', import.meta.url), 'utf8')
+  assert.ok(hero.includes("'/activity/detail/' + event.value.id"))
+  assert.ok(hero.includes("props.archive ? '查看回顾' : event.value.canSignup ? '立即报名'"))
+  assert.match(rail, /<RouterLink class="hero-3d" to="\/campus-3d" aria-label="探索 3D 校园"/)
 })
 
 test('首页快捷服务按原型顺序提供六个有效服务入口', () => {
@@ -23,8 +25,14 @@ test('首页快捷服务按原型顺序提供六个有效服务入口', () => {
   ])
 })
 
-test('首页纵向排列活动、动态、闲置、学习、失物和 AI', () => {
-  assert.match(source, /首页活动筛选[\s\S]+有些小美好，[\s\S]+好物不闲置[\s\S]+今天的难题，[\s\S]+每一份遗失，都有回应[\s\S]+id="ai-section"/)
+test('新鲜事保留四个频道、活动筛选、点赞和收藏操作', () => {
+  for (const [title, url] of [['校园动态', '/social'], ['闲置互换', '/idle'], ['校园活动', '/activity'], ['失物招领', '/lostfound']]) {
+    assert.match(source, new RegExp(title + ": .*to: '" + url + "'"))
+  }
+  assert.match(source, /aria-label="首页活动筛选"/)
+  assert.match(source, /@click="toggleFavorite\(item\)"/)
+  assert.match(source, /@click="toggleLike\(item\)"/)
+  assert.match(source, /id="ai-section"/)
 })
 
 test('学习区查询真实错题统计，AI 问题进入校园向导', () => {

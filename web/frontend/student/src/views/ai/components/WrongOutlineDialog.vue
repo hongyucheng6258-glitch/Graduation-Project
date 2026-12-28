@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="🤖 AI 生成复习提纲" width="680px" class="wrong-ui-dialog" append-to-body>
+  <el-dialog v-model="visible" title="AI 生成复习提纲" width="680px" class="wrong-ui-dialog" append-to-body>
     <!-- 三种生成方式 -->
     <div v-if="!loading && !error && !result" class="modes">
       <button
@@ -7,7 +7,7 @@
         :disabled="!currentSubject"
         @click="run({ mode: 'subject', subject: currentSubject })"
       >
-        <span class="m-icon">📚</span>
+        <span class="m-icon">01</span>
         <span class="m-title">根据本学科错题生成</span>
         <span class="m-desc">
           {{ currentSubject ? `按当前筛选的「${currentSubject}」错题生成` : '请先在上方筛选一个学科' }}
@@ -19,7 +19,7 @@
         :disabled="!selectedIds.length"
         @click="run({ mode: 'selected', wrongQuestionIds: selectedIds })"
       >
-        <span class="m-icon">✅</span>
+        <span class="m-icon">02</span>
         <span class="m-title">根据选中错题生成</span>
         <span class="m-desc">
           {{ selectedIds.length ? `已选中 ${selectedIds.length} 道错题` : '请先在列表中勾选错题' }}
@@ -27,17 +27,16 @@
       </button>
 
       <button class="mode-btn" @click="run({ mode: 'all' })">
-        <span class="m-icon">📊</span>
+        <span class="m-icon">03</span>
         <span class="m-title">生成全部错题薄弱点报告</span>
         <span class="m-desc">基于全部错题归纳高频知识点与复习重点</span>
       </button>
     </div>
 
     <!-- 加载中 -->
-    <div v-else-if="loading" v-loading="true" class="loading-box" element-loading-text="AI 正在分析错题生成提纲，通常需要 20~40 秒…">
-      <p>正在归纳错题中的高频知识点…</p>
-      <el-button size="small" @click="cancel">取消</el-button>
-    </div>
+    <StudyProgress v-else-if="loading" message="正在整理错题和复习重点，通常需要 20 到 40 秒…">
+      <el-button @click="cancel">取消</el-button>
+    </StudyProgress>
 
     <!-- 失败 -->
     <div v-else-if="error" class="err-box">
@@ -62,6 +61,7 @@
 </template>
 
 <script setup>
+import StudyProgress from './StudyProgress.vue'
 import { computed, ref, watch } from 'vue'
 import { generateOutline } from '../../../api/ai'
 import { renderMarkdown } from '../../../utils/markdown'
@@ -107,6 +107,10 @@ async function run(payload) {
   result.value = ''
   try {
     const res = await generateOutline(payload)
+    if (typeof res?.answer !== 'string' || !res.answer.trim()) {
+      error.value = aiErrorInfo({ code: 1006, message: '没有收到复习提纲，请稍后重试。' })
+      return
+    }
     result.value = res.answer
   } catch (err) {
     error.value = aiErrorInfo(err)
@@ -134,14 +138,13 @@ function reset() {
 
 <style scoped>
 .modes { display: flex; flex-direction: column; gap: 10px; }
-.mode-btn { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; min-height: var(--ui-touch); padding: 15px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; transition: background .18s, border-color .18s; }
+.mode-btn { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px; align-items: flex-start; min-height: var(--ui-touch); padding: 15px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); text-align: left; cursor: pointer; transition: background .18s, border-color .18s; }
 .mode-btn:hover:not(:disabled) { border-color: var(--brand-line); background: var(--brand-soft); }
 .mode-btn:disabled { opacity: .64; cursor: not-allowed; }
-.m-icon { font-size: 22px; }
+.m-icon { grid-row: span 2; align-self: center; display: grid; place-items: center; aspect-ratio: 1; background: var(--campus-leaf-soft); border-radius: 50%; color: var(--brand-strong); font-weight: 700; font-size: 16px; }
 .m-title { font-weight: 650; font-size: var(--fs-body); }
 .m-desc { font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.55; overflow-wrap: anywhere; }
 
-.loading-box { min-height: 180px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 18px; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink-2); }
 .err-box { text-align: center; padding: 24px 12px; border-radius: var(--r-md); background: var(--surface-2); color: var(--ink); }
 .err-icon { font-size: 32px; margin-bottom: 8px; }
 .err-box h3 { margin: 0 0 8px; font-size: var(--fs-h3); }

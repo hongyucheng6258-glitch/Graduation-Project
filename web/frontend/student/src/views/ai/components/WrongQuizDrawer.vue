@@ -1,22 +1,19 @@
 <template>
-  <el-drawer v-model="visible" title="🤖 AI 同类题练习" size="600px" class="wrong-ui-drawer" append-to-body>
+  <el-drawer v-model="visible" title="AI 同类题练习" size="600px" class="wrong-ui-drawer" append-to-body>
     <template v-if="question">
       <!-- 原题参考 -->
       <div class="ref">
-        <b>原题：</b>{{ question.question }}
+        <b>原题</b>{{ question.question }}
       </div>
       <p v-if="!question.correctAnswer && !question.analysis" class="warn">
-        ⚠️ 这道题还没有正确答案和解析，AI 生成的练习题质量可能较低，建议先补充。
+        这道题还没有正确答案和解析，AI 生成的练习题质量可能较低，建议先补充。
       </p>
     </template>
 
     <!-- 加载中 -->
-    <div v-if="loading" class="state" v-loading="true" element-loading-text="AI 正在出题，通常需要 10~30 秒…">
-      <div class="state-box">
-        <p>正在生成同类练习题…</p>
-        <el-button @click="visible = false">取消</el-button>
-      </div>
-    </div>
+    <StudyProgress v-if="loading" message="正在生成同类练习题，通常需要 10 到 30 秒…">
+      <el-button @click="visible = false">取消</el-button>
+    </StudyProgress>
 
     <!-- 失败：原因 + 重试 -->
     <div v-else-if="error" class="state">
@@ -77,7 +74,7 @@
         class="judge-alert"
       >
         <template #title>
-          {{ judged ? '✅ 答对了，很棒！' : '❌ 答错了，看看解析再巩固一下' }}
+          {{ judged ? '答对了，很棒！' : '答错了，看看解析再巩固一下' }}
         </template>
         <p v-if="!judged" class="correct-ans">正确答案：{{ practice.answer }}</p>
       </el-alert>
@@ -92,7 +89,7 @@
 
       <!-- 解析 -->
       <div v-if="showAnalysis && practice.analysis" class="analysis">
-        <div class="analysis-title">📖 解析</div>
+        <div class="analysis-title">解析</div>
         <div class="md-body" v-html="renderMarkdown(practice.analysis)" />
       </div>
 
@@ -108,7 +105,7 @@
           </el-button>
           <el-button type="primary" :loading="regenerating" @click="generate">再生成一题</el-button>
           <el-button type="warning" plain :loading="saving" @click="saveToWrongBook">
-            📥 保存到错题本
+            保存到错题本
           </el-button>
         </template>
       </div>
@@ -118,6 +115,7 @@
 </template>
 
 <script setup>
+import StudyProgress from './StudyProgress.vue'
 import { computed, ref, watch } from 'vue'
 import { generatePractice, savePractice } from '../../../api/wrong'
 import { renderMarkdown } from '../../../utils/markdown'
@@ -221,10 +219,10 @@ async function saveToWrongBook() {
 </script>
 
 <style scoped>
-.ref { padding: 12px 14px; background: var(--surface-2); color: var(--ink-2); border-radius: var(--r-sm); font-size: var(--fs-sm); line-height: 1.65; margin-bottom: 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ref b { display: block; margin-bottom: 5px; color: var(--brand-strong); }
+.ref { padding: 14px 18px; background: var(--campus-leaf-soft); color: var(--ink-2); border-radius: var(--r-sm); font-size: var(--fs-sm); line-height: 1.65; margin-bottom: 12px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .warn { padding: 10px 12px; border-radius: var(--r-sm); background: var(--campus-clay-soft); color: var(--campus-clay); font-size: var(--fs-xs); line-height: 1.6; margin: 0 0 12px; }
 .state { min-height: 240px; display: flex; align-items: center; justify-content: center; }
-.state-box { text-align: center; color: var(--ink-2); }
 .err-box { text-align: center; max-width: 420px; color: var(--ink); }
 .err-icon { font-size: 32px; margin-bottom: 8px; }
 .err-box h3 { margin: 0 0 8px; font-size: var(--fs-h3); }
@@ -235,7 +233,8 @@ async function saveToWrongBook() {
 .q-text { color: var(--ink); font-size: var(--fs-body); line-height: 1.75; margin-bottom: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .options { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
 .option { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; min-height: var(--ui-touch); background: var(--surface); color: var(--ink); cursor: pointer; font-size: var(--fs-sm); transition: border-color .18s, background .18s; overflow-wrap: anywhere; }
-.option input { flex: none; accent-color: var(--brand); }
+.option:hover:not(.disabled) { border-color: var(--brand); }
+.option input { width: 16px; height: 16px; flex: none; accent-color: var(--brand); }
 .option span { min-width: 0; }
 .option.picked, .option:focus-within { border-color: var(--brand); background: var(--brand-soft); }
 .option.disabled { cursor: default; }

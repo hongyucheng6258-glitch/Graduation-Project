@@ -1,8 +1,8 @@
 <template>
-  <div class="chat-workspace open-room">
+  <section class="chat-workspace open-room" aria-label="聊天会话与消息">
     <ConversationList embedded />
     <ChatRoomPanel :key="conversationId" :conversation-id="conversationId" />
-  </div>
+  </section>
 </template>
 
 <script setup>

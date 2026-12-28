@@ -1,149 +1,116 @@
 <script setup>
-import CampusSky from '../../../../shared/CampusSky.vue'
+import { computed, ref, watch } from 'vue'
+import { firstContentImage } from '../../utils/content-assets.mjs'
+import { formatTime } from '../../utils/date'
+import CampusIcon from './CampusIcon.vue'
 
-defineProps({
-  hello: { type: String, required: true },
-  description: { type: String, required: true },
-  photoTo: { type: String, required: true },
-  photoNote: { type: String, required: true },
-  primary: { type: Object, required: true },
-  secondary: { type: Object, required: true }
+const props = defineProps({
+  items: { type: Array, required: true },
+  archive: Boolean,
+  loading: Boolean
 })
+const slide = ref(0)
+const broken = ref(false)
+const isConcert = item => /草地音乐节|草坪音乐|草地音乐|草坪开放麦/.test(item.title)
+const events = computed(() => {
+  const rows = [...props.items]
+  const featured = rows.findIndex(isConcert)
+  if (featured > 0) rows.unshift(...rows.splice(featured, 1))
+  return rows
+})
+const event = computed(() => events.value[slide.value])
+const concert = computed(() => event.value && isConcert(event.value))
+const art = computed(() => concert.value ? '/images/campus/music.webp'
+  : (!broken.value && event.value && firstContentImage(event.value)) || '/images/campus/map.webp')
+const link = computed(() => event.value ? '/activity/detail/' + event.value.id : '/activity')
+const time = computed(() => formatTime(event.value?.startTime).slice(5, 16).replace('-', '月').replace(' ', '日 ') || '时间待定')
+const action = computed(() => !event.value ? '浏览活动' : props.archive ? '查看回顾' : event.value.canSignup ? '立即报名' : '活动详情')
+watch(events, () => { slide.value = 0 })
+watch(event, () => { broken.value = false })
+function step(delta) {
+  const size = events.value.length
+  if (size) slide.value = (slide.value + size + delta) % size
+}
 </script>
 
 <template>
-  <section class="campus-hero">
-    <CampusSky />
-    <div class="hero-copy">
-      <p class="hello-line">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="#ffbd39" stroke="#e89a1e" stroke-width="1.8" stroke-linecap="round">
-          <circle cx="12" cy="12" r="5" /><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M20 4l-1.5 1.5m-13 13L4 20" />
-        </svg>
-        <span>{{ hello }}</span>
-      </p>
-      <h1><slot /></h1>
-      <p class="hero-description">{{ description }}</p>
-      <div class="hero-actions">
-        <RouterLink class="btn primary" :to="primary.to">
-          {{ primary.label }}
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
-        </RouterLink>
-        <RouterLink class="btn assistant" :to="secondary.to">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c.9 6 2.8 8 9 9-6.2 1-8.1 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9ZM19 2v6m-3-3h6"/></svg>
-          {{ secondary.label }}
-        </RouterLink>
+  <section class="campus-hero" :class="{ concert }" aria-label="校园活动精选"
+    @keydown.left.prevent="step(-1)" @keydown.right.prevent="step(1)">
+    <RouterLink class="poster" :to="link" :aria-label="(event?.title || '校园活动') + '，' + action">
+      <div class="art"><img :key="art" :src="art" alt="" fetchpriority="high" @error="broken = true" /></div>
+      <div class="eyebrow">
+        <CampusIcon :name="concert ? 'music' : 'calendar'" />
+        <b>{{ archive ? '往期回顾' : '校园活动' }}</b>
+        <h1 v-if="concert">{{ event.title }}</h1>
+        <span v-else>{{ event?.category || '梧桐校园' }}</span>
       </div>
-    </div>
-    <RouterLink class="hero-3d" :to="photoTo">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7L12 2Zm0 20V12L3 7m9 5 9-5" /></svg>
-      {{ photoNote }}
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M7 6h11v11" /></svg>
+      <h1 v-if="!concert" class="headline">{{ event?.title || (loading ? '校园活动' : '课表之外，去校园走走') }}</h1>
+      <div class="meta" aria-live="polite">
+        <template v-if="event">
+          <span><CampusIcon name="calendar" />{{ time }}</span>
+          <span><CampusIcon name="pin" />{{ event.location || '地点待定' }}</span>
+        </template>
+        <span v-else>{{ loading ? '正在加载活动…' : '发现活动，或发起自己的邀约' }}</span>
+      </div>
+      <span class="cta">{{ action }}<CampusIcon name="arrow" /></span>
     </RouterLink>
+    <div class="pager" v-if="events.length > 1">
+      <button type="button" aria-label="上一场活动" @click="step(-1)"><CampusIcon name="prev" :size="16" /></button>
+      <span>{{ slide + 1 }} / {{ events.length }}</span>
+      <button type="button" aria-label="下一场活动" @click="step(1)"><CampusIcon name="next" :size="16" /></button>
+    </div>
   </section>
 </template>
 
 <style scoped>
 .campus-hero {
-  --haze: 236 246 255;
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  min-height: clamp(326px, 29vw, 368px);
-  border-radius: var(--r-xl);
-  overflow: hidden;
-  background: var(--surface-2);
-  box-shadow: var(--shadow-sm);
+  position: relative; min-width: 0; overflow: hidden; width: 100%;
+  container-type: inline-size; border-radius: 19px; aspect-ratio: 2.64;
+  background: #103f32; isolation: isolate;
 }
-:global(html[data-theme="dark"] .campus-hero) { --haze: 7 20 57; }
-.campus-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(90deg, rgb(var(--haze) / .95), rgb(var(--haze) / .79) 25%, transparent 58%);
+.poster { position: absolute; inset: 0; color: white; }
+.poster:focus-visible { outline-offset: -4px; }
+.art,.art::after { position: absolute; inset: 0; z-index: -1; }
+.art img { width: 100%; height: 100%; object-fit: fill; }
+.campus-hero:not(.concert) .art img { width: 67%; margin-left: auto; object-fit: cover; }
+.campus-hero:not(.concert) .art::after { content: ''; background: linear-gradient(90deg,#103f32 33%,#103f32dd 43%,transparent 77%); z-index: 0; }
+.concert .poster { color: #103d27; }
+.eyebrow,.meta,.headline,.cta { position: absolute; left: 4.8%; }
+.eyebrow,.meta,.meta span,.cta,.pager,.pager button { display: flex; align-items: center; }
+.eyebrow { top: 9%; gap: .6em; font-size: 1.62cqi; font-weight: 550; width: 43%; }
+.eyebrow b { white-space: nowrap; font-weight: 750; }
+.eyebrow span,.eyebrow h1 { font: inherit; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; border-left: 1px solid currentColor; padding-left: .8em; line-height: 1.25; }
+.eyebrow svg,.meta svg { width: 1.15em; height: 1.15em; flex: none; }
+.headline { top: 24%; max-width: 48%; font-size: 4.6cqi; text-wrap: balance; line-height: 1.28; letter-spacing: -.04em; }
+.headline,.meta span { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.meta { top: 64%; font-size: 1.55cqi; font-weight: 590; gap: 1em; max-width: 32%; }
+.meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.meta span:first-child { flex-shrink: 0; }
+.meta svg { display: inline-block; vertical-align: -.2em; margin-right: .32em; }
+.cta { top: 77.5%; background: #ffec95; color: #153824; height: 13.5%; padding: 0 1.5em; border-radius: 24px; font-size: 1.75cqi; font-weight: 620; gap: .85em; }
+.concert .cta { background: #103f2a; color: white; }
+.cta svg { width: 1.2em; stroke-width: 2.1; transition: transform .2s; }
+.poster:hover .cta svg { transform: translateX(4px); }
+.pager { position: absolute; right: 2.4%; bottom: 5.5%; border-radius: 25px; background: #102317a6; color: white; backdrop-filter: blur(10px); font: 550 13px Arial,sans-serif; }
+.pager button { width: 34px; height: 34px; border: 0; border-radius: 50%; background: none; color: inherit; justify-content: center; cursor: pointer; }
+.pager button:hover { background: #ffffff38; }
+@media(max-width:1190px) {
+  .campus-hero { border-radius: 16px; }
+  .cta { font-size: 2cqi; }
+  .eyebrow,.meta { font-size: 1.69cqi; }
+  .meta { max-width: 33%; gap: .7em; }
 }
-.campus-sky { z-index: -2; --sky-position: 53% 32%; }
-.hero-copy { padding: 32px clamp(26px, 4.2vw, 60px); max-width: 58%; }
-.hello-line {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--ink-2);
-  margin-bottom: 14px;
-}
-.hello-line span { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
-.hello-line svg { flex: none; width: 19px; height: 19px; }
-h1 { font-size: clamp(38px, 3.6vw, 52px); line-height: 1.18; font-weight: 750; letter-spacing: .005em; }
-h1 :slotted(em) { position: relative; color: var(--brand); font-style: normal; white-space: nowrap; }
-h1 :slotted(em)::after {
-  content: "";
-  position: absolute;
-  inset: auto 1% -.09em;
-  height: .16em;
-  background: #ffbd40;
-  border-radius: 80% 50% 50% 70%;
-  transform: rotate(-2deg);
-  clip-path: polygon(0 57%, 16% 21%, 55% 2%, 91% 17%, 100% 78%, 78% 59%, 40% 79%, 12% 100%);
-}
-.hero-description { margin: 17px 0 24px; color: var(--ink-2); font-size: 16px; }
-.hero-actions { display: flex; align-items: center; gap: 12px; }
-.btn, .hero-3d {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: var(--ui-touch);
-  padding: 0 20px;
-  border-radius: 12px;
-  font-size: 14px;
-  font-weight: 600;
-  transition: transform .2s, background-color .2s;
-}
-.btn svg, .hero-3d svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.9; }
-.primary { box-shadow: 0 6px 15px -5px #245bd677; }
-.assistant { color: var(--ink); background: color-mix(in srgb, var(--surface) 90%, transparent); border-color: transparent; }
-.assistant svg { color: var(--brand); }
-.hero-3d {
-  position: absolute;
-  right: 22px;
-  bottom: 20px;
-  min-height: 40px;
-  padding: 0 14px;
-  border-radius: var(--r-pill);
-  background: rgba(12,32,61,.66);
-  backdrop-filter: blur(14px);
-  border: 1px solid #fff6;
-  color: white;
-  font-size: 13px;
-}
-.hero-3d svg:last-child { width: 15px; }
-.hero-3d:hover { background: rgba(12,32,61,.85); }
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .btn:hover, .hero-3d:hover { transform: translateY(-2px); }
-}
-@media (max-width: 900px) {
-  .hero-copy { padding-inline: 28px; max-width: 65%; }
-  .hero-description { font-size: 14px; }
-  .campus-hero::before { background: linear-gradient(90deg, rgb(var(--haze) / .98), rgb(var(--haze) / .85) 33%, transparent 72%); }
-}
-@media (max-width: 680px) {
-  .campus-hero { min-height: 325px; border-radius: 18px; align-items: flex-start; }
-  .campus-sky { --sky-position: 60% center; }
-  .campus-hero::before { background: linear-gradient(110deg, rgb(var(--haze) / .99) 2%, rgb(var(--haze) / .87) 33%, transparent 71%); }
-  .hero-copy { padding: 24px 20px; max-width: 85%; }
-  .hello-line { font-size: 13px; margin-bottom: 12px; }
-  h1 { font-size: clamp(27px, 7.6vw, 35px); }
-  .hero-description { display: none; }
-  .hero-actions { margin-top: 23px; gap: 8px; }
-  .btn { padding: 0 12px; font-size: 13px; gap: 5px; }
-  .btn svg { width: 16px; height: 16px; }
-  .hero-3d { right: 12px; bottom: 12px; min-height: 40px; font-size: 12px; }
-}
-@media (max-width: 360px) {
-  .hero-copy { padding-inline: 15px; max-width: 100%; }
-  .btn { padding-inline: 10px; }
+@media(max-width:700px) {
+  .campus-hero { aspect-ratio: auto; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+  .poster { position: relative; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+  .art { position: relative; grid-column: 1/-1; aspect-ratio: 2.48; }
+  .eyebrow { top: 3.1cqi; font-size: clamp(10px,2.45cqi,13px); width: 44%; }
+  .headline { top: 13cqi; font-size: 4.9cqi; }
+  .meta,.cta { position: static; }
+  .meta { display: block; margin: 11px 0 11px 14px; max-width: none; min-width: 0; font-size: 13px; color: var(--ink); }
+  .meta span + span { font-weight: 450; font-size: 12px; color: var(--ink-3); margin-top: 3px; }
+  .cta,.concert .cta { height: 38px; padding: 0 16px; gap: 6px; font-size: 14px; margin: 0 14px 0 6px; color: var(--brand-ink); background: var(--brand); }
+  .pager { bottom: auto; top: 30.5cqi; right: 3%; font-size: 11px; }
+  .pager button { width: 8cqi; height: 8cqi; }
 }
 </style>

@@ -1,11 +1,10 @@
 <template>
   <div class="empty-box" role="status">
     <svg :width="imageSize" viewBox="0 0 128 84" fill="none" aria-hidden="true">
-      <ellipse cx="68" cy="42" rx="48" ry="36" fill="var(--brand-soft)" />
-      <path d="M4 72C42 71 46 54 33 52c-14-2-8 32 30 4" stroke="var(--brand)" stroke-linecap="round" stroke-width="2" stroke-dasharray="3 6"/>
-      <path d="M35 34 103 13 74 69 62 48Z" fill="var(--surface)" stroke="var(--brand)" stroke-width="2.3" stroke-linejoin="round"/>
-      <path d="M103 13 56 44l1 18 7-13Z" fill="var(--brand)" stroke-linejoin="round" stroke="var(--brand)" />
-      <path d="M23 20h10m-5-5v10m73 33h12m-6-6v12" stroke="#ecab38" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="64" cy="73" rx="32" ry="4" fill="var(--brand-soft)" />
+      <path d="M6 57c14 8 25 4 23-6-3-10-16 0-9 8 4 5 12 8 24 4" stroke="var(--brand)" stroke-linecap="round" stroke-width="2" stroke-dasharray="2 6"/>
+      <image href="/favicon.svg" x="36" y="10" width="60" height="60" transform="rotate(-14 66 40)" />
+      <path d="M90 17l4-9m3 15 10-6m-5 14 8 1" stroke="var(--sun)" stroke-width="4" stroke-linecap="round"/>
     </svg>
     <p>{{ description }}</p>
     <slot />

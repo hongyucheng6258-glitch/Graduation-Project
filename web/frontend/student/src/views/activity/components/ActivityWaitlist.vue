@@ -77,7 +77,8 @@ watch(() => [props.activityId, props.signupStatus, props.occupiedSeats], load, {
 </script>
 
 <style scoped>
-.waitlist-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.waitlist-actions p { width: 100%; margin: 0; }
-.waitlist-actions .el-button { margin: 0; }
+.waitlist-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 14px; background: var(--surface-2); border-radius: 14px; font-size: 14px; }
+.waitlist-actions p { width: 100%; margin: 0; color: var(--ink-2); }
+.waitlist-actions p:first-child { color: var(--brand-strong); font-weight: 650; }
+.waitlist-actions .el-button { margin: 0; flex: 1 1 auto; border-radius: var(--r-pill); }
 </style>

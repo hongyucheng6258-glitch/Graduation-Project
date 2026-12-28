@@ -1,14 +1,14 @@
 <template>
   <AuthCampusShell compact-text="你好呀，新同学。">
     <template #story>
-      <h2>从今天起，<br>校园生活有更多可能。</h2>
-      <p class="auth-story-more">报名喜欢的活动、交换闲置好物、<br>和 AI 一起整理错题。</p>
+      <h2>新同学，<br>欢迎来梧桐。</h2>
+      <p class="auth-story-more">找自习搭子，淘二手书，逛校园。</p>
     </template>
 
     <div class="register-card">
       <div class="auth-form-head">
         <p>欢迎加入</p>
-        <h1>注册梧桐校园</h1>
+        <h1 class="campus-heading">注册梧桐校园</h1>
         <span class="muted">演示环境仅用于体验，不核验真实学籍。</span>
       </div>
       <el-form ref="formRef" :model="form" :rules="rules" size="large" @submit.prevent="submit">

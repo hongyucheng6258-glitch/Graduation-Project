@@ -1,11 +1,13 @@
 <template>
   <div class="square">
-    <WtFeature class="square-feature" image="/images/generated-social-campus.webp" title="动态广场"
-      description="记录今天，也认识身边有趣的人。">
-      <button class="btn primary" type="button" aria-controls="post-composer" :aria-expanded="composerOpen"
-        @click="toggleComposer">{{ composerOpen ? '收起发布框' : '发布动态' }}</button>
-      <RouterLink class="btn" to="/draw-guess">你画我猜</RouterLink>
-    </WtFeature>
+    <header class="square-feature">
+      <h1 class="campus-heading">动态广场</h1>
+      <div class="layout-switch" role="group" aria-label="动态排版">
+        <button type="button" aria-label="双栏浏览" title="双栏浏览" :aria-pressed="!listMode" @click="listMode = false"><el-icon><Grid /></el-icon></button>
+        <button type="button" aria-label="单栏阅读" title="单栏阅读" :aria-pressed="listMode" @click="listMode = true"><el-icon><Operation /></el-icon></button>
+      </div>
+      <RouterLink class="play-link" to="/draw-guess"><el-icon><EditPen /></el-icon>你画我猜</RouterLink>
+    </header>
 
     <div class="square-rail">
       <form class="post-search" role="search" aria-label="搜索校园动态" @submit.prevent="search">
@@ -24,14 +26,15 @@
           <section v-if="hotTopics.length" class="discover-panel">
             <h2>热门话题</h2>
             <button v-for="t in hotTopics" :key="t.tag" type="button" class="discover-row topic-row" @click="searchTopic(t.tag)">
-              <strong>#{{ t.tag }}</strong>
+              <strong><span class="hash">#</span>{{ t.tag }}</strong>
               <span>{{ t.count }} 条讨论</span>
             </button>
           </section>
           <section v-if="hotPosts.length" class="discover-panel">
             <h2>热门动态</h2>
-            <button v-for="p in hotPosts" :key="p.id" type="button" class="discover-row hot-row" @click="openPost(p)">
-              <strong>{{ p.nickname }}</strong>
+            <button v-for="(p, rank) in hotPosts" :key="p.id" type="button" class="discover-row hot-row" @click="openPost(p)">
+              <span class="rank">{{ rank + 1 }}</span>
+              <strong>{{ p.nickname || '校园同学' }}</strong>
               <span class="hot-text">{{ p.content }}</span>
               <span>{{ p.likeCount }} 赞 · {{ p.commentCount }} 评论</span>
             </button>
@@ -42,15 +45,19 @@
 
     <section class="timeline" aria-label="动态时间线">
       <div class="compose-row">
-        <el-avatar class="timeline-avatar" :src="userStore.userInfo?.avatar">
+        <el-avatar class="timeline-avatar" :src="campusAvatar(userStore.userInfo?.avatar, userStore.userInfo?.nickname)">
           {{ userStore.userInfo?.nickname?.charAt(0) || '梧' }}
         </el-avatar>
         <button v-if="!composerOpen" type="button" class="compose-trigger" aria-controls="post-composer"
           aria-expanded="false" @click="toggleComposer">
           <span>分享校园生活…</span>
-          <span class="publish-label">发动态</span>
+          <span class="publish-label"><el-icon><Plus /></el-icon>发布动态</span>
         </button>
         <div id="post-composer" v-show="composerOpen" class="compose-editor">
+          <header class="editor-title">
+            <strong>发布动态</strong>
+            <button type="button" class="square-button" aria-controls="post-composer" aria-expanded="true" @click="toggleComposer">收起发布框</button>
+          </header>
           <el-input ref="composerInput" v-model="newPost" type="textarea" :autosize="{ minRows: 3, maxRows: 8 }"
             aria-label="动态正文" placeholder="分享校园生活…" maxlength="2000" show-word-limit />
           <AiAssistPanel type="post" type-name="动态" @fill="applyAssist" />
@@ -73,13 +80,13 @@
         <span>{{ loadError }}</span><button type="button" class="square-button" @click="load">重新加载</button>
       </div>
 
-      <div v-loading="loading" class="timeline-posts">
-        <article v-for="p in displayed" :id="'square-post-' + p.id" :key="p.id" :data-post-id="p.id" class="post-card">
+      <div v-loading="loading" class="timeline-posts" :class="{ 'list-mode': listMode }">
+        <article v-for="p in displayed" :id="'square-post-' + p.id" :key="p.id" :data-post-id="p.id" class="post-card"
+          :class="{ 'post-shared': targetPost?.id === p.id, 'text-only': !postImages(p).length }">
           <button type="button" class="author-avatar" :aria-label="'查看' + (p.nickname || '同学') + '的主页'" @click="goUser(p.userId)">
-            <el-avatar class="timeline-avatar" :src="p.avatar">{{ p.nickname?.charAt(0) || '梧' }}</el-avatar>
+            <el-avatar class="timeline-avatar" :src="campusAvatar(p.avatar, p.nickname)">{{ p.nickname?.charAt(0) || '梧' }}</el-avatar>
           </button>
-          <div class="post-main">
-            <header class="post-head">
+          <header class="post-head">
               <div class="post-byline">
                 <button type="button" class="nick" @click="goUser(p.userId)">{{ p.nickname || '校园同学' }}</button>
                 <time class="time" :datetime="p.createTime">{{ fromNow(p.createTime) }}</time>
@@ -94,13 +101,14 @@
                 </template>
               </el-dropdown>
             </header>
-            <p class="post-content">{{ p.content }}</p>
+          <div class="post-main">
             <div v-if="postImages(p).length" class="post-images" :class="{ 'post-images--single': postImages(p).length === 1 }">
               <el-image v-for="(img, index) in postImages(p)" :key="index" :src="img" fit="cover" class="post-img content-photo" lazy
                 :alt="'动态图片 ' + (index + 1)" :preview-src-list="postImages(p)" :initial-index="index" preview-teleported
                 loading="lazy" @error="onImgError" />
             </div>
 
+            <p v-if="p.content" class="post-content">{{ p.content }}</p>
             <div class="post-ops" aria-label="动态互动">
               <button type="button" class="op" :aria-expanded="expandedPostId === p.id"
                 :aria-label="expandedPostId === p.id ? '收起评论' : '查看评论'" @click="toggleComments(p)">
@@ -123,9 +131,9 @@
             </div>
           </div>
         </article>
-        <EmptyBox v-if="!loadError && !loading && !displayed.length" :description="keyword ? '没有找到相关动态' : '还没有动态，来发第一条吧'" />
+        <EmptyBox class="empty-posts" v-if="!loadError && !loading && !displayed.length" :description="keyword ? '没有找到相关动态' : '还没有动态，来发第一条吧'" />
       </div>
-      <el-pagination v-if="total > 10" v-model:current-page="pageNum" :total="total" :page-size="10"
+      <el-pagination v-if="total > 10" v-model:current-page="pageNum" :total="total" :page-size="10" :pager-count="5"
         class="timeline-pagination" layout="prev, pager, next" @current-change="load" />
     </section>
 
@@ -146,10 +154,10 @@
 </template>
 
 <script setup>
-import WtFeature from '../../components/wt/WtFeature.vue'
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import { useListState } from '../../utils/list-state'
 import { computed, nextTick, ref, watch } from 'vue'
-import { ArrowDown, ChatRound, MoreFilled, Search, Share, Star, StarFilled } from '@element-plus/icons-vue'
+import { ArrowDown, ChatRound, EditPen, Grid, Operation, Plus, MoreFilled, Search, Share, Star, StarFilled } from '@element-plus/icons-vue'
 import { useRoute, useRouter } from 'vue-router'
 import UploadImg from '../../components/UploadImg.vue'
 import AiAssistPanel from '../../components/AiAssistPanel.vue'
@@ -173,6 +181,7 @@ const total = ref(0)
 const loading = ref(false)
 const loadError = ref('')
 const restoredListState = useListState('social', { pageNum, keyword })
+const listMode = ref(false)
 const composerOpen = ref(false)
 const composerInput = ref(null)
 const discoverOpen = ref(false)
@@ -413,81 +422,68 @@ function closeShare() {
 <style scoped>
 .square {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(280px, 29vw, 326px);
-  grid-template-areas: 'feature feature' 'timeline rail';
-  column-gap: 20px;
+  grid-template-columns: minmax(0, 1fr) clamp(278px, 28%, 355px);
+  grid-template-areas: 'feature rail' 'timeline rail';
+  gap: 20px 26px;
   align-items: start;
-  max-width: 1200px;
-  margin-inline: auto;
   min-width: 0;
 }
-.square-feature { grid-area: feature; }
-
-.timeline { grid-area: timeline; min-width: 0; width: 100%; }
-.timeline-posts { display: grid; gap: 12px; min-width: 0; }
-.square-rail { grid-area: rail; min-width: 0; display: grid; gap: 12px; }
-.post-search { min-width: 0; padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
+.square-feature, .editor-title { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.square-feature { grid-area: feature; min-height: 44px; }
+.play-link, .layout-switch, .layout-switch button, .publish-label { display: inline-flex; align-items: center; }
+.play-link { gap: 7px; padding: 8px 15px; font-size: var(--fs-sm); background: var(--gold-soft); color: var(--gold-strong); font-weight: 600; border-radius: var(--r-pill); }
+.play-link svg { font-size: 17px; }
+.play-link:hover { background: var(--gold-line); }
+.layout-switch { margin-left: auto; gap: 3px; }
+.layout-switch button { width: 38px; height: 38px; justify-content: center; font-size: 19px; border: 0; background: transparent; color: var(--ink-3); border-radius: 50%; cursor: pointer; }
+.layout-switch button:hover, .layout-switch [aria-pressed="true"] { background: var(--brand-soft); color: var(--brand); }
+.timeline { grid-area: timeline; min-width: 0; }
+.timeline-posts { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); min-width: 0; }
+.timeline-posts.list-mode { grid-template-columns: minmax(0, 1fr); }
+.timeline-posts:has(.comment-area) { align-items: start; }
+.empty-posts, .post-shared { grid-column: 1 / -1; }
+.square-rail { grid-area: rail; min-width: 0; display: grid; gap: 20px; }
+.post-search { min-width: 0; }
 .post-search :deep(.el-input) { --el-input-height: var(--ui-touch); }
-.post-search :deep(.el-input__wrapper) { min-height: var(--ui-touch); border-radius: var(--r-sm) 0 0 var(--r-sm); background: var(--surface); }
-.post-search :deep(.el-input-group__append) { padding: 0; border-radius: 0 var(--r-sm) var(--r-sm) 0; background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.post-search :deep(.el-input-group__append .el-button) { margin: 0; min-height: var(--ui-touch); color: var(--brand); font-weight: 600; padding: 0 14px; }
+.post-search :deep(.el-input__wrapper) { padding-left: 16px; min-height: var(--ui-touch); border-radius: 24px 0 0 24px; background: var(--surface); }
+.post-search :deep(.el-input-group__append) { padding: 0; border-radius: 0 24px 24px 0; background: var(--brand-soft); box-shadow: none; }
+.post-search :deep(.el-input-group__append .el-button) { margin: 0; min-height: var(--ui-touch); color: var(--brand); font-weight: 600; padding: 0 18px; }
 .square-discover { min-width: 0; }
 .discover-toggle { display: none; }
-.discover-panels { display: grid; gap: 12px; }
-.discover-panel { min-width: 0; padding: 6px 12px 8px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
-.discover-panel h2 { margin: 0; padding: 10px 4px 12px; color: var(--ink); font-size: var(--fs-h3); border-bottom: 1px solid var(--line); }
+.discover-panels { display: grid; gap: 18px; }
+.discover-panel { min-width: 0; padding: 19px 22px 10px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.discover-panel h2 { margin-bottom: 7px; font-size: 19px; }
 .discover-row {
-  display: grid;
-  width: 100%;
-  min-height: var(--ui-touch);
-  gap: 4px;
-  border: 0;
-  padding: 12px 6px;
-  border-radius: var(--r-sm);
-  background: transparent;
-  text-align: start;
-  color: var(--ink-3);
-  font: inherit;
-  font-size: var(--fs-xs);
-  cursor: pointer;
-  overflow-wrap: anywhere;
+  display: grid; width: 100%; min-height: var(--ui-touch); gap: 4px;
+  border: 0; padding: 13px 0; background: transparent; text-align: start;
+  color: var(--ink-3); font: inherit; font-size: var(--fs-xs); cursor: pointer; overflow-wrap: anywhere;
 }
 .discover-row + .discover-row { border-top: 1px solid var(--line); }
-.discover-row:hover { background: var(--surface-2); }
 .discover-row strong { color: var(--ink); font-size: var(--fs-sm); }
 .topic-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
-.topic-row strong { color: var(--campus-leaf); }
+.hash { margin-right: 8px; color: var(--brand); font: bold 16px var(--font-mono); }
+.hot-row { grid-template-columns: 22px 1fr; gap: 4px 10px; }
+.rank { grid-row: 1/4; width: 22px; height: 22px; border-radius: 7px; background: var(--brand-soft); color: var(--brand); display: grid; place-items: center; font: 700 14px var(--font-display); }
+.hot-row:first-of-type .rank { color: var(--gold-strong); background: var(--gold-soft); }
 .hot-text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--ink-2); font-size: var(--fs-sm); }
+.discover-row:hover :is(.hot-text,strong) { color: var(--brand); }
 
 .compose-row, .post-card {
-  display: grid;
-  grid-template-columns: var(--ui-touch) minmax(0, 1fr);
-  align-items: start;
-  gap: 12px;
-  padding: 16px 18px;
-  border: 1px solid var(--line);
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  display: grid; grid-template-columns: var(--ui-touch) minmax(0, 1fr); align-items: start; gap: 12px;
+  padding: 17px; min-width: 0; border: 1px solid var(--line);
+  border-radius: var(--r-lg); background: var(--surface);
 }
-.compose-row {
-  margin-bottom: 12px;
-  background: linear-gradient(125deg, var(--campus-warm), var(--surface) 68%);
-}
-.timeline-avatar { --el-avatar-size: var(--ui-touch); color: var(--brand-strong); background: var(--brand-soft); font-weight: 650; }
+.compose-row { margin-bottom: 20px; background: var(--surface); }
+.timeline-avatar { --el-avatar-size: var(--ui-touch); color: var(--brand); background: var(--brand-soft); font-weight: 650; }
 .compose-trigger {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  width: 100%; min-height: var(--ui-touch); padding: 0 0 0 12px;
-  border: 1px solid var(--line-strong); border-radius: var(--r-md);
-  color: var(--ink-3); background: var(--surface);
-  text-align: start; font: inherit; cursor: pointer;
+  width: 100%; min-height: var(--ui-touch); padding: 0 0 0 17px; border: none; border-radius: var(--r-pill);
+  color: var(--ink-3); background: var(--surface-2); text-align: start; font: inherit; cursor: pointer;
 }
-.compose-trigger:hover { border-color: var(--brand); }
+.compose-trigger:hover { box-shadow: inset 0 0 0 1px var(--brand-line); }
 .publish-label {
-  align-self: stretch; display: inline-flex; align-items: center;
-  flex: none; padding: 0 14px; border-radius: 0 calc(var(--r-md) - 1px) calc(var(--r-md) - 1px) 0;
-  color: var(--brand-ink); background: var(--brand);
-  font-size: var(--fs-sm); font-weight: 600;
+  align-self: stretch; flex: none; padding: 0 18px; gap: 6px; border-radius: var(--r-pill);
+  color: var(--brand-ink); background: var(--brand); font-size: var(--fs-sm); font-weight: 600;
 }
 .compose-editor { min-width: 0; display: grid; gap: 12px; }
 .compose-editor :deep(.el-textarea__inner) { padding: 12px 12px 24px; font-size: var(--fs-body); line-height: 1.7; color: var(--ink); }
@@ -499,7 +495,11 @@ function closeShare() {
 .publish-ops > * { min-width: 0; max-width: 100%; }
 .publish-button { border-radius: var(--r-sm); min-height: var(--ui-touch); margin-inline-start: auto; padding-inline: 16px; }
 
-.post-card { scroll-margin-top: 90px; }
+.post-card { scroll-margin-top: calc(var(--campus-header-height, 78px) + 12px); grid-template-rows: auto 1fr; }
+.post-main { grid-column: 1/-1; display: flex; flex-direction: column; height: 100%; }
+.post-card.text-only .post-content { background: var(--campus-warm); padding: 18px; border-radius: var(--r-md); }
+.post-card.text-only:nth-child(even) .post-content { background: var(--brand-soft); }
+.post-card.text-only .post-content:only-child { margin: 0; }
 .author-avatar, .nick, .post-more, .op, .square-button {
   border: 0; padding: 0; background: transparent; color: inherit; font: inherit; cursor: pointer;
 }
@@ -512,17 +512,23 @@ function closeShare() {
 .time { color: var(--ink-3); font-size: var(--fs-xs); white-space: normal; }
 .post-more { display: grid; place-items: center; min-width: var(--ui-touch); min-height: var(--ui-touch); border-radius: var(--r-sm); color: var(--ink-3); }
 .post-more:hover { color: var(--brand-strong); background: var(--brand-soft); }
-.post-content { margin: 8px 0 0; color: var(--ink); font-size: 15px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-content { margin: 12px 0; color: var(--ink); font-size: 15px; line-height: 1.8; white-space: pre-wrap; overflow-wrap: anywhere; }
 .post-images {
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
-  margin-top: 12px; width: min(100%, 560px);
+  width: 100%;
 }
-.post-images--single { grid-template-columns: minmax(0, 1fr); width: min(100%, 440px); }
-.post-img { cursor: zoom-in; aspect-ratio: 4 / 3; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.post-images--single { grid-template-columns: minmax(0, 1fr); }
+.post-images:has(.post-img:nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.post-img { cursor: zoom-in; aspect-ratio: 1; border-radius: var(--r-sm); }
+.post-images--single .post-img { aspect-ratio: 1.58; border-radius: var(--r-md); }
+:is(.list-mode,.post-shared) .post-images { max-width: 640px; }
+:is(.list-mode,.post-shared) .post-images--single .post-img { max-height: 340px; }
+.list-mode .post-content { order: -1; margin-top: 0; }
+.list-mode .post-images { margin-bottom: 12px; }
 .post-img :deep(.el-image__inner) { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .post-ops {
   display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); align-items: center; gap: 4px;
-  max-width: 560px; margin: 12px 0 -4px; padding-top: 8px; border-top: 1px solid var(--line);
+  margin: auto 0 -8px; padding-top: 5px; border-top: 1px solid var(--line);
 }
 .op {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -541,7 +547,7 @@ function closeShare() {
 .comment-area :deep(.c-head) { flex-wrap: wrap; gap: 4px 8px; }
 .comment-area :deep(.c-content) { line-height: 1.7; white-space: pre-wrap; }
 .timeline-pagination { justify-content: center; flex-wrap: wrap; margin: 16px 0; }
-.timeline-pagination :deep(.btn-prev), .timeline-pagination :deep(.btn-next), .timeline-pagination :deep(.el-pager li) { min-width: var(--ui-touch); min-height: var(--ui-touch); }
+.timeline-pagination :deep(.btn-prev), .timeline-pagination :deep(.btn-next), .timeline-pagination :deep(.el-pager li) { min-width: min(10vw, var(--ui-touch)); min-height: var(--ui-touch); }
 .share-banner, .load-error {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px;
   padding: 10px 14px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--r-md);
@@ -552,16 +558,21 @@ function closeShare() {
 .square :is(button, .post-img):focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 :global(.square-report-dialog .el-dialog__footer .el-button) { min-height: var(--ui-touch); }
 
+@media (width >= 850px) and (width < 1050px) {
+  .timeline-posts { grid-template-columns: minmax(0, 1fr); }
+}
 @media (width >= 850px) {
-  .square-rail { position: sticky; inset-block-start: 86px; max-height: calc(100dvh - 102px); display: flex; flex-direction: column; }
+  .square-rail { position: sticky; inset-block-start: calc(var(--campus-header-height, 78px) + 16px); max-height: calc(100dvh - var(--campus-header-height, 78px) - 32px); display: flex; flex-direction: column; }
   .post-search { flex: none; }
   .square-discover { min-height: 0; overflow-y: auto; scrollbar-width: thin; }
   .square-discover .discover-row:focus-visible { outline-offset: -2px; }
 }
 @media (width < 850px) {
   .square { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'feature' 'rail' 'timeline'; }
-  .square-rail { gap: 8px; margin-bottom: 12px; }
-  .post-search { padding: 8px; }
+  .square { gap: 12px; }
+  .square-rail { gap: 8px; }
+  .discover-panel { border: none; padding: 6px; }
+  .discover-panels { gap: 0; }
   .square-discover { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
   .discover-toggle {
     display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: var(--ui-touch);
@@ -573,19 +584,22 @@ function closeShare() {
   .discover-panels { display: none; }
   .discover-panels.is-expanded { display: grid; padding: 0 8px 8px; }
 }
-@media (max-width: 480px) {
-  .compose-row, .post-card { gap: 8px; padding: 12px 10px; grid-template-columns: var(--ui-touch) minmax(0, 1fr); }
-  .compose-trigger { padding-inline-start: 8px; font-size: var(--fs-sm); }
-  .publish-label { padding-inline: 10px; }
+@media (max-width: 680px) {
+  .layout-switch { display: none; }
+  .timeline-posts { grid-template-columns: minmax(0, 1fr); gap: 15px; }
+  .compose-row, .post-card { gap: 10px; padding: 12px; }
+  .compose-row { margin-bottom: 14px; }
+  .compose-trigger { padding-inline-start: 12px; font-size: var(--fs-sm); }
+  .publish-label { padding-inline: 12px; gap: 4px; }
   .compose-editor { grid-column: 1 / -1; }
-  .post-content { font-size: var(--fs-sm); line-height: 1.75; }
+  .compose-row:has(.compose-trigger) .timeline-avatar { align-self: center; }
+  .compose-row:not(:has(.compose-trigger)) .timeline-avatar { display: none; }
   .post-ops { gap: 2px; }
-  .op { gap: 3px; }
-  .post-images { gap: 6px; margin-top: 10px; }
+  .op { gap: 4px; }
+  .post-images { gap: 6px; }
 }
-@media (max-width: 350px) {
-  .post-card { grid-template-columns: 1fr; }
-  .author-avatar { justify-self: start; }
-  .post-main { grid-column: 1; }
+@media (max-width: 359px) {
+  .compose-trigger { font-size: var(--fs-xs); padding-left: 8px; }
+  .publish-label .el-icon { display: none; }
 }
 </style>

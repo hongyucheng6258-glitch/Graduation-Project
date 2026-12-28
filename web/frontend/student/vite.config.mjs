@@ -6,6 +6,11 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import AutoImport from 'unplugin-auto-import/vite'
 import { elementPlusDeepImport } from '../shared/vite-plugin-element-deep-import.mjs'
 
+// Preserve the browser-facing Host on local proxies. Replacing it with the
+// backend port makes Spring treat same-origin form submissions as cross-origin.
+const backend = process.env.CAMPUS_BACKEND_URL || 'http://localhost:8080'
+const changeOrigin = !['localhost', '127.0.0.1', '[::1]'].includes(new URL(backend).hostname)
+
 // 允许文档使用 unload/pagehide 事件，避免新版 Chrome 控制台输出
 // "[Violation] Permissions policy violation: unload is not allowed in this document."
 // （vue-router 的滚动位置保存会注册 pagehide 监听器）
@@ -61,13 +66,13 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: process.env.CAMPUS_BACKEND_URL || 'http://localhost:8080',
-        changeOrigin: true
+        target: backend,
+        changeOrigin
       },
       '/ws': {
-        target: process.env.CAMPUS_BACKEND_URL || 'ws://localhost:8080',
+        target: backend,
         ws: true,
-        changeOrigin: true
+        changeOrigin
       }
     }
   }

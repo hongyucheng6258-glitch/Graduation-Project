@@ -1,16 +1,30 @@
 <template>
   <div class="wrongbook">
-    <header class="wrong-heading">
-      <h1>错题本</h1>
-      <p>把做错的题收录下来，按进度复习。</p>
-    </header>
-    <section class="wrong-stats" aria-label="错题统计">
-      <div class="stat-mini"><b>{{ stats.total ?? 0 }}</b><small>累计错题</small></div>
-      <div class="stat-mini"><b>{{ stats.pending ?? 0 }}</b><small>待复习</small></div>
-      <div class="stat-mini"><b>{{ weak.knowledgePoints.length }}</b><small>高频知识点（前 10）</small></div>
-      <div class="stat-mini"><b>{{ stats.total ? Math.round((stats.mastered ?? 0) / stats.total * 100) : 0 }}%</b><small>已掌握占比</small></div>
-    </section>
+    <StudyHeader title="错题本">
+      <button type="button" class="btn primary" @click="quickAddVisible = true">＋ 快速收录</button>
+    </StudyHeader>
 
+    <section class="review-desk" aria-label="错题统计">
+      <div class="review-today">
+        <div>
+          <h2>今日待复习 <b>{{ stats.todayPending ?? 0 }}</b> 题</h2>
+          <el-button round type="primary" :disabled="!stats.todayPending" @click="openTodayReview">开始今日复习</el-button>
+        </div>
+        <img src="./reading.svg" alt="" />
+      </div>
+      <div class="review-track">
+        <dl>
+          <div><dt>累计收录</dt><dd>{{ stats.total ?? 0 }}</dd></div>
+          <div><dt>待复习</dt><dd>{{ stats.pending ?? 0 }}</dd></div>
+          <div title="最常出错的前 10 个知识点"><dt>高频考点</dt><dd>{{ weak.knowledgePoints.length }}</dd></div>
+          <div><dt>掌握率</dt><dd>{{ stats.total ? Math.round((stats.mastered ?? 0) / stats.total * 100) : 0 }}%</dd></div>
+        </dl>
+        <div class="actions">
+          <el-button :icon="Calendar" text @click="planVisible = true">AI 生成复习计划</el-button>
+          <el-button :icon="DataAnalysis" text @click="openWeaknessReport">生成薄弱点报告</el-button>
+        </div>
+      </div>
+    </section>
     <details class="learning-achievements">
       <summary>学习成就</summary>
       <div class="medal-row">
@@ -20,20 +34,10 @@
       </div>
     </details>
 
-    <!-- 中间操作区 -->
-    <div class="actions">
-      <el-button type="primary" @click="quickAddVisible = true">⚡ 快速收录</el-button>
-      <el-button type="success" :disabled="!stats.todayPending" @click="openTodayReview">
-        📖 开始今日复习<template v-if="stats.todayPending">（{{ stats.todayPending }}）</template>
-      </el-button>
-      <el-button @click="planVisible = true">🗓️ AI 生成复习计划</el-button>
-      <el-button @click="openWeaknessReport">📊 生成薄弱点报告</el-button>
-    </div>
-
     <!-- 薄弱知识点面板（统计型） -->
     <div v-if="weak.knowledgePoints.length || weak.errorReasons.length" class="weak-panel">
-      <div class="weak-title">📉 薄弱知识点</div>
-      <div class="weak-row">
+      <div class="weak-title">薄弱知识点</div>
+      <div v-if="weak.knowledgePoints.length" class="weak-row">
         <span class="weak-label">高频知识点：</span>
         <el-tag
           v-for="kp in weak.knowledgePoints.slice(0, 6)"
@@ -45,7 +49,7 @@
           {{ kp.name }}（{{ kp.wrongCount }} 题<template v-if="kp.pendingCount">，待复习 {{ kp.pendingCount }}</template>）
         </el-tag>
       </div>
-      <div class="weak-row">
+      <div v-if="weak.errorReasons.length" class="weak-row">
         <span class="weak-label">主要错因：</span>
         <span v-for="r in weak.errorReasons.slice(0, 5)" :key="r.reason" class="reason-item">
           {{ r.reason }} ×{{ r.count }}
@@ -59,17 +63,16 @@
         <el-radio-button value="all">全部</el-radio-button>
         <el-radio-button v-for="s in WQ_STATUS" :key="s.value" :value="String(s.value)">{{ s.label }}</el-radio-button>
       </el-radio-group>
-      <div class="subject-filter">
+      <div v-if="subjects.length" class="subject-filter">
         <el-check-tag :checked="!subject" @change="selectSubject('')">全部学科</el-check-tag>
         <el-check-tag
           v-for="s in subjects"
           :key="s"
           :checked="subject === s"
-          style="margin-left: 6px"
           @change="selectSubject(s)"
         >{{ s }}</el-check-tag>
       </div>
-      <el-select v-model="sort" size="small" style="width: 150px" @change="reload">
+      <el-select v-model="sort" style="width: 144px" @change="reload">
         <el-option label="最近收录" value="create_desc" />
         <el-option label="最久未复习" value="last_review_asc" />
         <el-option label="错误次数最多" value="wrong_desc" />
@@ -80,7 +83,7 @@
     <!-- 批量操作条 -->
     <div v-if="selectedIds.length" class="batch-bar">
       <span>已选 {{ selectedIds.length }} 道错题</span>
-      <el-button size="small" type="primary" @click="openOutlineFromSelected">🤖 根据选中错题生成提纲</el-button>
+      <el-button size="small" type="primary" @click="openOutlineFromSelected">根据选中错题生成提纲</el-button>
       <el-button size="small" @click="selectedIds = []">取消选择</el-button>
     </div>
 
@@ -123,22 +126,24 @@
           <el-button size="small" type="danger" plain @click="remove(wq)">删除</el-button>
         </div>
       </el-card>
-      <EmptyBox v-if="!loading && !list.length" description="暂无错题，点击「快速收录」收录第一道吧" />
+      <EmptyBox v-if="!loading && !list.length" :description="subject || statusFilter !== 'all' ? '当前筛选下没有错题' : '暂无错题，点击「快速收录」收录第一道吧'" />
     </div>
 
     <el-pagination
       v-model:current-page="pageNum"
       :total="total"
       :page-size="pageSize"
+      :pager-count="5"
+      hide-on-single-page
       layout="prev, pager, next"
       @current-change="load"
       class="pager"
     />
 
     <!-- 今日复习弹窗 -->
-    <el-dialog v-model="todayVisible" title="📖 今日待复习" class="wrong-ui-dialog" width="min(640px, calc(100vw - 24px))" append-to-body>
+    <el-dialog v-model="todayVisible" title="今日待复习" class="wrong-ui-dialog" width="min(640px, calc(100vw - 24px))" append-to-body>
       <div v-if="!todayList.length" class="today-empty">
-        <p>🎉 今日没有待复习的错题，很棒！</p>
+        <p>今日没有待复习的错题，很棒！</p>
         <el-button @click="todayVisible = false">收下夸奖</el-button>
       </div>
       <div v-else>
@@ -199,7 +204,8 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import WtPageHeader from '../../components/wt/WtPageHeader.vue'
+import StudyHeader from './StudyHeader.vue'
+import { Calendar, DataAnalysis } from '@element-plus/icons-vue'
 import EmptyBox from '../../components/EmptyBox.vue'
 import {
   listWrong, wrongSubjects, wrongStats, todayWrongs, weakPoints,
@@ -232,7 +238,7 @@ const outlineVisible = ref(false)
 const outlineAutoMode = ref('')
 const planVisible = ref(false)
 
-const weak = ref({ knowledgePoints: [], errorReasons: [], mostWrong: [] })
+const weak = ref({ knowledgePoints: [], errorReasons: [] })
 
 const selectedIds = ref([])
 
@@ -295,7 +301,12 @@ async function loadStats() {
 
 async function loadWeak() {
   try {
-    weak.value = await weakPoints()
+    const result = await weakPoints()
+    // A partial statistics response must not prevent the question list from rendering.
+    weak.value = {
+      knowledgePoints: Array.isArray(result?.knowledgePoints) ? result.knowledgePoints : [],
+      errorReasons: Array.isArray(result?.errorReasons) ? result.errorReasons : []
+    }
   } catch (e) {
     // 统计失败不影响主流程
   }
@@ -400,23 +411,33 @@ async function remove(wq) {
 
 <style scoped>
 .wrongbook { min-width: 0; max-width: 1120px; margin: 0 auto; }
-.wrong-heading { padding: 0 0 14px; border-bottom: 1px solid var(--line); }
-.wrong-heading h1 { margin: 0 0 6px; font-family: var(--font-display); font-size: var(--fs-h1); color: var(--ink); }
-.wrong-heading p { margin: 0; color: var(--ink-3); font-size: var(--fs-sm); }
-.wrong-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0 14px; }
-.stat-mini { display: grid; align-content: center; min-height: 100px; padding: 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
-.stat-mini b { color: var(--brand-strong); font-size: var(--fs-h1); line-height: 1.3; font-variant-numeric: tabular-nums; }
-.stat-mini small { color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.5; }
-.stat-mini:nth-child(2) { background: var(--campus-warm); border-color: color-mix(in srgb, var(--campus-clay) 24%, var(--line)); }
-.stat-mini:nth-child(2) b { color: var(--campus-clay); }
-.stat-mini:nth-child(4) { background: var(--campus-leaf-soft); }
-.stat-mini:nth-child(4) b { color: var(--campus-leaf); }
-.learning-achievements { margin-bottom: 14px; padding: 4px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink-2); font-size: var(--fs-sm); }
+.review-desk {
+  display: grid; grid-template-columns: minmax(328px, 39%) 1fr; overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
+}
+.review-today {
+  padding: 18px clamp(16px, 2vw, 28px); display: flex; align-items: center; justify-content: space-between;
+  background-color: var(--campus-leaf-soft); gap: 10px;
+  background-image: radial-gradient(color-mix(in srgb, var(--brand) 14%, transparent) .85px, transparent 1px);
+  background-size: 14px 14px;
+}
+.review-today h2 { margin: 0 0 12px; font-size: var(--fs-h3); }
+.review-today h2 b { font-size: 30px; color: var(--brand-strong); }
+.review-today img { max-width: 40%; width: 134px; }
+.review-today .el-button { min-height: 40px; }
+.review-track { padding: 20px clamp(12px, 2vw, 24px) 10px; display: grid; gap: 12px; align-items: center; }
+.review-track dl { display: grid; margin: 0; grid-template-columns: repeat(4, 1fr); text-align: center; }
+.review-track dl div + div { border-left: 1px solid var(--line); }
+.review-track dt { color: var(--ink-2); font-size: var(--fs-xs); }
+.review-track dd { color: var(--ink); font-size: 23px; margin: 4px 0 0; line-height: 1.3; font-variant-numeric: tabular-nums; font-weight: 750; }
+.review-track dl div:last-child dd { color: var(--brand); }
+.actions { display: grid; grid-template-columns: repeat(2, 1fr); padding-top: 6px; border-top: 1px dashed var(--line-strong); }
+.actions :deep(.el-button) { color: var(--brand-strong); }
+.learning-achievements { margin: 6px 0 12px; color: var(--ink-2); font-size: var(--fs-sm); }
 .learning-achievements summary { display: list-item; cursor: pointer; padding: 11px 0; font-weight: 600; min-height: var(--ui-control); }
 .medal-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .medal { padding: 4px 10px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-3); font-size: var(--fs-xs); }
 .medal.on { background: var(--campus-leaf-soft); color: var(--campus-leaf); }
-.actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
 .actions :deep(.el-button), .wq-ops :deep(.el-button), .batch-bar :deep(.el-button) { min-height: var(--ui-control); font-size: var(--fs-sm); margin-left: 0; }
 .actions :deep(.el-button--primary:not(.is-disabled)), .batch-bar :deep(.el-button--primary:not(.is-disabled)) {
   --el-button-bg-color: var(--brand);
@@ -437,12 +458,12 @@ async function remove(wq) {
 .weak-tag { cursor: default; }
 .weak-tag, .wq-head :deep(.el-tag), .today-meta :deep(.el-tag) { max-width: 100%; white-space: normal; min-height: 24px; height: auto; overflow-wrap: anywhere; }
 .reason-item { background: var(--surface-2); border-radius: var(--r-sm); padding: 3px 8px; color: var(--ink-2); overflow-wrap: anywhere; }
-.filters { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px; margin-bottom: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
-.filters :deep(.el-radio-group) { flex-wrap: wrap; }
-.filters :deep(.el-radio-button__inner) { display: inline-flex; align-items: center; min-height: var(--ui-control); padding: 8px 12px; }
-.filters :deep(.el-select__wrapper) { min-height: var(--ui-control); }
-.subject-filter { flex: 1; min-width: 200px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.subject-filter :deep(.el-check-tag) { display: inline-flex; align-items: center; min-height: var(--ui-control); margin-left: 0 !important; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs); padding: 6px 12px; }
+.filters { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 16px 0; }
+.filters :deep(.el-radio-group) { flex-wrap: wrap; gap: 4px; }
+.filters :deep(.el-radio-button .el-radio-button__inner) { border: none; box-shadow: none; border-radius: var(--r-pill); display: inline-flex; align-items: center; min-height: 38px; font-size: var(--fs-sm); padding: 8px 13px; }
+.filters :deep(.el-select__wrapper) { border-radius: var(--r-pill); min-height: 38px; }
+.subject-filter { order: 3; width: 100%; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.subject-filter :deep(.el-check-tag) { display: inline-flex; align-items: center; min-height: var(--ui-control); max-width: 100%; white-space: normal; overflow-wrap: anywhere; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs); padding: 6px 12px; }
 .subject-filter :deep(.el-check-tag.is-checked) { background: var(--brand-soft); color: var(--brand-strong); }
 .batch-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; background: var(--brand-soft); border: 1px solid var(--brand-line); border-radius: var(--r-md); padding: 10px 12px; margin-bottom: 14px; font-size: var(--fs-sm); color: var(--ink); }
 .cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 16px; }
@@ -461,27 +482,33 @@ async function remove(wq) {
 .meta-item.due { background: transparent; color: var(--ink-3); }
 .meta-item.overdue, .d-hard { color: var(--error); font-weight: 650; }
 .err-reason, .meta-item.analyze-failed, .d-mid { color: var(--campus-clay); }
-.wq-ops { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.wq-ops { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }
+.wq-ops :deep(.el-button) { border-radius: var(--r-pill); padding-inline: 16px; }
+.wq-ops :deep(.el-button:nth-child(3)) { margin-left: auto; }
 .pager { display: flex; justify-content: center; }
 .today-empty { text-align: center; padding: 20px 0; color: var(--ink-3); }
 .today-hint { font-size: var(--fs-sm); color: var(--ink-2); margin: 0 0 12px; }
 .today-item { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); padding: 12px; margin-bottom: 10px; background: var(--surface-2); }
 .today-q { flex: 1 1 40%; min-width: 0; color: var(--ink); font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; white-space: pre-wrap; }
 .today-meta { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+@media(max-width: 780px) {
+  .review-desk { grid-template-columns: 1fr; }
+  .review-today { padding: 12px 20px; }
+  .review-today img { width: 110px; }
+  .review-track { padding: 15px 6px 6px; }
+  .review-track dd { font-size: 20px; }
+}
 @media(max-width: 640px) {
-  .wrong-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .stat-mini { padding: 12px; min-height: 84px; }
-  .stat-mini b { font-size: var(--fs-h2); }
-  .actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .actions :deep(.el-button) { padding-inline: 9px; white-space: normal; line-height: 1.35; height: auto; }
+  .actions :deep(.el-button) { padding-inline: 2px; font-size: 13px; }
   .actions :deep(.el-button), .wq-ops :deep(.el-button), .batch-bar :deep(.el-button), .filters :deep(.el-radio-button__inner), .filters :deep(.el-select__wrapper), .subject-filter :deep(.el-check-tag), .wq-head :deep(.el-checkbox), .wq-q { min-height: var(--ui-touch); }
   .subject-filter { flex-basis: 100%; min-width: 0; }
-  .filters { gap: 8px; padding: 10px; }
-  .filters :deep(.el-radio-button__inner) { padding-inline: 9px; }
+  .filters { gap: 8px; }
+  .filters :deep(.el-radio-group) { justify-content: space-between; width: 100%; gap: 2px; }
+  .filters :deep(.el-radio-button .el-radio-button__inner) { font-size: 13px; padding-inline: clamp(4px, 1.7vw, 10px); }
   .wq-card :deep(.el-card__body) { padding: 14px; }
   .wq-q { font-size: var(--fs-body); }
   .wq-ops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .wq-ops :deep(.el-button) { margin: 0; }
+  .wq-ops :deep(.el-button:nth-child(3)) { margin: 0; }
   .today-q { flex-basis: 100%; }
 }
 </style>
@@ -489,20 +516,22 @@ async function remove(wq) {
 <style>
 /* Teleported wrong-notebook overlays keep style scope through an explicit visual class. */
 .wrong-ui-dialog.el-dialog {
+  overflow: hidden;
   max-width: calc(100vw - 24px); max-height: calc(100dvh - min(8vh, 72px) - 24px); margin-top: min(8vh, 72px);
   display: flex; flex-direction: column; min-width: 0; border: 1px solid var(--line);
   border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-lg);
 }
 .wrong-ui-dialog .el-dialog__header, .wrong-ui-drawer .el-drawer__header {
   min-height: 52px; padding: 12px 44px 12px 16px; margin: 0; border-bottom: 1px solid var(--line);
-  background: linear-gradient(115deg, var(--campus-warm), var(--surface) 82%); color: var(--ink);
+  background: var(--surface); color: var(--ink);
 }
-.wrong-ui-dialog .el-dialog__title, .wrong-ui-drawer .el-drawer__title { color: var(--ink); font-size: var(--fs-h3); font-weight: 650; overflow-wrap: anywhere; }
+.wrong-ui-dialog .el-dialog__title, .wrong-ui-drawer .el-drawer__title { color: var(--ink); font-size: var(--fs-h3); font-weight: 750; overflow-wrap: anywhere; }
+.wrong-ui-dialog .el-dialog__title::before, .wrong-ui-drawer .el-drawer__title::before { content: ""; display: inline-block; vertical-align: middle; width: 6px; height: 1em; margin: 0 10px 2px 0; background: var(--sun); transform: rotate(9deg); border-radius: 3px; }
 .wrong-ui-dialog .el-dialog__headerbtn, .wrong-ui-drawer .el-drawer__close-btn { min-width: 44px; min-height: 44px; }
 .wrong-ui-dialog .el-dialog__body, .wrong-ui-drawer .el-drawer__body { min-width: 0; min-height: 0; overflow: auto; padding: 16px; color: var(--ink); font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; }
 .wrong-ui-dialog .el-dialog__body { flex: 1; }
 .wrong-ui-dialog .el-dialog__footer { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); }
-.wrong-ui-dialog .el-button, .wrong-ui-drawer .el-button { min-height: var(--ui-control); margin-left: 0; }
+.wrong-ui-dialog .el-button, .wrong-ui-drawer .el-button { min-height: var(--ui-control); margin-left: 0; border-radius: var(--r-pill); }
 .wrong-ui-dialog .el-form-item__label { color: var(--ink-2); font-weight: 600; }
 .wrong-ui-dialog .el-input__wrapper, .wrong-ui-dialog .el-select__wrapper { min-height: var(--ui-control); }
 .wrong-ui-dialog .el-textarea__inner, .wrong-ui-drawer .el-textarea__inner { font-size: var(--fs-sm); line-height: 1.65; padding: 10px 12px; }

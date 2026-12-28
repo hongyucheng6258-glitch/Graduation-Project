@@ -2,9 +2,14 @@
   <div class="notice-detail" v-loading="loading">
     <RouterLink to="/notice" class="text-btn detail-back">返回校园公告</RouterLink>
     <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/notice" link-text="返回公告列表" @retry="load" />
-    <el-card v-if="notice">
-      <h1 class="title">{{ notice.title }}</h1>
-      <time v-if="notice.publishTime" class="time" :datetime="notice.publishTime">{{ formatTime(notice.publishTime) }} 发布</time>
+    <el-card v-if="notice" shadow="never">
+      <header class="article-header">
+        <div>
+          <h1 class="title">{{ notice.title }}</h1>
+          <time v-if="notice.publishTime" class="time" :datetime="notice.publishTime">{{ formatTime(notice.publishTime) }} 发布</time>
+        </div>
+        <el-image v-if="notice.cover" class="notice-cover" :src="notice.cover" alt="公告配图" :preview-src-list="[notice.cover]" fit="cover" preview-teleported />
+      </header>
       <el-divider />
       <!-- 公告内容为 Markdown -->
       <div class="md-body" v-html="renderMarkdown(notice.content)" />
@@ -46,17 +51,15 @@ onMounted(load)
 
 <style scoped>
 .notice-detail { max-width: 900px; margin-inline: auto; min-width: 0; }
-.detail-back {
-  display: inline-flex; align-items: center; min-height: var(--ui-touch); gap: 8px;
-  margin-bottom: 12px; padding-inline: 12px; border: 1px solid var(--line-strong);
-  border-radius: var(--r-sm); background: var(--surface); color: var(--brand-strong); font-size: var(--fs-sm); font-weight: 600;
-}
+.detail-back { display: inline-flex; align-items: center; min-height: var(--ui-touch); gap: 8px; margin-bottom: 12px; color: var(--brand); font-size: var(--fs-sm); font-weight: 600; }
 .detail-back::before { content: '←'; font-size: var(--fs-h3); }
-.detail-back:hover { background: var(--brand-soft); border-color: var(--brand-line); text-decoration: none; }
-.notice-detail :deep(.el-card) { border-color: var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
-.notice-detail :deep(.el-card__body) { min-width: 0; padding: clamp(20px, 4vw, 44px); }
-.title { margin: 0; font-family: var(--font-display); font-weight: 600; color: var(--ink); font-size: clamp(24px, 4vw, 34px); line-height: 1.35; overflow-wrap: anywhere; }
-.time { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 4px 10px; border-radius: var(--r-xs); margin-top: 14px; font-size: var(--fs-xs); color: var(--campus-leaf); background: var(--campus-leaf-soft); }
+.notice-detail :deep(.el-card) { border-color: var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.notice-detail :deep(.el-card__body) { min-width: 0; padding: clamp(20px, 4vw, 48px); }
+.article-header { display: flex; align-items: center; justify-content: space-between; gap: 22px; }
+.article-header > div { min-width: 0; }
+.notice-cover { width: 22%; aspect-ratio: 1.48; flex: none; border-radius: var(--r-md); }
+.title { margin: 0; font-weight: 700; color: var(--ink); font-size: clamp(23px, 3vw, 30px); line-height: 1.45; overflow-wrap: anywhere; text-wrap: balance; }
+.time { display: inline-block; margin-top: 14px; font-size: var(--fs-sm); color: var(--ink-3); }
 .notice-detail :deep(.el-divider) { border-color: var(--line); margin-block: 22px 24px; }
 .md-body { min-width: 0; line-height: 1.85; font-size: var(--fs-body); color: var(--ink-2); overflow-wrap: anywhere; }
 .md-body :deep(p) { margin: 0 0 1em; }
@@ -88,6 +91,8 @@ onMounted(load)
 .md-body :deep(> :first-child) { margin-top: 0; }
 .md-body :deep(> :last-child) { margin-bottom: 0; }
 @media (max-width: 640px) {
+  .article-header { flex-direction: column; align-items: stretch; gap: 14px; }
+  .notice-cover { width: 100%; max-height: 195px; }
   .notice-detail :deep(.el-card__body) { padding: 18px 16px 24px; }
   .notice-detail :deep(.el-divider) { margin-block: 18px; }
 }

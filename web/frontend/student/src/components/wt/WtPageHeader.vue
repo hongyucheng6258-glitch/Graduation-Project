@@ -14,7 +14,7 @@ defineProps({
   <header class="wt-page-header">
     <div class="wt-ph-text">
       <span v-if="eyebrow" class="wt-ph-eyebrow">{{ eyebrow }}</span>
-      <h1 class="wt-ph-title">{{ title }}</h1>
+      <h1 class="wt-ph-title campus-heading">{{ title }}</h1>
       <p v-if="subtitle" class="wt-ph-sub">{{ subtitle }}</p>
     </div>
     <div class="wt-ph-actions">
@@ -30,9 +30,9 @@ defineProps({
   justify-content: space-between;
   gap: var(--s-4);
   flex-wrap: wrap;
-  padding-bottom: var(--s-4);
+  padding-top: 3px;
   margin-bottom: var(--s-5);
-  border-bottom: 1px solid var(--line);
+
 }
 .wt-ph-text { min-width: 0; }
 .wt-ph-eyebrow {
@@ -47,7 +47,7 @@ defineProps({
 .wt-ph-title {
   font-family: var(--font-display);
   font-size: var(--fs-h1);
-  font-weight: 600;
+  font-weight: 730;
   color: var(--ink);
   margin: 0;
   line-height: 1.15;

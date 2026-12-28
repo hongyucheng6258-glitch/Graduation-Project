@@ -1,49 +1,56 @@
 <template>
   <div v-if="loadError" class="load-error" role="alert"><span>{{ loadError }}</span><button type="button" class="text-btn" @click="load">重新加载</button></div>
-  <div class="activity-page">
-    <WtFeature image="/images/generated-activity-campus.webp" title="校园活动"
-      description="发现喜欢的活动，和同学一起出发。">
-      <button type="button" class="btn primary" @click="goPublish">＋ 发布活动</button>
-      <RouterLink class="btn" to="/activity/my-signup">我的报名</RouterLink>
-    </WtFeature>
-
-    <!-- 工具栏 -->
-    <div class="toolbar">
-      <div class="chips" role="group" aria-label="活动分类">
-        <button type="button" class="chip" :class="{ active: !category }" :aria-pressed="!category" @click="selectCategory('')">全部</button>
-        <button v-for="c in categories" :key="c" type="button" class="chip" :class="{ active: category === c }"
-          :aria-pressed="category === c" @click="selectCategory(c)">{{ c }}</button>
-      </div>
-      <el-input v-model="keyword" class="activity-search" placeholder="搜索活动…" aria-label="搜索活动" clearable @keyup.enter="search" @clear="search">
-        <template #append><el-button @click="search">搜索</el-button></template>
-      </el-input>
-    </div>
-    <div class="result-heading">
-      <div class="scope-tabs" role="tablist" aria-label="活动范围">
-        <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'current' }" :aria-selected="scope === 'current'" @click="switchScope('current')">进行中</button>
-        <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'past' }" :aria-selected="scope === 'past'" @click="switchScope('past')">往期回顾</button>
-      </div>
-      <span v-if="!loading && !loadError" role="status">{{ total }} 场活动</span>
-    </div>
-    <div v-if="!loadError && (loading || list.length)" class="grid photo-feed activity-grid" v-loading="loading">
-      <RouterLink
-        v-for="a in list"
-        :key="a.id"
-        class="event-card photo-feed__link"
-        :to="{ name: 'ActivityDetail', params: { id: a.id } }"
-      >
-        <div class="content-photo event-cover">
-          <img v-if="firstContentImage(a)" :src="firstContentImage(a)" alt="" class="content-photo__image" loading="lazy"
-            @error="onImageError($event, 'activity')" />
-          <WtEventArt v-else :item="a" aria-hidden="true" />
-          <span class="event-status content-photo__badge" :class="{ open: statusText(a) === '报名中' }">
-            {{ statusText(a) }}
-          </span>
+  <div class="channel-layout">
+    <section class="activity-page collection" aria-label="校园活动">
+      <header class="collection-head">
+        <h1 class="campus-heading">校园活动</h1>
+        <div class="collection-actions">
+          <RouterLink class="btn" to="/activity/my-signup">我的报名</RouterLink>
+          <button type="button" class="btn primary" @click="goPublish"><el-icon aria-hidden="true"><Plus /></el-icon>发布活动</button>
         </div>
-        <div class="item-body">
-          <h3 :title="a.title">{{ a.title }}</h3>
-          <div class="event-details">
-            <div class="item-meta event-date">
+      </header>
+      <div class="toolbar">
+        <div class="chips" role="group" aria-label="活动分类">
+          <button type="button" class="chip" :class="{ active: !category }" :aria-pressed="!category" @click="selectCategory('')">全部</button>
+          <button v-for="c in categories" :key="c" type="button" class="chip" :class="{ active: category === c }"
+            :aria-pressed="category === c" @click="selectCategory(c)">{{ c }}</button>
+        </div>
+        <el-input v-model="keyword" class="activity-search" placeholder="搜索活动…" aria-label="搜索活动" clearable @keyup.enter="search" @clear="search">
+          <template #append><el-button @click="search">搜索</el-button></template>
+        </el-input>
+      </div>
+      <div class="result-heading">
+        <div class="scope-tabs" role="tablist" aria-label="活动范围">
+          <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'current' }" :aria-selected="scope === 'current'" @click="switchScope('current')">进行中</button>
+          <button type="button" role="tab" class="scope-tab" :class="{ active: scope === 'past' }" :aria-selected="scope === 'past'" @click="switchScope('past')">往期回顾</button>
+        </div>
+        <span v-if="!loading && !loadError" role="status">{{ total }} 场活动</span>
+      </div>
+      <EmptyBox v-if="!loadError && !loading && !list.length"
+        :class="{ 'archive-note': archive.length }"
+        :description="scope === 'past' ? '还没有往期活动' : (keyword || category ? '没有找到符合条件的活动' : '还没有进行中的活动')">
+        <button v-if="scope === 'current'" type="button" class="btn" @click="switchScope('past')">查看往期活动</button>
+      </EmptyBox>
+      <h2 v-if="archive.length" class="archive-header">往期回顾</h2>
+      <div v-if="!loadError && (loading || list.length || archive.length)" class="grid photo-feed activity-grid" v-loading="loading">
+        <RouterLink
+          v-for="a in (archive.length ? archive : list)"
+          :key="a.id"
+          class="event-card photo-feed__link"
+          :to="{ name: 'ActivityDetail', params: { id: a.id } }"
+        >
+          <div class="content-photo event-cover">
+            <img v-if="firstContentImage(a)" :src="firstContentImage(a)" alt="" class="content-photo__image" loading="lazy"
+              @error="onImageError($event, 'activity')" />
+            <WtEventArt v-else :item="a" aria-hidden="true" />
+            <span v-if="a.category" class="event-category">{{ a.category }}</span>
+            <span class="event-status content-photo__badge" :class="{ open: statusText(a) === '报名中' }">
+              {{ statusText(a) }}
+            </span>
+          </div>
+          <div class="item-body">
+            <h3 :title="a.title">{{ a.title }}</h3>
+            <div class="item-meta">
               <el-icon aria-hidden="true"><Calendar /></el-icon>
               <time v-if="a.startTime" :datetime="a.startTime">{{ formatEventTime(a.startTime) }}</time>
               <span v-else>时间待定</span>
@@ -52,70 +59,69 @@
               <el-icon aria-hidden="true"><Location /></el-icon>
               <span :title="a.location">{{ a.location || '地点待定' }}</span>
             </div>
-          </div>
-          <footer class="event-footer">
-            <div class="event-tags">
-              <span class="event-category" :title="a.category">{{ a.category || '校园活动' }}</span>
-              <span class="event-count"><strong>{{ a.memberCount || 0 }}{{ a.maxMembers ? ' / ' + a.maxMembers : '' }}</strong> 人报名</span>
+            <div v-if="a.signupDeadline && scope === 'current' && !archive.length" class="item-meta deadline">
+              <time :datetime="a.signupDeadline">{{ formatEventTime(a.signupDeadline, false) }} 截止</time>
             </div>
-            <p v-if="a.signupDeadline" class="deadline">
-              <span>截止</span>
-              <time :datetime="a.signupDeadline">{{ formatEventTime(a.signupDeadline, false) }}</time>
-            </p>
-          </footer>
-        </div>
-      </RouterLink>
-    </div>
-    <EmptyBox v-if="!loadError && !loading && !list.length" :description="scope === 'past' ? '还没有往期活动' : (keyword || category ? '没有找到符合条件的活动' : '还没有进行中的活动')">
-      <button v-if="scope === 'current'" type="button" class="btn" @click="switchScope('past')">查看往期活动</button>
-    </EmptyBox>
-    <el-pagination
-      v-model:current-page="pageNum"
-      :total="total"
-      :page-size="12"
-      layout="prev, pager, next"
-      hide-on-single-page
-      @current-change="load"
-      class="page-bar"
-    />
-    <!-- AI 智能推荐（保留现有功能） -->
-    <div class="rec-block">
-      <div class="rec-head">
-        <b>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3"/></svg>
-          AI 智能推荐
-        </b>
-        <span>基于你的报名偏好，为你挑选最合适的活动</span>
-        <el-button size="small" type="primary" plain :loading="recLoading" @click="loadRecommend">
-          {{ recList.length ? '重新推荐' : '给我推荐' }}
-        </el-button>
-      </div>
-      <div v-if="recList.length" class="rec-grid">
-        <RouterLink v-for="r in recList" :key="r.id" class="rec-card" :to="`/activity/detail/${r.id}`">
-          <div class="rec-card__top">
-            <b>{{ r.title }}</b>
-            <span class="rec-cat">{{ r.category }}</span>
-          </div>
-          <p class="rec-reason">{{ r.reason }}</p>
-          <div class="rec-meta">
-            <time v-if="r.startTime" :datetime="r.startTime">{{ formatEventTime(r.startTime) }}</time>
-            <span>{{ r.location || '地点待定' }}</span>
-            <span>{{ r.memberCount }} 人已报名</span>
+            <footer class="byline">
+              <img :src="campusAvatar(a.publisherAvatar, a.publisherNickname)" alt="" loading="lazy" />
+              <span :title="a.publisherNickname">{{ a.publisherNickname || '校园同学' }}</span>
+              <span class="headcount">{{ a.memberCount || 0 }}{{ a.maxMembers ? ' / ' + a.maxMembers : '' }} 人报名</span>
+            </footer>
           </div>
         </RouterLink>
       </div>
-    </div>
+      <el-pagination
+        v-model:current-page="pageNum"
+        :total="total"
+        :page-size="12"
+        layout="prev, pager, next" :pager-count="5"
+        hide-on-single-page
+        @current-change="load"
+        class="page-bar"
+      />
+      <!-- AI 活动推荐（保留现有功能） -->
+      <div class="rec-block">
+        <div class="rec-head">
+          <b>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="3"/></svg>
+            AI 活动推荐
+          </b>
+          <span>根据你的报名记录，看看还可以参加什么。</span>
+          <el-button size="small" type="primary" plain :loading="recLoading" @click="loadRecommend">
+            {{ recList.length ? '重新推荐' : '给我推荐' }}
+          </el-button>
+        </div>
+        <div v-if="recList.length" class="rec-grid">
+          <RouterLink v-for="r in recList" :key="r.id" class="rec-card" :to="`/activity/detail/${r.id}`">
+            <div class="rec-card__top">
+              <b>{{ r.title }}</b>
+              <span class="rec-cat">{{ r.category }}</span>
+            </div>
+            <p class="rec-reason">{{ r.reason }}</p>
+            <div class="rec-meta">
+              <time v-if="r.startTime" :datetime="r.startTime">{{ formatEventTime(r.startTime) }}</time>
+              <span>{{ r.location || '地点待定' }}</span>
+              <span>{{ r.memberCount }} 人已报名</span>
+            </div>
+          </RouterLink>
+        </div>
+      </div>
+    </section>
+    <div class="channel-agenda"><CampusAgenda /></div>
+    <div class="channel-rail"><CampusRail /></div>
   </div>
 </template>
 
 <script setup>
-import WtFeature from '../../components/wt/WtFeature.vue'
+import CampusAgenda from '../../components/CampusAgenda.vue'
+import CampusRail from '../../components/CampusRail.vue'
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import { useListState } from '../../utils/list-state'
 import { ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
 import { useRoute, useRouter } from 'vue-router'
-import { Calendar, Location } from '@element-plus/icons-vue'
+import { Calendar, Location, Plus } from '@element-plus/icons-vue'
 import EmptyBox from '../../components/EmptyBox.vue'
 import WtEventArt from '../../components/wt/WtEventArt.vue'
 import { firstContentImage, onImageError } from '../../utils/content-assets.mjs'
@@ -129,6 +135,7 @@ const categories = ['学习交流', '体育运动', '文艺娱乐', '志愿服�
 const keyword = ref('')
 const category = ref('')
 const list = ref([])
+const archive = ref([])
 const scope = ref('current')
 const pageNum = ref(1)
 const total = ref(0)
@@ -139,7 +146,7 @@ const restoredListState = useListState('activity', { pageNum, keyword, category,
 const recList = ref([])
 const recLoading = ref(false)
 
-/** AI 智能推荐 */
+/** AI 活动推荐 */
 async function loadRecommend() {
   if (!userStore.isLoggedIn) {
     ElMessage.warning('请先登录')
@@ -189,6 +196,7 @@ function switchScope(next) {
 
 async function load() {
   const sequence = ++loadSequence
+  archive.value = []
   loading.value = true
   loadError.value = ''
   try {
@@ -196,6 +204,12 @@ async function load() {
     if (sequence !== loadSequence) return
     list.value = res.list
     total.value = res.total
+    // Preserve the current scope and its explicit empty state. Only add an
+    // archive preview when the unfiltered first page has no open events.
+    if (scope.value === 'current' && !keyword.value && !category.value && pageNum.value === 1 && !res.total && !res.list.length) {
+      const past = await listActivity({ scope: 'past', pageNum: 1, pageSize: 3 }).catch(() => null)
+      if (sequence === loadSequence) archive.value = past?.list?.slice(0, 3) || []
+    }
   } catch (error) {
     if (sequence === loadSequence) loadError.value = error.message || '内容加载失败，请重试'
   } finally {
@@ -230,50 +244,43 @@ watch(
 
 <style scoped src="../../styles/collection.css"></style>
 <style scoped>
-.activity-page { min-width: 0; container-type: inline-size; }
-.scope-tabs { display: inline-flex; flex-wrap: wrap; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.scope-tabs, .result-heading { display: flex; align-items: center; }
+.scope-tabs { gap: 3px; background: var(--surface-2); border-radius: var(--r-pill); padding: 3px; }
 .scope-tab {
-  min-height: var(--ui-control, 40px); padding: 5px 14px; border: 0; border-radius: var(--r-xs);
-  background: transparent; color: var(--ink-3); font: inherit; font-size: var(--fs-sm); cursor: pointer;
-  transition: background .2s, color .2s;
+  min-height: 35px; padding: 5px 16px;
+  border: none; border-radius: var(--r-pill); background: transparent;
+  color: var(--ink-3); font-size: var(--fs-sm); cursor: pointer;
 }
-.scope-tab:hover { color: var(--ink); }
-.scope-tab.active { background: var(--surface); color: var(--brand-strong); font-weight: 650; box-shadow: var(--shadow-sm); }
-.result-heading { display: flex; gap: var(--s-3); justify-content: space-between; align-items: center; margin: 18px 0 var(--s-3); }
+.scope-tab:hover { color: var(--brand); }
+.scope-tab.active { background: var(--surface); color: var(--brand); font-weight: 650; box-shadow: var(--shadow-sm); }
+.result-heading { justify-content: space-between; gap: 10px; margin-bottom: 20px; }
 .result-heading span { color: var(--ink-3); font-size: var(--fs-xs); }
-.activity-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-4); }
-.activity-grid .event-cover { aspect-ratio: 16 / 9; border-radius: 0; }
-.event-card {
-  display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-md);
-  background: var(--surface); box-shadow: var(--shadow-sm); transition: border-color .18s, box-shadow .18s;
+.collection :deep(.archive-note) {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+  padding: 16px; border: none; background: var(--brand-soft); color: var(--brand-strong);
 }
-.event-card:hover { border-color: var(--brand-line); box-shadow: var(--shadow-md); }
-.item-body { display: flex; flex: 1; flex-direction: column; gap: 9px; min-width: 0; padding: 14px 16px; }
-.item-body h3 {
-  overflow-wrap: anywhere; margin: 0; color: var(--ink); font-size: var(--fs-h3); font-weight: 650; line-height: 1.4;
-}
-.event-card:hover h3 { color: var(--brand-strong); }
-.event-details { display: grid; gap: 5px; }
-.item-meta { display: flex; align-items: flex-start; gap: 7px; min-width: 0; color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.5; }
-.item-meta .el-icon { flex: none; color: var(--ink-3); font-size: 15px; margin-top: 3px; }
-.item-meta :is(span, time) { min-width: 0; overflow-wrap: anywhere; }
-.event-date { color: var(--campus-leaf, var(--brand-strong)); font-weight: 600; }
-.event-date .el-icon { color: inherit; }
-.event-status { padding: 4px 10px; border-radius: var(--r-pill); color: var(--ink-2); background: var(--surface); font-size: var(--fs-xs); font-weight: 650; }
-.event-status.open { background: var(--success-soft); color: var(--success); }
-.event-footer { margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line); }
-.event-tags { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 5px 8px; }
-.event-category { min-width: 0; padding: 2px 8px; border-radius: var(--r-pill); background: var(--campus-warm, var(--surface-2)); color: var(--ink-2); font-size: var(--fs-xs); overflow-wrap: anywhere; }
-.event-count, .deadline { color: var(--ink-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
-.event-count strong { color: var(--ink); }
-.deadline { display: flex; flex-wrap: wrap; gap: 2px 5px; margin: 6px 0 0; line-height: 1.45; }
+.archive-note :deep(svg) { width: 64px; }
+.archive-header { font-size: 19px; margin: 24px 0 15px; }
+.event-card { display: flex; flex-direction: column; border-radius: 14px; }
+.event-cover { aspect-ratio: 1.47; border-radius: 14px; }
+.event-cover > img { transition: transform .36s; }
+.event-card:hover .event-cover > img { transform: scale(1.045); }
 .event-cover :deep(.event-art) { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
-.event-cover :deep(.event-art-copy) { display: none; }
-.event-cover :deep(.event-graphic) { inset: 50% auto auto 50%; width: 72%; height: 72%; translate: -50% -50%; }
-:root[data-theme="dark"] .event-cover > img { filter: brightness(.88) contrast(1.04) saturate(.95); }
-.page-bar { justify-content: center; margin-top: 13px; }
-
-.rec-block { margin: 22px 0; padding: var(--s-4); border: 1px solid var(--brand-line); border-radius: var(--r-md); background: linear-gradient(115deg, var(--campus-leaf-soft, var(--surface-2)), var(--surface) 74%); }
+.event-status, .event-category { font-size: 12px; font-weight: 600; border-radius: 6px; padding: 3px 8px; }
+.event-status { background: #ffffffef; color: #1b2822; }
+.event-status.open { color: #075738; }
+.event-category {
+  position: absolute; bottom: 9px; right: 9px; background: #13291da6; color: white;
+  max-width: calc(100% - 18px); text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+.item-body { display: flex; flex: 1; flex-direction: column; gap: 5px; min-width: 0; padding-top: 12px; }
+.item-body h3 { font-size: 17px; line-height: 1.45; font-weight: 650; overflow-wrap: anywhere; text-wrap: balance; }
+.item-meta { display: flex; align-items: baseline; gap: 6px; font-size: 13px; color: var(--ink-3); overflow-wrap: anywhere; }
+.item-meta .el-icon { flex: none; align-self: start; margin-top: 3px; font-size: 15px; }
+.deadline { color: var(--campus-clay); }
+.byline { margin-top: auto; padding-top: 6px; }
+.headcount { font-variant-numeric: tabular-nums; }
+.rec-block { margin-top: 30px; padding: 18px 22px; border-radius: var(--r-md); background: var(--campus-warm); }
 .rec-head { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
 .rec-head b { display: inline-flex; align-items: center; gap: 6px; color: var(--brand-strong); font-size: var(--fs-body); }
 .rec-head b svg { width: 16px; height: 16px; }
@@ -288,28 +295,29 @@ watch(
 .rec-cat, .rec-meta { color: var(--ink-3); font-size: var(--fs-xs); }
 .rec-reason { margin: 6px 0; font-size: var(--fs-sm); color: var(--ink-2); line-height: 1.6; }
 
-@container (max-width: 900px) {
-  .activity-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .rec-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@container (max-width: 640px) {
-  .scope-tab { min-height: var(--ui-touch, 44px); }
-  .result-heading { margin-top: 14px; }
-  .activity-grid { gap: var(--s-3); }
-  .item-body { gap: 8px; padding: 12px; }
-  .item-body h3 { font-size: 16px; }
+@container (max-width: 740px) {
   .rec-grid { grid-template-columns: minmax(0, 1fr); }
   .rec-head .el-button { margin-inline-start: 0; }
 }
-@container (max-width: 480px) {
-  .activity-grid { grid-template-columns: minmax(0, 1fr); }
-  .event-card { display: grid; grid-template-columns: minmax(0, 36%) minmax(0, 1fr); }
-  .activity-grid .event-cover { aspect-ratio: auto; min-height: 144px; align-self: stretch; }
-  .event-status { top: 7px; left: 7px; padding: 3px 7px; }
-  .item-body { padding: 11px 12px; }
+@container (max-width: 510px) {
+  .scope-tab { min-height: 38px; padding: 5px 13px; font-size: 13px; }
+  .event-status, .event-category { font-size: 11px; padding: 2px 6px; }
+  .event-status { top: 7px; left: 7px; }
+  .event-category { right: 7px; bottom: 7px; }
+  .event-cover { aspect-ratio: 1.2; border-radius: 12px; }
+  .item-body { padding-top: 9px; }
+  .item-body h3 { font-size: 15px; }
+  .item-meta { font-size: 12px; gap: 3px; }
+  .item-meta .el-icon { font-size: 13px; }
+  .headcount { font-size: 11px; }
+  .collection :deep(.archive-note) { gap: 7px; font-size: 13px; padding: 12px 6px; }
+  .archive-note :deep(svg) { width: 48px; }
+  .archive-note .btn { padding: 0 9px; }
+  .rec-block { padding: 15px; }
 }
-@container (max-width: 300px) {
-  .event-card { display: flex; }
-  .activity-grid .event-cover { aspect-ratio: 16 / 9; min-height: 0; }
+@container (max-width: 355px) {
+  .byline { flex-wrap: wrap; }
+  .byline > .headcount { width: 100%; }
+  .archive-note :deep(svg) { display: none; }
 }
 </style>

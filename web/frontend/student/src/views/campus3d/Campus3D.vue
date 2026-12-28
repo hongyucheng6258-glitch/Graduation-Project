@@ -87,6 +87,7 @@
     </template>
     <div class="veil" v-else>
       <section v-if="state === 'loading'" role="status" class="loading">
+        <img class="postcard" src="/images/campus/map.webp" alt="" />
         <small>集美校区 · 三维漫游</small>
         <h1>厦门理工学院</h1>
         <div class="bar"><div :style="{ width: progress + '%' }"></div></div>
@@ -100,7 +101,7 @@
         aria-labelledby="pause-title"
       >
         <small>厦门理工学院 · {{ area }}</small>
-        <h2 id="pause-title">漫游已暂停</h2>
+        <h2 class="campus-heading" id="pause-title">漫游已暂停</h2>
         <p class="desktop">
           WASD 移动，按住 Shift 加速，拖动环视。<br />点击建筑查看介绍，按 M 打开地图。<br />P 摄影，H
           隐藏界面，Esc 暂停或继续。<br />航拍时按 E 上升，Q 下降。
@@ -129,8 +130,9 @@
         </div>
       </section>
       <section v-else class="panel" role="alert">
+        <img class="postcard" src="/images/campus/map.webp" alt="" />
         <small>厦门理工学院 · 集美校区</small>
-        <h2>暂时无法显示三维校园</h2>
+        <h2 class="campus-heading">暂时无法显示三维校园</h2>
         <p>{{ message }}</p>
         <button class="primary" @click="boot">重新加载</button>
         <RouterLink to="/">返回首页</RouterLink>
@@ -303,7 +305,7 @@ onBeforeUnmount(() => {
   user-select: none;
   touch-action: none;
   color: white;
-  background: radial-gradient(ellipse at 70% 5%, #47766e, #152f33 75%);
+  background: #123b28;
   font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
 }
 canvas {
@@ -328,7 +330,7 @@ header {
 }
 .glass {
   color: #fff;
-  background: rgba(16, 36, 41, 0.67);
+  background: rgba(10, 47, 31, 0.8);
   border: 1px solid #fff4;
   backdrop-filter: blur(17px);
   box-shadow: 0 4px 22px #09212215;
@@ -369,7 +371,7 @@ i {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: #f5d28c;
+  background: var(--sun);
 }
 button,
 a {
@@ -440,56 +442,74 @@ kbd {
   display: grid;
   place-items: center;
   backdrop-filter: blur(11px);
-  background: #0a202953;
+  background: #092a1e55;
   overflow: auto;
   padding: 18px;
 }
+.walk[data-state='loading'] .veil {
+  background: var(--paper);
+}
 .loading {
+  padding: 14px 14px 24px;
+  width: min(460px, 100%);
   text-align: center;
-  width: min(290px, 80vw);
+  color: var(--ink);
+  background: var(--surface);
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-lg);
+}
+.postcard {
+  display: block;
+  width: 100%;
+  height: clamp(105px, 26svh, 220px);
+  object-fit: cover;
+  object-position: 89% bottom;
+  border-radius: 15px;
+  margin-bottom: 22px;
 }
 .loading small {
   justify-content: center;
-  color: #f7dcaa;
-  letter-spacing: 0.24em;
+  color: var(--brand);
+  font-weight: 650;
+  letter-spacing: .06em;
 }
 h1 {
-  margin: 16px 0 30px;
-  font-size: 34px;
-  letter-spacing: 0.13em;
-  font-family: 'Songti SC', serif;
+  margin: 6px 0 22px;
+  font-size: clamp(24px, 5vw, 32px);
 }
 .bar {
-  height: 3px;
+  height: 6px;
   border-radius: 4px;
-  background: #fff2;
+  background: var(--brand-soft);
   overflow: hidden;
-  margin-bottom: 15px;
+  margin: 0 8% 12px;
 }
 .bar div {
-  background: #f8d694;
+  background: var(--brand);
   height: 100%;
-  transition: width 0.25s;
+  border-radius: inherit;
+  transition: width .25s;
 }
 .loading p {
   font-size: 13px;
-  color: #fff9;
+  color: var(--ink-2);
 }
 .panel {
-  background: #f7faf8;
-  color: #203d3a;
+  background: var(--surface);
+  color: var(--ink);
   border-radius: 24px;
-  padding: 30px;
+  padding: clamp(18px, 5vw, 30px);
   width: min(380px, 100%);
   box-shadow: 0 24px 78px #091e2730;
   font-size: 14px;
   line-height: 1.8;
 }
 .panel small {
-  color: #48756a;
+  color: var(--brand);
 }
 .panel p {
-  color: #536562;
+  color: var(--ink-2);
   font-size: 13px;
   margin: 8px 0 22px;
 }
@@ -501,7 +521,7 @@ h1 {
   display: flex;
   padding: 4px;
   border-radius: 12px;
-  background: #e6eeeb;
+  background: var(--brand-soft);
   margin-bottom: 12px;
 }
 .options button {
@@ -515,24 +535,26 @@ h1 {
   flex: 1.55;
 }
 .options button[aria-pressed='true'] {
-  background: white;
+  background: var(--surface);
+  color: var(--brand);
   box-shadow: 0 2px 5px #2a3b3715;
 }
 .primary {
-  border-radius: 12px;
+  border-radius: var(--r-pill);
   padding: 11px;
-  background: #185548;
-  color: #fff;
+  background: var(--brand);
+  color: var(--brand-ink);
+  font-weight: 650;
   width: 100%;
   margin: 4px 0 17px;
 }
 .primary:hover {
-  background: #0c4035;
+  background: var(--brand-strong);
 }
 .actions {
   display: flex;
   justify-content: space-between;
-  color: #3e655b;
+  color: var(--ink-2);
   font-size: 13px;
 }
 .actions :hover,

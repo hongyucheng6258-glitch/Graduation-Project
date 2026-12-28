@@ -111,19 +111,21 @@ async function submit() {
 </script>
 
 <style scoped>
+.draft-head :deep(.el-tag) { transform: rotate(-5deg); border-radius: 6px; font-weight: 600; }
+.draft-actions :deep(.el-button) { border-radius: var(--r-pill); }
 .draft-head, .draft-actions { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 12px; }
-.draft-head { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.draft-head { padding-bottom: 10px; border-bottom: 1px dashed var(--line-strong); }
 .draft-head > div { flex: 1 1 160px; min-width: 0; }
 .draft-head h3 { margin: 4px 0 0; font-size: var(--fs-h3, 18px); color: var(--ink); line-height: 1.4; overflow-wrap: anywhere; }
 .draft-head .el-tag { flex: none; }
 .draft-label { color: var(--campus-leaf, var(--brand-strong)); font-size: var(--fs-xs); font-weight: 650; }
 dt { color: var(--ink-3); font-size: var(--fs-xs); font-weight: 550; }
 .draft-fields, .draft-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin: 12px 0; }
-.draft-fields { padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.draft-fields { padding: 12px; border-radius: var(--r-sm); background: var(--surface-2); }
 .draft-fields > div { min-width: 0; overflow-wrap: anywhere; }
 dd { margin: 4px 0 0; color: var(--ink); font-size: var(--fs-sm); line-height: 1.55; overflow-wrap: anywhere; }
 .draft-description { white-space: pre-wrap; line-height: 1.65; color: var(--ink-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.draft-actions { justify-content: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.draft-actions { justify-content: flex-start; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line-strong); }
 .draft-actions .el-button { min-height: var(--ui-touch, 44px); margin: 0; }
 .draft-actions a { display: inline-flex; align-items: center; min-height: var(--ui-touch, 44px); font-size: var(--fs-sm); color: var(--brand-strong); }
 .draft-actions a:hover { text-decoration: underline; text-underline-offset: 3px; }

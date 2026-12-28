@@ -192,3 +192,41 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
   .campus-publish .publish-actions .el-form-item__content, .campus-publish .el-form > .el-form-item:last-child .el-form-item__content { gap: 8px; }
   .campus-publish .publish-actions .el-button, .campus-publish .el-form > .el-form-item:last-child .el-button { flex: 1 1 auto; margin-left: 0; }
 }
+
+/* Shared marks from the campus event posters. */
+.campus-heading {
+  width: fit-content;
+  max-width: 100%;
+  font-size: clamp(21px, 2vw, 26px);
+  line-height: 1.4;
+  font-weight: 730;
+  color: var(--ink);
+  letter-spacing: -.02em;
+}
+.campus-heading::after {
+  content: '';
+  display: inline-block;
+  vertical-align: top;
+  width: .76em;
+  height: .76em;
+  margin: -.05em 0 0 .13em;
+  background: var(--sun);
+  clip-path: polygon(0 62%, 10% 0, 34% 7%, 15% 64%, 30% 69%, 76% 7%, 93% 28%, 40% 77%, 46% 84%, 98% 70%, 100% 94%, 46% 96%, 46% 84%, 40% 77%, 30% 69%, 15% 64%);
+  transform: rotate(8deg);
+}
+.btn.primary { border-radius: var(--r-pill); font-weight: 620; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: not-allowed; }
+html { scroll-padding-top: calc(var(--campus-header-height) + 12px); }
+@media(max-width:1190px) {
+  :root { --campus-width: 93%; --campus-header-height: 70px; }
+}
+@media(max-width:940px) {
+  :root { --campus-width: min(820px, 92%); --campus-header-height: 64px; }
+}
+@media(max-width:700px) {
+  :root { --campus-width: calc(100% - 32px); --campus-header-height: 60px; }
+}
+@media(max-width:369px) {
+  :root { --campus-width: calc(100% - 24px); }
+}

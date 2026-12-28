@@ -1,56 +1,67 @@
 <template>
   <div v-if="loadError" class="load-error" role="alert"><span>{{ loadError }}</span><button type="button" class="text-btn" @click="load">重新加载</button></div>
-  <WtFeature image="/images/generated-idle-items.webp" title="闲置互换"
-    description="交换闲置好物，约在校园见面。">
-    <button class="btn primary" type="button" @click="goPublish">＋ 发布闲置</button>
-    <RouterLink class="btn" to="/idle/appointments">我的预约</RouterLink>
-  </WtFeature>
-
-  <div id="idle-list" class="idle-list">
-    <!-- 搜索栏 + 分类筛选 -->
-    <div class="toolbar">
-      <div class="chips">
-        <button type="button" class="chip" :class="{ active: !category }" :aria-pressed="!category" @click="selectCategory('')">全部</button>
-        <button v-for="c in categories" :key="c" type="button" class="chip" :class="{ active: category === c }" :aria-pressed="category === c" @click="selectCategory(c)">{{ c }}</button>
+  <div class="channel-layout">
+    <section id="idle-list" class="idle-list collection" aria-label="闲置互换">
+      <header class="collection-head">
+        <h1 class="campus-heading">闲置互换</h1>
+        <div class="collection-actions">
+          <RouterLink class="btn" to="/idle/appointments">我的预约</RouterLink>
+          <button type="button" class="btn primary" @click="goPublish"><el-icon aria-hidden="true"><Plus /></el-icon>发布闲置</button>
+        </div>
+      </header>
+      <div class="toolbar">
+        <div class="chips" role="group" aria-label="闲置分类">
+          <button type="button" class="chip" :class="{ active: !category }" :aria-pressed="!category" @click="selectCategory('')">全部</button>
+          <button v-for="c in categories" :key="c" type="button" class="chip" :class="{ active: category === c }" :aria-pressed="category === c" @click="selectCategory(c)">{{ c }}</button>
+        </div>
+        <el-input v-model="keyword" class="idle-search" placeholder="搜索闲置物品…" aria-label="搜索闲置物品" clearable @keyup.enter="search" @clear="search">
+          <template #append><el-button @click="search">搜索</el-button></template>
+        </el-input>
       </div>
-      <el-input v-model="keyword" class="idle-search" placeholder="搜索闲置物品…" aria-label="搜索闲置物品" clearable @keyup.enter="search" @clear="search">
-        <template #append><el-button @click="search">搜索</el-button></template>
-      </el-input>
-    </div>
 
-    <!-- 卡片网格 -->
-    <div class="grid photo-feed" v-loading="loading">
-      <RouterLink v-for="item in list" :key="item.id" class="photo-feed__link" :to="`/idle/detail/${item.id}`">
-        <ItemCard feed :cover="firstContentImage(item, 'idle', item.category)" :title="item.title"
-                  module="idle" :category="item.category">
-          <template #badge>
-            <span class="badge-tag" :class="badgeCls(item.status)">{{ badgeText(item.status) }}</span>
-          </template>
-          <template #footer>
-            <div class="card-footer">
-              <span v-if="item.category">{{ item.category }}</span>
-              <span class="expect">期望换：{{ item.expectItem || '待商量' }}</span>
-            </div>
-          </template>
-        </ItemCard>
-      </RouterLink>
-    </div>
-    <EmptyBox v-if="!loadError && !loading && !list.length" description="暂无闲置物品" />
-    <el-pagination
-      v-model:current-page="pageNum"
-      :total="total"
-      :page-size="12"
-      layout="prev, pager, next"
-      @current-change="load"
-      hide-on-single-page
-    />
+      <!-- 卡片网格 -->
+      <div class="grid photo-feed" v-loading="loading">
+        <RouterLink v-for="item in list" :key="item.id" class="photo-feed__link" :to="`/idle/detail/${item.id}`">
+          <ItemCard feed :cover="firstContentImage(item, 'idle', item.category)" :title="item.title"
+                    module="idle" :category="item.category">
+            <template #badge>
+              <span class="badge-tag" :class="badgeCls(item.status)">{{ badgeText(item.status) }}</span>
+            </template>
+            <template #footer>
+              <div class="card-footer">
+                <span class="expect">想换 · {{ item.expectItem || '待商量' }}</span>
+                <div class="byline">
+                  <img :src="campusAvatar(item.publisherAvatar, item.publisherNickname)" alt="" loading="lazy" />
+                  <span>{{ item.publisherNickname || '校园同学' }}</span>
+                  <span v-if="item.category">{{ item.category }}</span>
+                </div>
+              </div>
+            </template>
+          </ItemCard>
+        </RouterLink>
+      </div>
+      <EmptyBox v-if="!loadError && !loading && !list.length" description="暂无闲置物品" />
+      <el-pagination
+        v-model:current-page="pageNum"
+        :total="total"
+        :page-size="12"
+        layout="prev, pager, next" :pager-count="5"
+        @current-change="load"
+        hide-on-single-page
+      />
+    </section>
+    <div class="channel-agenda"><CampusAgenda /></div>
+    <div class="channel-rail"><CampusRail /></div>
   </div>
 </template>
 
 <script setup>
 import { useListState } from '../../utils/list-state'
 import { ref, watch } from 'vue'
-import WtFeature from '../../components/wt/WtFeature.vue'
+import CampusAgenda from '../../components/CampusAgenda.vue'
+import CampusRail from '../../components/CampusRail.vue'
+import { Plus } from '@element-plus/icons-vue'
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import { useRoute, useRouter } from 'vue-router'
 import ItemCard from '../../components/ItemCard.vue'
 import EmptyBox from '../../components/EmptyBox.vue'
@@ -63,7 +74,7 @@ const router = useRouter()
 const userStore = useUserStore()
 const categories = ['教材书籍', '数码电子', '生活用品', '运动器材', '服饰鞋包', '其他']
 const keyword = ref('')
-const category = ref('')
+const category = ref(categories.includes(route.query.category) ? route.query.category : '')
 const list = ref([])
 const pageNum = ref(1)
 const total = ref(0)
@@ -130,36 +141,21 @@ watch(
 
 <style scoped src="../../styles/collection.css"></style>
 <style scoped>
-.idle-list {
-  min-width: 0;
-}
-#idle-list { scroll-margin-top: 84px; }
+#idle-list { scroll-margin-top: calc(var(--campus-header-height) + 10px); }
 .badge-tag {
   display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: var(--r-pill);
+  padding: 3px 9px;
+  border-radius: 6px;
   font-size: var(--fs-cap);
   font-weight: 600;
-  letter-spacing: 0.02em;
+  background: #ffffffef;
+  color: #1b2822;
 }
-.tag-brand { background: var(--brand-soft); color: var(--brand-strong); }
-.tag-warning { background: var(--warning-soft); color: var(--gold-strong); }
-.tag-neutral { background: var(--surface-3); color: var(--ink-2); }
-.tag-error { background: var(--error-soft); color: var(--error); }
-.card-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  align-items: center;
-  font-size: var(--fs-xs);
-  line-height: 1.5;
-  color: var(--ink-3);
-  overflow-wrap: anywhere;
+.tag-warning { color: #874914; }
+.tag-error { color: #a73924; }
+.expect { color: var(--ink-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
+@container (max-width: 500px) {
+  .badge-tag { font-size: 11px; padding: 2px 6px; }
+  .expect { font-size: 12px; }
 }
-.expect {
-  color: var(--ink-2);
-}
-.idle-list :deep(.content-photo) { border-radius: var(--r-md); }
-.idle-list :deep(.item-card--feed .title) { font-size: var(--fs-body); }
 </style>

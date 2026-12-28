@@ -1,6 +1,9 @@
 <template>
-  <div>
-    <WtPageHeader title="通讯录" subtitle="找同学、处理好友申请，从好友列表继续聊天。" />
+  <div class="contacts-page">
+    <header>
+      <h1 class="campus-heading">通讯录</h1>
+      <RouterLink to="/chat" class="btn primary"><el-icon><ChatRound /></el-icon>聊天会话</RouterLink>
+    </header>
     <section class="directory" v-loading="loading" aria-label="校园通讯录">
       <el-tabs v-model="tab">
         <el-tab-pane :label="`好友 (${friends.length})`" name="contacts" />
@@ -23,7 +26,7 @@
       </template>
       <div v-for="row in visible" :key="row.user.id" class="contact">
         <RouterLink class="person" :to="`/user/${row.user.id}`">
-          <el-avatar shape="square" :size="42" :src="row.user.avatar">{{ row.user.nickname?.[0] || '同' }}</el-avatar>
+          <el-avatar :size="46" :src="campusAvatar(row.user.avatar, row.user.nickname)">{{ row.user.nickname?.[0] || '同' }}</el-avatar>
           <div>
             <strong>{{ row.user.nickname || '校园同学' }}</strong>
             <small v-if="tab === 'requests'">{{ row.greeting || (row.status === 'incoming' ? '申请添加你为好友' : '等待对方处理') }}</small>
@@ -54,7 +57,8 @@ import { listFriends, removeFriend, requestFriend, respondToFriend } from '../..
 import { searchChatUsers, listGroupInvitations, respondToGroupInvite } from '../../api/chat'
 import { useUserStore } from '../../store/user'
 import { startChat } from '../../utils/startChat'
-import WtPageHeader from '../../components/wt/WtPageHeader.vue'
+import { ChatRound } from '@element-plus/icons-vue'
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import EmptyBox from '../../components/EmptyBox.vue'
 
 const route = useRoute()
@@ -176,29 +180,34 @@ function remove(row) {
 </script>
 
 <style scoped>
-.directory { max-width: 940px; margin-inline: auto; min-width: 0; padding: 12px 20px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); box-shadow: var(--shadow-sm); }
-.directory :deep(.el-tabs__item) { min-height: var(--ui-touch, 44px); font-size: var(--fs-sm); }
+.contacts-page { min-width: 0; max-width: 960px; margin: auto; }
+.contacts-page > header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.contacts-page .btn { min-height: var(--ui-control); font-size: var(--fs-sm); }
+.directory { min-width: 0; padding: 12px 24px 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.directory :deep(.el-tabs__item) { min-height: 46px; font-size: var(--fs-body); }
 .directory :deep(.el-tabs__item.is-active) { color: var(--brand-strong); font-weight: 650; }
 .search-form, .contact, .person, .actions { display: flex; align-items: center; gap: 10px; }
 .search-form { margin: 0 0 12px; max-width: 480px; min-width: 0; }
 .search-form :deep(.el-input__wrapper), .search-form .el-button { min-height: var(--ui-touch, 44px); }
 .search-form .el-input { min-width: 0; }
-.contact { justify-content: space-between; padding: 13px 14px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); min-width: 0; }
+.contact { justify-content: space-between; padding: 15px 0; min-width: 0; }
+.contact + .contact { border-top: 1px solid var(--line); }
 .contact > strong { min-width: 0; overflow-wrap: anywhere; }
 .person { min-width: 0; flex: 1; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; min-height: var(--ui-touch, 44px); }
 .person > div { min-width: 0; }
 .person:hover strong { color: var(--brand-strong); text-decoration: underline; }
-.person :deep(.el-avatar) { flex: none; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand-strong); }
+.person :deep(.el-avatar) { flex: none; border-radius: 50%; background: var(--brand-soft); color: var(--brand-strong); }
 .contact strong { color: var(--ink); font-size: var(--fs-body); font-weight: 650; }
 .contact small { display: block; margin-top: 4px; color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.6; white-space: pre-wrap; }
 .actions { flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
-.actions :deep(.el-button) { min-height: var(--ui-touch, 44px); min-width: var(--ui-touch, 44px); margin: 0; font-size: var(--fs-sm); }
+.actions :deep(.el-button) { min-height: var(--ui-control); min-width: 70px; margin: 0; font-size: var(--fs-sm); border-radius: var(--r-pill); }
 @media (max-width: 600px) {
-  .directory { padding: 8px 12px 14px; }
-  .directory :deep(.el-tabs__item) { padding-inline: 12px; }
-  .contact { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; }
-  .actions { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 8px; }
-  .actions :deep(.el-button) { flex: 1 1 90px; }
+  .directory { padding: 8px 14px 12px; }
+  .directory :deep(.el-tabs__item) { padding-inline: 10px; font-size: var(--fs-sm); }
+  .contact { flex-wrap: wrap; gap: 8px; padding-block: 12px; }
+  .person { flex-basis: 145px; }
+  .actions { margin-left: auto; }
+  .actions :deep(.el-button) { min-width: 52px; min-height: var(--ui-touch); }
   .search-form { gap: 8px; }
 }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <AuthCampusShell compact-text="设置你的正式密码">
     <div class="change-password">
-      <h1>设置新密码</h1>
+      <h1 class="campus-heading">设置新密码</h1>
       <p>你使用临时密码登录。请设置新密码，然后重新登录。</p>
       <el-form label-position="top" @submit.prevent="submit">
         <el-form-item label="临时密码">
@@ -71,5 +71,5 @@ p { margin: 0 0 20px; color: var(--ink-2); font-size: var(--fs-sm); line-height:
 [role="alert"] { color: var(--error); background: var(--error-soft); padding: 10px 12px; border-radius: var(--r-sm); }
 .change-password :deep(.el-form-item__label) { color: var(--ink-2); font-weight: 600; }
 .change-password :deep(.el-input__wrapper), .change-password :deep(.el-button) { min-height: var(--ui-touch); }
-@media(max-width: 640px) { .change-password :deep(.el-form > .el-button) { width: 100%; margin: 0 0 8px; } }
+.change-password :deep(.el-form > .el-button) { width: 100%; margin: 0 0 10px; border-radius: var(--r-pill); }
 </style>

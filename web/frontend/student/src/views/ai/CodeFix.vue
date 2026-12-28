@@ -1,10 +1,10 @@
 <template>
-  <WtPageHeader title="AI 代码诊所" subtitle="粘贴报错，智能定位问题根因" eyebrow="AI 学习" />
+  <StudyHeader title="代码纠错" />
 
   <div class="codefix">
     <div class="panel left">
       <div class="panel-head">
-        <h3>💻 代码纠错</h3>
+        <h2><span aria-hidden="true">&lt;/&gt;</span> 代码编辑区</h2>
         <div class="ops">
           <el-select v-model="language" aria-label="代码语言" style="width: 130px">
             <el-option v-for="l in languages" :key="l" :label="l" :value="l" />
@@ -15,7 +15,7 @@
       <el-input
         v-model="extra"
         aria-label="补充报错说明"
-        placeholder="补充说明（报错信息等，可空）"
+        placeholder="粘贴报错信息或说明预期结果（可选）"
         style="margin-bottom: 8px"
       />
       <!-- Monaco 代码编辑器 -->
@@ -24,25 +24,30 @@
           v-if="editorReady"
           v-model:value="code"
           :language="monacoLang"
-          theme="vs"
-          :options="{ fontSize: 14, minimap: { enabled: false }, automaticLayout: true }"
+          :theme="dark ? 'vs-dark' : 'vs'"
+          :options="{ fontSize: 14, minimap: { enabled: false }, automaticLayout: true, padding: { top: 16 }, scrollBeyondLastLine: false, lineNumbersMinChars: 2, wordWrap: 'on', wrappingIndent: 'same' }"
         />
-        <textarea v-else v-model="code" class="plain-code-editor" aria-label="代码编辑区" wrap="off" spellcheck="false" @focus="plainEditorInUse = true"></textarea>
+        <textarea v-else v-model="code" class="plain-code-editor" aria-label="代码编辑区" wrap="soft" autocapitalize="off" autocorrect="off" spellcheck="false" @focus="plainEditorInUse = true"></textarea>
       </div>
       <p v-if="!editorReady" class="editor-note">{{ editorFailed ? '已使用基础编辑器，代码输入和纠错功能可正常使用。' : '可直接输入代码，无需等待编辑器加载。' }}</p>
     </div>
     <div class="panel right">
-      <div class="panel-head"><h3>📋 纠错结果</h3></div>
-      <div v-if="fixing" class="loading-box" role="status" v-loading="true" element-loading-text="AI 正在分析代码…" />
+      <div class="panel-head"><h2>纠错结果</h2></div>
+      <StudyProgress v-if="fixing" class="loading-box" message="正在检查代码…" />
       <div v-else-if="result" class="result md-body" v-html="renderMarkdown(result)" />
-      <el-empty v-else description="提交含错误的代码，AI 将给出错误定位与修复建议" :image-size="100" />
+      <div v-else class="waiting">
+        <img src="./reading.svg" alt="" />
+        <h3>哪一行没跑通？</h3>
+        <p>选择语言并贴入代码，点击「开始纠错」。<br />问题位置和修改建议会显示在这里。</p>
+      </div>
     </div>
   </div>
 </template>
 
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
-import WtPageHeader from '../../components/wt/WtPageHeader.vue'
+import StudyHeader from './StudyHeader.vue'
+import StudyProgress from './components/StudyProgress.vue'
 import { VueMonacoEditor, loader } from '@guolao/vue-monaco-editor'
 import { loadCodeEditor, cancelCodeEditorLoad } from '../../utils/code-editor'
 import { codeFix } from '../../api/ai'
@@ -57,12 +62,46 @@ const result = ref('')
 const editorReady = ref(false)
 const editorFailed = ref(false)
 const plainEditorInUse = ref(false)
+const dark = ref(document.documentElement.dataset.theme === 'dark')
+const themeObserver = new MutationObserver(() => {
+  dark.value = document.documentElement.dataset.theme === 'dark'
+})
 let disposed = false
+let cancelStyleWait
+
+// Monaco's AMD loader resolves before the editor stylesheet. Until it is applied,
+// keep the usable plain editor instead of showing Monaco's unstyled IME textarea.
+function waitForEditorStyles() {
+  const link = document.querySelector('link[rel="stylesheet"][href$="/editor/editor.main.css"]')
+  if (link?.sheet) return Promise.resolve()
+  if (!link) return Promise.reject(new Error('编辑器样式不可用'))
+
+  return new Promise((resolve, reject) => {
+    const finish = (error) => {
+      clearTimeout(timer)
+      link.removeEventListener('load', ready)
+      link.removeEventListener('error', failed)
+      cancelStyleWait = undefined
+      if (error) reject(error)
+      else resolve()
+    }
+    const ready = () => finish()
+    const failed = () => finish(new Error('编辑器样式加载失败'))
+    const timer = setTimeout(failed, 8000)
+    cancelStyleWait = () => finish(new Error('取消编辑器加载'))
+    link.addEventListener('load', ready)
+    link.addEventListener('error', failed)
+  })
+}
+
 onMounted(() => {
-  loadCodeEditor().then(monaco => {
-    if (disposed) return
+  themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  loadCodeEditor().then(async monaco => {
+    if (disposed || plainEditorInUse.value) return
+    await waitForEditorStyles()
+    if (disposed || plainEditorInUse.value) return
     loader.config({ monaco })
-    if (!plainEditorInUse.value) editorReady.value = true
+    editorReady.value = true
   }).catch((error) => {
     // 资源不可用 / 超时 / 离开页面都降级为 textarea，且不产生未处理 rejection。
     if (!disposed) {
@@ -74,7 +113,12 @@ onMounted(() => {
     }
   })
 })
-onBeforeUnmount(() => { disposed = true; cancelCodeEditorLoad() })
+onBeforeUnmount(() => {
+  disposed = true
+  themeObserver.disconnect()
+  cancelStyleWait?.()
+  cancelCodeEditorLoad()
+})
 
 // Monaco 语言 id 映射（c/cpp 均为 cpp）
 const monacoLang = computed(() => {
@@ -101,13 +145,19 @@ async function fix() {
 </script>
 
 <style scoped>
-.codefix { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; height: clamp(530px, calc(100dvh - 260px), 920px); min-width: 0; }
-.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
+.codefix { display: grid; grid-template-columns: minmax(0, 1.24fr) minmax(0, 1fr); gap: 20px; height: clamp(530px, calc(100dvh - var(--campus-header-height) - 124px), 920px); min-width: 0; }
+.panel { display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; padding: 20px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line); }
-.panel-head h3 { font-size: var(--fs-h3); color: var(--ink); }
+.panel-head h2 { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; font-size: var(--fs-h3); color: var(--ink); }
+.panel-head h2 span { font: 700 17px var(--font-mono); color: var(--brand); }
+.waiting { flex: 1; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; }
+.waiting img { width: 136px; }
+.waiting h3 { font-size: var(--fs-h3); }
+.waiting p { color: var(--ink-3); font-size: var(--fs-sm); line-height: 1.7; }
 .ops { display: flex; align-items: center; flex-wrap: wrap; min-width: 0; gap: 8px; }
 .ops :deep(.el-select__wrapper), .ops :deep(.el-button), .left > :deep(.el-input .el-input__wrapper) { min-height: var(--ui-control); }
 .ops :deep(.el-button--primary:not(.is-disabled)) {
+  border-radius: var(--r-pill);
   --el-button-bg-color: var(--brand);
   --el-button-border-color: var(--brand);
   --el-button-text-color: var(--brand-ink);
@@ -117,12 +167,10 @@ async function fix() {
  }
 .editor-box { display: flex; flex: 1; min-height: 280px; min-width: 0; overflow: hidden; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); }
 .editor-box:focus-within { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand-soft); }
-.plain-code-editor { width: 100%; height: 100%; min-height: 280px; flex: 1; min-width: 0; display: block; resize: none; overflow: auto; white-space: pre; border: 0; outline: none; padding: 16px; background: var(--surface-2); color: var(--ink); font: 14px/1.75 var(--font-mono); tab-size: 2; }
+.plain-code-editor { width: 100%; height: 100%; min-height: 280px; flex: 1; min-width: 0; display: block; resize: none; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; border: 0; outline: none; padding: 16px; background: var(--surface-2); color: var(--ink); font: 14px/1.75 var(--font-mono); tab-size: 2; }
 .editor-note { margin-top: 10px; color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.6; overflow-wrap: anywhere; }
-.loading-box { flex: 1; min-height: 200px; border-radius: var(--r-sm); background: var(--surface-2); }
+.loading-box { flex: 1; }
 .result { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 0 4px 10px 0; }
-.right :deep(.el-empty) { flex: 1; justify-content: center; padding: 24px 12px; }
-.right :deep(.el-empty__description) { text-align: center; line-height: 1.65; }
 
 .result { min-width: 0; max-width: 100%; color: var(--ink); overflow-wrap: anywhere; line-height: 1.75; font-size: var(--fs-sm); }
 .result :deep(h1), .result :deep(h2), .result :deep(h3) { margin: 16px 0 8px; line-height: 1.4; }
@@ -150,6 +198,7 @@ async function fix() {
   .panel { padding: 16px; }
   .editor-box { height: clamp(300px, 46dvh, 480px); flex: none; }
   .right { min-height: 260px; }
+  .waiting img { width: 94px; }
 }
 @media(max-width: 640px) {
   .panel { padding: 14px; }

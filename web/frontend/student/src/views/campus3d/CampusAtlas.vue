@@ -283,7 +283,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <div class="atlas-heading">
           <div>
             <small>厦门理工学院 · 集美校区</small>
-            <h2>全校地图</h2>
+            <h2 class="campus-heading">全校地图</h2>
           </div>
           <button class="chip" @click="here">我的位置</button>
         </div>
@@ -543,7 +543,7 @@ onBeforeUnmount(() => observer?.disconnect())
   color: #487568;
 }
 .atlas-heading h2 {
-  font-family: 'Songti SC', serif;
+  color: #153f2e;
   margin: 3px 0 0;
   font-size: 26px;
 }

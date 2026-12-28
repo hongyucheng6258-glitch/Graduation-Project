@@ -1,5 +1,5 @@
 <template>
-  <AssistantShell class="student-assistant" ref="assistantShell" v-model:mode="tab" v-model:question="question" :tabs="sceneTabs"
+  <AssistantShell class="student-assistant" :data-scene="tab" ref="assistantShell" v-model:mode="tab" v-model:question="question" :tabs="sceneTabs"
     :title="sceneTitle" :subtitle="sceneSubtitle" :sessions="sessions" :active-id="currentSession?.id"
     :placeholder="placeholder" :prompts="!messages.length && tab !== 'pdf' ? quickPrompts : []"
     :empty-title="!messages.length && !asking && !switching ? welcomeTitle : ''" :empty-description="welcomeDescription"
@@ -25,7 +25,7 @@
           <el-button :loading="pdfUploading">上传PDF课件</el-button>
         </el-upload>
         <span v-if="pdfDoc" class="pdf-info">{{ pdfDoc.fileName }}（{{ pdfDoc.status === 1 ? pdfDoc.pageCount + ' 页，' : '' }}{{ pdfIndexLabel }}）</span>
-        <span v-else class="pdf-tip">上传文本型PDF后可针对文档内容提问</span>
+        <span v-else class="pdf-tip">上传可选中文字的 PDF，向课件提问。</span>
         <el-button v-if="pdfIndex?.state === 'PAUSED'" text @click="refreshPdf">刷新状态</el-button>
         <el-button v-else-if="pdfDoc?.status === 2 && pdfDoc.attempts" text @click="retryParse">重试解析</el-button>
         <el-button v-else-if="pdfIndex?.state === 'FAILED'" text @click="startPdfIndex(pdfDoc)">重试索引</el-button>
@@ -34,7 +34,7 @@
     </template>
     <template v-for="(m, i) in messages" :key="i">
       <AssistantBubble :role="m.role" :content="m.content" :streaming="m.streaming"
-        :render-markdown="renderMarkdown" :nickname="userStore.userInfo?.nickname || '我'" :user-avatar="userStore.userInfo?.avatar" />
+        :render-markdown="renderMarkdown" :nickname="userStore.userInfo?.nickname || '我'" :user-avatar="campusAvatar(userStore.userInfo?.avatar, userStore.userInfo?.nickname)" />
       <div v-if="m.source === 'faq'" class="faq-badge">标准答案 · FAQ</div>
       <AssistantCard v-if="m.guideUnavailable">
         <div class="guide-fallback-links" aria-label="继续使用校园服务">
@@ -110,6 +110,7 @@ import PublishDraftCard from './PublishDraftCard.vue'
 import IdleGuideCards from '../../components/IdleGuideCards.vue'
 import SignupConflictNotice from '../activity/components/SignupConflictNotice.vue'
 import WtEmptyState from '../../components/wt/WtEmptyState.vue'
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import { useUserStore } from '../../store/user'
 import { usePdfSession } from './usePdfSession'
 import * as aiApi from '../../api/ai'
@@ -158,12 +159,12 @@ const sceneTabs = [
   { value: 'pdf', label: 'PDF问答' }
 ]
 
-const sceneTitle = computed(() => tab.value === 'pdf' ? 'PDF 问答' : tab.value === 'guide' ? 'AI 校园向导' : 'AI 自由对话')
+const sceneTitle = computed(() => tab.value === 'pdf' ? 'PDF 问答' : tab.value === 'guide' ? 'AI 校园向导' : 'AI 答疑')
 const sceneSubtitle = computed(() => tab.value === 'guide'
   ? (capabilities.value.enabled ? '查活动、校园资料和闲置，生成发布草稿' : '实时校园数据问答') : '学习助手')
-const welcomeTitle = computed(() => tab.value === 'pdf' ? '和课件聊一聊' : tab.value === 'guide' ? '想了解校园的什么？' : '今天想聊点什么？')
+const welcomeTitle = computed(() => tab.value === 'pdf' ? '和课件聊一聊' : tab.value === 'guide' ? '想了解校园的什么？' : '今天学到哪儿了？')
 const welcomeDescription = computed(() => tab.value === 'pdf' ? '上传 PDF 课件，或从历史会话继续提问。'
-  : tab.value === 'guide' ? sceneSubtitle.value : '可以问一道题、梳理知识点，也可以从下面的问题开始。')
+  : tab.value === 'guide' ? sceneSubtitle.value : '发来卡住你的那一步，或者选一个问题开始。')
 const placeholder = computed(() => tab.value === 'pdf' ? '针对 PDF 文档内容提问…'
   : tab.value === 'guide' ? '问问校园，例如周末有什么活动？' : '输入你的问题，按回车发送')
 
@@ -357,7 +358,7 @@ async function send() {
   const onError = (code, message) => {
     if (!isCurrent()) return
     msg.streaming = false
-    msg.content = msg.content || `⚠️ ${message}`
+    msg.content = msg.content || message
     const action = responseAction(code)
     if (action === 'login') {
       handleAuthExpired(router, router.currentRoute.value.fullPath)
@@ -567,18 +568,19 @@ function scrollBottom() {
 <style scoped>
 /* Student-only workbench: shared assistant components keep their rendering and behavior. */
 .student-assistant {
-  grid-template-columns: 240px minmax(0, 1fr);
+  grid-template-columns: 232px minmax(0, 1fr);
+  height: max(400px, calc(100dvh - var(--campus-header-height) - 52px));
   min-height: min(470px, calc(100dvh - 132px));
   border-radius: var(--r-lg);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
 }
 .student-assistant :deep(.ai-side) {
-  padding: 14px 12px; background: var(--surface-2);
+  padding: 20px 15px; background: var(--paper);
   border-inline-end: 1px solid var(--line);
 }
 .student-assistant :deep(.new-btn) {
-  min-height: var(--ui-touch, 44px); padding: 8px 12px; border-radius: var(--r-sm);
+  min-height: var(--ui-touch, 44px); padding: 8px 12px; border-radius: var(--r-pill);
   text-align: center; background: var(--brand); border-color: var(--brand); color: var(--brand-ink);
 }
 .student-assistant :deep(.new-btn:not(:disabled):hover) { background: var(--brand-strong); color: var(--brand-ink); }
@@ -587,45 +589,55 @@ function scrollBottom() {
 .student-assistant :deep(.ai-session) { min-width: 0; padding-right: 2px; margin-bottom: 3px; }
 .student-assistant :deep(.session-select) { min-height: var(--ui-touch, 44px); padding: 7px 8px; font-size: var(--fs-sm); }
 .student-assistant :deep(.s-title) { white-space: normal; overflow-wrap: anywhere; }
-.student-assistant :deep(.ai-session.active) { box-shadow: inset 3px 0 var(--brand); }
+.student-assistant :deep(.ai-session.active) { border-radius: var(--r-sm); background: var(--brand-soft); }
 .s-more { display: grid; place-items: center; width: var(--ui-touch, 44px); height: var(--ui-touch, 44px); color: var(--ink-3); cursor: pointer; border-radius: var(--r-sm); }
 .s-more:hover { background: var(--surface-3); color: var(--ink); }
 .s-more svg { width: 18px; height: 18px; }
-.student-assistant :deep(.ai-top) { flex: none; padding: 12px 18px; gap: 8px 14px; background: var(--surface); }
+.student-assistant :deep(.ai-top) { flex: none; padding: 14px 24px; gap: 8px 14px; background: var(--surface); }
 .student-assistant :deep(.ai-top__meta) { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
-.student-assistant :deep(.ai-top__meta h1) { font-size: var(--fs-h3); line-height: 1.35; }
+.student-assistant :deep(.ai-top__meta h1) { font-size: 20px; line-height: 1.35; }
 .student-assistant :deep(.ai-top__meta p) { font-size: var(--fs-xs); line-height: 1.45; }
-.student-assistant :deep(.ai-top__tools) { flex: none; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
-.student-assistant :deep(.wt-tab) { min-height: var(--ui-touch, 44px); padding: 6px 12px; font-size: var(--fs-sm); border-radius: var(--r-xs); }
-.student-assistant :deep(.wt-tab[aria-selected='true']) { background: var(--surface); color: var(--brand-strong); box-shadow: var(--shadow-sm); }
-
+.student-assistant :deep(.ai-top__tools) { flex: none; gap: 8px; }
+.student-assistant :deep(.wt-tab) { position: relative; min-height: 44px; padding: 6px 12px; font-size: var(--fs-sm); border-radius: var(--r-xs); }
+.student-assistant :deep(.wt-tab[aria-selected='true']) { background: transparent; color: var(--brand); font-weight: 700; }
+.student-assistant :deep(.wt-tab[aria-selected='true']::after) {
+  content: ''; position: absolute; width: 29px; bottom: 1px; left: 50%; transform: translateX(-50%); height: 6px;
+  background: var(--brand); clip-path: polygon(0 70%, 24% 18%, 77% 0%, 97% 30%, 90% 40%, 100% 68%, 56% 60%, 10% 100%);
+}
 .student-assistant :deep(.ai-main) { min-height: 0; background: var(--surface); }
 .student-assistant :deep(.ai-workspace--welcome) { justify-content: stretch; }
 .student-assistant :deep(.ai-chat) { flex: 1 1 auto; min-height: 0; padding: 18px 24px; overscroll-behavior: contain; scrollbar-gutter: stable; }
 .student-assistant :deep(.ai-chat__inner) { width: min(100%, 780px); }
 .student-assistant :deep(.ai-chat__inner--welcome) { min-height: 100%; align-content: center; gap: var(--s-4); }
 .student-assistant :deep(.ai-welcome) { padding: 12px 16px 4px; max-width: 560px; }
-.student-assistant :deep(.ai-orb) { width: 52px; height: 52px; margin-bottom: 16px; border: 1px solid var(--brand-line); background: linear-gradient(140deg, var(--campus-leaf-soft), var(--brand-soft)); }
-.student-assistant :deep(.ai-welcome h2) { font-family: var(--font-display); font-size: clamp(23px, 3vw, 31px); font-weight: 650; }
-.student-assistant :deep(.ai-welcome p) { margin-top: 8px; font-size: var(--fs-body); line-height: 1.65; }
-.student-assistant :deep(.quick-prompts) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 660px); gap: 9px; }
-.student-assistant :deep(.quick-prompt) { min-height: var(--ui-touch, 44px); padding: 11px 14px; text-align: start; font-size: var(--fs-sm); line-height: 1.5; overflow-wrap: anywhere; border-radius: var(--r-sm); background: var(--surface-2); }
+.student-assistant :deep(.ai-orb) { width: 148px; max-height: 13dvh; height: 94px; margin-bottom: 14px; background: url("./reading.svg") center/contain no-repeat; }
+.student-assistant :deep(.ai-orb svg) { display: none; }
+.student-assistant[data-scene="guide"] :deep(.ai-orb) { width: min(230px, 100%); background: url("/images/campus/map.webp") 92% center/cover no-repeat; border-radius: 45% 55% 62% 38% / 46% 43% 57% 54%; }
+.student-assistant :deep(.ai-welcome h2) { letter-spacing: -.02em; font-size: clamp(22px, 2.5vw, 28px); font-weight: 700; }
+.student-assistant :deep(.ai-welcome p) { margin-top: 8px; font-size: var(--fs-sm); line-height: 1.65; color: var(--ink-3); }
+.student-assistant :deep(.quick-prompts) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 628px); gap: 8px 14px; margin: 8px 0; }
+.student-assistant :deep(.quick-prompt) {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  min-height: 46px; padding: 10px 16px; text-align: start; font-size: var(--fs-sm); line-height: 1.5;
+  overflow-wrap: anywhere; border: none; border-radius: 14px 14px 14px 3px; background: var(--surface-2);
+}
+.student-assistant :deep(.quick-prompt::after) { content: '↗'; color: var(--brand); }
 .student-assistant :deep(.quick-prompt:last-child:nth-child(odd)) { grid-column: 1 / -1; }
 .student-assistant :deep(.ai-composer) {
   width: min(100%, 830px); flex-shrink: 0; padding: 10px 24px max(12px, env(safe-area-inset-bottom));
   background: var(--surface);
 }
-.student-assistant :deep(.ai-input) { min-height: 64px; padding: 9px; border-radius: var(--r-md); background: var(--surface); }
+.student-assistant :deep(.ai-input) { min-height: 70px; padding: 10px 12px; align-items: center; border-radius: 23px; background: var(--paper); box-shadow: none; }
 .student-assistant :deep(.ai-input:focus-within) { box-shadow: 0 0 0 3px var(--brand-soft); }
 .student-assistant :deep(.ai-input textarea) { min-height: var(--ui-touch, 44px); max-height: 124px; padding: 10px 6px; font-size: var(--fs-body); line-height: 1.5; }
-.student-assistant :deep(.send) { width: var(--ui-touch, 44px); height: var(--ui-touch, 44px); border-radius: var(--r-sm); }
+.student-assistant :deep(.send) { width: var(--ui-touch, 44px); height: var(--ui-touch, 44px); border-radius: 50%; }
 .student-assistant :deep(.send svg) { width: 20px; height: 20px; }
 .student-assistant :deep(.ai-footnote) { font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.4; }
 
 /* Message typography and code/table scroll are scoped to this workbench. */
 .student-assistant :deep(.bubble-row) { margin: 16px 0; gap: 12px; }
 .student-assistant :deep(.avatar) { width: 36px; height: 36px; font-weight: 650; }
-.student-assistant :deep(.ai-avatar) { color: var(--campus-leaf); background: var(--campus-leaf-soft); }
+.student-assistant :deep(.ai-avatar) { font-size: 0; color: transparent; background: url("/favicon.svg") center/92% no-repeat; }
 .student-assistant :deep(.bubble) { font-size: var(--fs-body); line-height: 1.75; }
 .student-assistant :deep(.bubble.user) { border-radius: 16px 5px 16px 16px; padding: 10px 14px; max-width: min(84%, 620px); }
 .student-assistant :deep(.bubble.assistant) { flex: 1; min-width: 0; max-width: calc(100% - 48px); }
@@ -671,7 +683,7 @@ function scrollBottom() {
 .student-assistant :deep(.ai-confirm) { width: min(calc(100% - 48px), 560px); margin: 0 0 14px 48px; padding: 14px 16px; border: 1px solid var(--line); border-inline-start: 3px solid var(--campus-leaf); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
 .student-assistant :deep(.assistant-card--wide) { width: min(calc(100% - 48px), 720px); }
 .student-assistant :deep(.ai-confirm > strong) { display: block; color: var(--ink); font-size: var(--fs-body); font-weight: 650; }
-.student-assistant :deep(.idle-appointment-card), .student-assistant :deep(.activity-confirm-card) { border-color: var(--brand-line); border-inline-start-color: var(--brand); }
+.student-assistant :deep(.idle-appointment-card), .student-assistant :deep(.activity-confirm-card) { border-color: var(--brand-line); background: var(--paper); border-inline-start-color: var(--brand); }
 .student-assistant :deep(.ai-confirm .el-button) { min-height: var(--ui-touch, 44px); }
 .student-assistant :deep(.ai-confirm [role="status"]) { color: var(--ink-2); font-size: var(--fs-sm); }
 .student-assistant :deep(.ai-confirm a) { display: inline-flex; align-items: center; min-height: var(--ui-touch, 44px); color: var(--brand-strong); font-size: var(--fs-sm); font-weight: 550; overflow-wrap: anywhere; }
@@ -699,7 +711,7 @@ function scrollBottom() {
 /* Small or keyboard-shortened viewport: only the message area scrolls; composer remains reachable. */
 :global(.room-page-host .student-assistant) { height: calc(100dvh - 190px); min-height: min(420px, calc(100dvh - 190px)); }
 @media (max-width: 900px) {
-  .student-assistant { grid-template-columns: minmax(0, 1fr); min-height: min(430px, calc(100dvh - 112px)); }
+  .student-assistant { height: max(400px, calc(100dvh - var(--campus-header-height) - 30px)); grid-template-columns: minmax(0, 1fr); min-height: min(430px, calc(100dvh - 112px)); }
   .student-assistant :deep(.history-toggle) { width: var(--ui-touch, 44px); height: var(--ui-touch, 44px); }
   .student-assistant :deep(.ai-side.history-open) { width: min(88%, 280px); box-shadow: var(--shadow-lg); }
   .student-assistant :deep(.history-scrim) { background: rgba(15, 23, 42, .45); }
@@ -709,13 +721,16 @@ function scrollBottom() {
 }
 @media (max-width: 540px) {
   .student-assistant { border-radius: var(--r-md); }
+  .student-assistant :deep(.ai-top) { padding: 6px 10px; row-gap: 0; }
   .student-assistant :deep(.ai-top__meta) { flex: 1 1 0; }
+  .student-assistant :deep(.ai-top__meta h1) { font-size: 17px; }
+  .student-assistant :deep(.ai-top__meta p) { display: none; }
   .student-assistant :deep(.ai-top__tools) { width: 100%; margin-inline-start: 0; flex: 1 1 100%; }
   .student-assistant :deep(.wt-tab) { flex: 1 1 auto; padding-inline: 6px; font-size: var(--fs-xs); }
   .student-assistant :deep(.quick-prompts) { grid-template-columns: minmax(0, 1fr); gap: 7px; }
   .student-assistant :deep(.quick-prompt) { padding: 8px 11px; }
   .student-assistant :deep(.ai-welcome) { padding: 5px 8px 2px; }
-  .student-assistant :deep(.ai-orb) { width: 42px; height: 42px; margin-bottom: 10px; }
+  .student-assistant :deep(.ai-orb) { width: 96px; height: 60px; margin-bottom: 10px; }
   .student-assistant :deep(.ai-chat__inner--welcome) { align-content: start; gap: 12px; }
   .student-assistant :deep(.ai-input textarea) { font-size: 16px; max-height: 96px; }
   .student-assistant :deep(.ai-input) { min-height: 60px; padding: 7px; }
@@ -731,6 +746,7 @@ function scrollBottom() {
   .pdf-bar { padding: 8px 12px; }
 }
 @media (max-height: 570px) {
+  .student-assistant :deep(.ai-orb) { display: none; }
   .student-assistant :deep(.ai-chat__inner--welcome) { align-content: start; }
   .student-assistant :deep(.ai-composer) { padding-top: 6px; }
   .student-assistant :deep(.ai-input textarea) { max-height: 80px; }

@@ -11,7 +11,7 @@
       <template v-if="wq">
         <!-- 题目区 -->
         <div class="sec">
-          <div class="sec-title">📌 题目</div>
+          <div class="sec-title">题目</div>
           <div class="q-text">{{ wq.question }}</div>
           <img v-if="wq.questionImage" :src="wq.questionImage" class="q-img" alt="题目图片" loading="lazy" decoding="async" />
           <div class="q-tags">
@@ -25,7 +25,7 @@
 
         <!-- 我的错误 -->
         <div class="sec">
-          <div class="sec-title">✍️ 我的错误</div>
+          <div class="sec-title">我的错误</div>
           <template v-if="wq.myAnswer || wq.correctAnswer || wq.analysis">
             <p class="kv"><b>我的答案：</b>{{ wq.myAnswer || '（未填写）' }}</p>
             <p class="kv"><b>正确答案：</b>{{ wq.correctAnswer || '（未填写）' }}</p>
@@ -36,7 +36,7 @@
 
         <!-- AI 辅助：智能整理状态 + 讲解 -->
         <div class="sec">
-          <div class="sec-title">🤖 AI 辅助</div>
+          <div class="sec-title">AI 辅助</div>
           <div v-if="wq.analyzeStatus === 1" class="ai-line">
             <span class="ai-status failed">暂未完成智能整理</span>
             <el-button size="small" link type="primary" :loading="analyzing" @click="retryAnalyze">重新整理</el-button>
@@ -47,7 +47,7 @@
           </div>
           <div class="ai-line">
             <el-button size="small" type="primary" plain :loading="explaining" @click="explain">
-              🤖 AI 讲解这道题
+              AI 讲解这道题
             </el-button>
             <el-button size="small" plain @click="emit('quiz', wq)">生成同类题</el-button>
           </div>
@@ -60,7 +60,7 @@
 
         <!-- 复习反馈 -->
         <div class="sec">
-          <div class="sec-title">🔁 本次复习反馈</div>
+          <div class="sec-title">本次复习反馈</div>
           <p class="hint">可以看着正确答案回忆，然后选择掌握程度；系统将自动安排下次复习。</p>
           <el-input
             v-model="userAnswer"
@@ -78,7 +78,7 @@
               :aria-pressed="level === lv.value"
               @click="level = lv.value"
             >
-              <span class="lv-icon">{{ lv.icon }}</span>
+              <span class="lv-icon" aria-hidden="true"><i v-for="n in 4" :key="n" :class="{ filled: n <= lv.value + 1 }"></i></span>
               <span class="lv-label">{{ lv.label }}</span>
               <span class="lv-desc">{{ lv.desc }}</span>
             </button>
@@ -224,7 +224,8 @@ function finish() {
 </script>
 
 <style scoped>
-.sec { margin-bottom: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
+.sec { margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px dashed var(--line-strong); }
+.sec:first-child { padding: 16px; border: 0; border-radius: var(--r-md); background: var(--campus-leaf-soft); }
 .sec-title { font-weight: 650; margin-bottom: 10px; color: var(--ink); font-size: var(--fs-body); }
 .q-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; margin-bottom: 10px; color: var(--ink); font-size: var(--fs-body); }
 .q-img { max-width: 100%; max-height: 220px; border-radius: var(--r-sm); margin-bottom: 8px; }
@@ -241,7 +242,11 @@ function finish() {
 .level-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); cursor: pointer; text-align: left; min-height: 68px; transition: border-color .18s, background .18s; }
 .level-btn:hover { border-color: var(--brand); }
 .level-btn.active { border-color: var(--brand); background: var(--brand-soft); }
-.lv-icon { font-size: 18px; }
+.lv-icon { display: flex; gap: 4px; margin-bottom: 5px; }
+.lv-icon i { width: 14px; height: 5px; border-radius: 6px; background: var(--line); }
+.lv-icon .filled { background: var(--brand); }
+.level-btn:first-child .filled { background: var(--error); }
+.level-btn:nth-child(2) .filled { background: var(--sun); }
 .lv-label { font-weight: 650; font-size: var(--fs-sm); }
 .lv-desc { font-size: var(--fs-xs); color: var(--ink-3); line-height: 1.45; }
 .result-alert { margin-bottom: 12px; }

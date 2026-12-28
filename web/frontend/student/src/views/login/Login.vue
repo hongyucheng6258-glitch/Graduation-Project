@@ -1,14 +1,14 @@
 <template>
-  <AuthCampusShell compact-text="你好呀，梧桐校园见。">
+  <AuthCampusShell compact-text="今天，校园见。">
     <template #story>
       <h2>课表之外，<br>还有整个校园。</h2>
-      <p class="auth-story-more">找一场喜欢的活动，遇见同频的朋友。</p>
+      <p class="auth-story-more">去看一场演出，或找人打场球。</p>
     </template>
 
     <div class="login-card">
       <div class="auth-form-head">
         <p>学生端</p>
-        <h1>欢迎回来</h1>
+        <h1 class="campus-heading">欢迎回来</h1>
         <span v-if="!phoneEnabled" class="muted">使用学号和密码登录梧桐校园</span>
       </div>
       <div v-if="phoneEnabled" class="login-modes" role="group" aria-label="登录方式">

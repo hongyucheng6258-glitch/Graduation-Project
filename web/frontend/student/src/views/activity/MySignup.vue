@@ -1,11 +1,13 @@
 <template>
   <div class="my-signup record-page">
-    <WtPageHeader title="我的报名" subtitle="查看日程、报名状态和已发布的活动" eyebrow="我的" />
+    <WtPageHeader title="我的报名">
+      <RouterLink class="btn primary" to="/activity">浏览活动</RouterLink>
+    </WtPageHeader>
     <el-card>
       <el-tabs v-model="tab">
         <el-tab-pane label="我的报名" name="signup">
           <div v-loading="loading" class="record-list">
-            <article v-for="row in signups" :key="row.id" class="record-row">
+            <article v-for="row in signups" :key="row.id" class="record-row signup-ticket" :class="{ accepted: row.status === 1 }">
               <header class="record-head">
                 <RouterLink :to="'/activity/detail/' + row.activityId">{{ row.activityTitle }}</RouterLink>
                 <el-tag :type="['warning','success','danger'][row.status]" size="small">{{ ['待审批','已通过','已拒绝'][row.status] }}</el-tag>
@@ -55,7 +57,7 @@
     <!-- 报名管理弹窗 -->
     <el-dialog class="activity-member-dialog" v-model="memberDialog" title="报名管理" width="min(640px, calc(100vw - 24px))" destroy-on-close>
       <template v-if="memberActivity">
-        <div style="margin-bottom: 12px; font-weight: 600">{{ memberActivity.title }}</div>
+        <div class="member-title">{{ memberActivity.title }}</div>
         <el-table :data="members" v-loading="memberLoading" size="small">
           <el-table-column prop="nickname" label="报名人" width="110" />
           <el-table-column prop="remark" label="报名说明" min-width="140" show-overflow-tooltip />
@@ -194,18 +196,29 @@ onMounted(() => {
 <style scoped src="../../styles/records.css" />
 
 <style scoped>
-.my-signup :deep(.el-card) { border-color: var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
-.my-signup :deep(.el-tabs__item) { min-height: var(--ui-touch, 44px); font-size: var(--fs-sm); }
-.record-list { gap: var(--s-3); }
-.record-row { padding: 14px 16px; border-radius: var(--r-sm); background: var(--surface); }
-.record-head > a { display: inline-flex; align-items: center; min-height: var(--ui-control, 40px); overflow-wrap: anywhere; }
-.record-note, .record-meta { font-size: var(--fs-xs); }
-.record-actions .el-button { min-height: var(--ui-touch, 44px); }
+.signup-ticket { position: relative; padding-right: 112px; background: var(--campus-warm); border: none; }
+.signup-ticket.accepted { background: var(--brand-soft); }
+.signup-ticket .record-head > .el-tag {
+  position: absolute; inset: 50% 18px auto auto; transform: translateY(-50%) rotate(-9deg);
+  background: transparent; border: 1.5px solid currentColor; font-weight: 650;
+}
+.signup-ticket .record-head > .el-tag--warning { color: var(--campus-clay); }
+.signup-ticket::before {
+  position: absolute; content: ''; right: 91px; inset-block: 6px;
+  border-right: 1.5px dashed color-mix(in srgb, var(--ink) 22%, transparent);
+}
+.signup-ticket::after {
+  content: ''; position: absolute; right: 84px; top: 0; width: 16px; height: 100%;
+  background: radial-gradient(circle at top, var(--surface) 7px, transparent 8px),
+              radial-gradient(circle at bottom, var(--surface) 7px, transparent 8px);
+}
+.member-title { margin-bottom: 12px; font-weight: 650; }
 .member-pager { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 :global(.activity-member-dialog .el-dialog__body > .el-table) { max-width: 100%; }
 @media (max-width: 640px) {
-  .record-row { padding: 12px; }
-  .my-signup :deep(.el-tabs__item) { padding-inline: 12px; }
-  .record-head > a { min-height: var(--ui-touch, 44px); }
+  .signup-ticket { padding-right: 87px; }
+  .signup-ticket .record-head > .el-tag { right: 11px; padding: 3px 5px; }
+  .signup-ticket::before { right: 73px; }
+  .signup-ticket::after { right: 66px; }
 }
 </style>

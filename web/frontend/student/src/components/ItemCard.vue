@@ -116,8 +116,17 @@ function onError(event) {
   border: 0;
   border-radius: 0;
 }
-.item-card--feed .body { padding: 9px 0 0; }
+.item-card--feed .content-photo { aspect-ratio: 1.47; border-radius: 14px; }
+.item-card--feed .content-photo__image { transition: transform .36s; }
+.item-card--feed:hover .content-photo__image { transform: scale(1.045); }
+.item-card--feed .body { padding: 12px 0 0; }
 .item-card--feed .desc:empty { display: none; }
-.item-card--feed .title { min-height: 0; overflow-wrap: anywhere; line-height: 1.45; }
+.item-card--feed .title { font-size: 17px; text-wrap: balance; min-height: 0; overflow-wrap: anywhere; line-height: 1.45; }
 .item-card--feed .footer { margin-top: 4px; }
+@media (max-width: 640px) {
+  .item-card--feed .content-photo { aspect-ratio: 1.2; border-radius: 12px; }
+  .item-card--feed .content-photo__badge { top: 7px; left: 7px; }
+  .item-card--feed .body { padding: 9px 0 0; }
+  .item-card--feed .title { font-size: 15px; }
+}
 </style>

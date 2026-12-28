@@ -1,28 +1,28 @@
-/* ============================================================
-   梧桐校园 · 设计 Token（V2 蓝白校园风）
-   对齐「前端UI-原型-HTML版」V2 设计体系：校园蓝品牌 + 云白底 +
-   杏色/雾绿点缀，中文优先、无衬线、功能化布局。明/暗双主题。
-   引用方：所有组件与 element-theme.css 均消费这里的变量。
-   ============================================================ */
+/* 梧桐校园 · 校园现场 */
 :root {
-  /* —— 中性 / 表面（云白偏蓝） —— */
-  --paper:        #F6F8FC;
+  --campus-header-height: 78px;
+  --campus-dock-height: 0px;
+  --campus-width: min(1264px, 91%);
+  --sun: #ffb41b;
+  --campus-scribble: polygon(0 58%, 27% 16%, 60% 0%, 96% 11%, 90% 30%, 100% 48%, 44% 61%, 9% 100%, 15% 72%, 0 88%);
+  /* —— 中性 / 表面 —— */
+  --paper:        #FAFBF8;
   --surface:      #FFFFFF;
-  --surface-2:    #F3F6FB;
-  --surface-3:    #EAF0F8;
-  --ink:          #15243F;
-  --ink-2:        #3D506B;
-  --ink-3:        #5C6D85;
-  --line:         rgba(31,59,106,.085);
-  --line-strong:  rgba(31,59,106,.19);
+  --surface-2:    #F2F5F1;
+  --surface-3:    #E9EEE8;
+  --ink:          #1B2822;
+  --ink-2:        #45544D;
+  --ink-3:        #637069;
+  --line:         #E4E9E3;
+  --line-strong:  #CDD6CE;
 
-  /* —— 品牌：校园蓝（智慧 / 连接） —— */
-  --brand:        #2D60E3;
-  --brand-strong: #204EC5;
-  --brand-deep:   #1737A8;
+  /* —— 品牌：梧桐绿 —— */
+  --brand:        #08794D;
+  --brand-strong: #07613E;
+  --brand-deep:   #103F2A;
   --brand-ink:    #FFFFFF;
-  --brand-soft:   #EAF1FF;
-  --brand-line:   #C4D6FB;
+  --brand-soft:   #E7F5EC;
+  --brand-line:   #ADDAC1;
 
   /* —— 强调：杏色（温暖 / 高亮） —— */
   --accent:        oklch(86% 0.055 65);
@@ -31,11 +31,11 @@
   --accent-soft:   oklch(95% 0.025 65);
   --accent-line:   oklch(88% 0.04 65);
 
-  /* —— 雾绿 / 杏色（V2 点缀色，供封面/快捷条使用） —— */
+  /* —— 雾绿 / 杏色（点缀色，供封面/快捷条使用） —— */
   --peach: oklch(94% 0.035 65);
   --sage:  oklch(94% 0.03 155);
 
-  /* 校园编辑视觉：温暖纸感和梧桐绿点缀，仍以校园蓝作为操作主色。 */
+  /* 校园编辑视觉：温暖纸感和梧桐绿点缀，仍以梧桐绿作为操作主色。 */
   --campus-warm: #F9F6EF;
   --campus-leaf: #32654D;
   --campus-leaf-soft: #E6F1E9;
@@ -52,12 +52,12 @@
   --error:      oklch(56% 0.17 20);
   --error-soft: oklch(95% 0.04 20);
 
-  /* —— 信息蓝（AI / 科技感 / 链接） —— */
-  --info:        oklch(55% 0.12 260);
-  --info-strong: oklch(47% 0.13 260);
-  --info-ink:    oklch(99% 0.005 260);
-  --info-soft:   oklch(95% 0.02 260);
-  --info-line:   oklch(87% 0.045 260);
+  /* —— 信息色（AI / 科技感 / 链接） —— */
+  --info:        oklch(49% 0.093 190);
+  --info-strong: oklch(47% 0.13 161);
+  --info-ink:    oklch(99% 0.005 161);
+  --info-soft:   oklch(95% 0.02 161);
+  --info-line:   oklch(87% 0.045 161);
 
   /* —— 成就金（勋章 / 积分 / 打卡） —— */
   --gold:        oklch(75% 0.13 75);
@@ -88,9 +88,9 @@
   --fs-body:.9375rem; --fs-sm:.875rem; --fs-xs:.8125rem; --fs-cap:0.75rem;
 
   /* —— 阴影（克制） —— */
-  --shadow-sm: 0 2px 4px rgba(28,57,110,.025), 0 8px 24px -12px rgba(28,57,110,.09);
-  --shadow-md: 0 8px 28px -8px rgba(28,57,110,.14);
-  --shadow-lg: 0 18px 40px oklch(25% 0.04 265 / .11);
+  --shadow-sm: 0 2px 4px rgba(18,59,39,.025), 0 8px 24px -12px rgba(18,59,39,.09);
+  --shadow-md: 0 8px 28px -8px rgba(18,59,39,.14);
+  --shadow-lg: 0 18px 40px oklch(25% 0.04 161 / .11);
 
   /* —— 缓动 —— */
   --ease-out: cubic-bezier(0.16,1,0.3,1);
@@ -98,23 +98,24 @@
 }
 
 :root[data-theme="dark"] {
-  /* —— 暗色：深墨蓝底 —— */
-  --paper:        oklch(17% 0.02 260);
-  --surface:      oklch(21% 0.025 260);
-  --surface-2:    oklch(26% 0.03 260);
-  --surface-3:    oklch(30% 0.03 260);
-  --ink:          oklch(94% 0.008 250);
-  --ink-2:        oklch(78% 0.015 250);
-  --ink-3:        oklch(66% 0.02 250);
-  --line:         oklch(35% 0.03 255);
-  --line-strong:  oklch(42% 0.03 255);
+  color-scheme: dark;
+  /* —— 暗色：深墨绿底 —— */
+  --paper:        oklch(17% 0.02 161);
+  --surface:      oklch(21% 0.025 161);
+  --surface-2:    oklch(26% 0.03 161);
+  --surface-3:    oklch(30% 0.03 161);
+  --ink:          oklch(94% 0.008 152);
+  --ink-2:        oklch(78% 0.015 152);
+  --ink-3:        oklch(66% 0.02 152);
+  --line:         oklch(35% 0.03 155);
+  --line-strong:  oklch(42% 0.03 155);
 
-  --brand:        oklch(75% 0.12 265);
-  --brand-strong: oklch(68% 0.12 265);
-  --brand-deep:   oklch(55% 0.12 265);
-  --brand-ink:    oklch(16% 0.04 265);
-  --brand-soft:   oklch(30% 0.06 265);
-  --brand-line:   oklch(40% 0.08 265);
+  --brand:        oklch(75% 0.12 161);
+  --brand-strong: oklch(68% 0.12 161);
+  --brand-deep:   oklch(49% 0.093 190);
+  --brand-ink:    oklch(16% 0.04 161);
+  --brand-soft:   oklch(30% 0.06 161);
+  --brand-line:   oklch(40% 0.08 161);
 
   --accent:        oklch(74% 0.06 65);
   --accent-strong: oklch(66% 0.06 60);
@@ -137,11 +138,11 @@
   --error:      oklch(68% 0.17 20);
   --error-soft: oklch(28% 0.06 20);
 
-  --info:        oklch(70% 0.1 260);
-  --info-strong: oklch(78% 0.09 260);
-  --info-ink:    oklch(16% 0.04 260);
-  --info-soft:   oklch(29% 0.06 260);
-  --info-line:   oklch(41% 0.07 260);
+  --info:        oklch(70% 0.1 161);
+  --info-strong: oklch(78% 0.09 161);
+  --info-ink:    oklch(16% 0.04 161);
+  --info-soft:   oklch(29% 0.06 161);
+  --info-line:   oklch(41% 0.07 161);
 
   --gold:        oklch(80% 0.13 75);
   --gold-strong: oklch(85% 0.1 75);

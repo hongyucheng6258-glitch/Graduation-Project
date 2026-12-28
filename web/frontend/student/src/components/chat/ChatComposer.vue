@@ -49,8 +49,8 @@ async function upload({ file }) {
 }
 .composer :deep(.el-upload .el-button) { width: var(--ui-touch); height: var(--ui-touch); color: var(--brand-strong); border-color: var(--brand-line); background: var(--brand-soft); }
 .composer :deep(.el-textarea) { min-width: 0; }
-.composer :deep(.el-textarea__inner) { min-height: var(--ui-touch) !important; border-radius: var(--r-sm); padding: 11px 12px; resize: none; font-size: 16px; color: var(--ink); background: var(--surface-2); line-height: 1.4; }
-.composer > .el-button { min-height: var(--ui-touch); min-width: 56px; padding-inline: 14px; margin: 0; border-radius: var(--r-sm); background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
+.composer :deep(.el-textarea__inner) { min-height: var(--ui-touch) !important; border-radius: var(--r-lg); padding: 11px 17px; resize: none; font-size: 16px; color: var(--ink); background: var(--surface-2); line-height: 1.4; }
+.composer > .el-button { min-height: var(--ui-touch); min-width: 76px; padding-inline: 14px; margin: 0; border-radius: var(--r-pill); background: var(--brand); border-color: var(--brand); color: var(--brand-ink); font-weight: 600; }
 .composer > .el-button:hover:not(.is-disabled) { background: var(--brand-strong); border-color: var(--brand-strong); }
 .composer > .el-button.is-disabled { opacity: .55; }
 @media (max-width: 480px) {

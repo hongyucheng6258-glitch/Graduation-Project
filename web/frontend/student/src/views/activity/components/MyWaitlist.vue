@@ -4,10 +4,10 @@
       <p>暂时无法加载候补记录。</p>
       <el-button @click="load">重试</el-button>
     </div>
-    <article v-for="row in rows" :key="row.id" class="record-row">
+    <article v-for="row in rows" :key="row.id" class="record-row" :class="{ offered: waitlistState(row) === 'OFFERED' }">
       <header class="record-head">
         <RouterLink :to="{ name: 'ActivityDetail', params: { id: row.activityId } }">{{ row.title }}</RouterLink>
-        <el-tag size="small">{{ waitlistLabel(row) }}</el-tag>
+        <el-tag size="small" :type="waitlistState(row) === 'OFFERED' ? 'warning' : 'info'">{{ waitlistLabel(row) }}</el-tag>
       </header>
       <p v-if="waitlistState(row) === 'OFFERED'" class="record-meta">确认截止 {{ formatTime(row.offerUntil) }}</p>
     </article>
@@ -42,3 +42,7 @@ onMounted(load)
 </script>
 
 <style scoped src="../../../styles/records.css" />
+<style scoped>
+.offered { background: var(--campus-warm); border-color: var(--accent-line); }
+.offered .record-meta { color: var(--campus-clay); }
+</style>

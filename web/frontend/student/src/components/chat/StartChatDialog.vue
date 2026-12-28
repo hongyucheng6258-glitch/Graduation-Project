@@ -25,7 +25,7 @@
         >
           <el-option v-for="user in options" :key="user.id" :value="user.id" :label="user.nickname || '校园同学'">
             <div class="option">
-              <el-avatar :size="24" :src="user.avatar">{{ user.nickname?.charAt(0) }}</el-avatar>
+              <el-avatar :size="24" :src="campusAvatar(user.avatar, user.nickname)">{{ user.nickname?.charAt(0) }}</el-avatar>
               <span>{{ user.nickname || '校园同学' }}</span>
             </div>
           </el-option>
@@ -42,6 +42,7 @@
 </template>
 
 <script setup>
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { createGroup, searchChatUsers } from '../../api/chat'
@@ -124,11 +125,16 @@ async function submit() {
 </script>
 
 <style scoped>
-.el-radio-group { margin-bottom: 18px; }
+.el-radio-group { display: flex; margin-bottom: 20px; border-radius: var(--r-pill); padding: 4px; background: var(--surface-2); }
+.el-radio-group :deep(.el-radio-button) { flex: 1; }
+.el-radio-group :deep(.el-radio-button .el-radio-button__inner) { width: 100%; justify-content: center; background: transparent; border: none; border-radius: var(--r-pill); color: var(--ink-3); box-shadow: none; }
+.el-radio-group :deep(.el-radio-button.is-active .el-radio-button__inner) { background: var(--surface); color: var(--brand); font-weight: 650; box-shadow: var(--shadow-sm); }
 .el-radio-group :deep(.el-radio-button__inner) { display: inline-flex; align-items: center; min-height: var(--ui-touch); padding-inline: 16px; }
 .el-select { width: 100%; }
 .el-select :deep(.el-select__wrapper), :deep(.el-input__wrapper) { min-height: var(--ui-touch); }
 .option { display: flex; align-items: center; gap: 8px; }
+.option .el-avatar { flex: none; }
+.option > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; padding-top: 4px; gap: 8px; }
 .actions :deep(.el-button) { min-height: var(--ui-touch); margin-left: 0; }
 </style>

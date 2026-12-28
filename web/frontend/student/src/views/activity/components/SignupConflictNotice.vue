@@ -52,6 +52,7 @@ function overlapText(seconds) {
 <style scoped>
 .signup-conflict { font-size: 0.875rem; }
 .signup-conflict:not(:empty) { margin-bottom: 12px; }
-.signup-conflict ul { margin: 4px 0; padding-inline-start: 1.25rem; }
+.signup-conflict :deep(.el-alert) { border-radius: 13px; padding: 12px 14px; }
+.signup-conflict ul { margin: 8px 0; padding-inline-start: 1rem; list-style: disc; overflow-wrap: anywhere; }
 .signup-conflict p { margin: 4px 0; }
 </style>

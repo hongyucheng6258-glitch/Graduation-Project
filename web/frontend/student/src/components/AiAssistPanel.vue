@@ -1,8 +1,8 @@
 <template>
   <div class="ai-assist" :aria-busy="composing || polishing">
     <div class="ai-assist-head">
-      <span class="ai-badge">✨ AI 辅助发布</span>
-      <span class="ai-sub">{{ typeName }}内容智能生成 / 润色</span>
+      <span class="ai-badge">AI 辅助发布</span>
+      <span class="ai-sub">先写一版{{ typeName }}草稿，确认后再填入表单</span>
     </div>
 
     <el-tabs v-model="tab" class="ai-tabs">
@@ -14,14 +14,14 @@
             aria-label="草稿主题"
             type="textarea"
             :rows="2"
-            placeholder="一句话描述主题，如：周末图书馆读书分享会 / 出九成新教材 + 篮球"
+            placeholder="一句话描述主题，如：周末图书馆读书分享会 / 用九成新教材换篮球"
           />
         </div>
         <div class="ai-row ai-extra">
           <el-input
             v-model="extra"
             aria-label="草稿补充信息"
-            placeholder="补充信息（时间地点价格等，可选）"
+            placeholder="补充时间、地点等信息（可选）"
             clearable
           />
           <el-button type="primary" :loading="composing" @click="doCompose">生成</el-button>
@@ -159,18 +159,19 @@ function fillPolish() {
   min-width: 0;
   padding: 16px;
   margin-bottom: 20px;
-  border: 1px solid var(--brand-line);
+  border: 1px solid var(--line);
   border-radius: var(--r-lg);
-  background: linear-gradient(125deg, var(--campus-leaf-soft), var(--surface) 78%);
+  background: var(--paper);
 }
 .ai-assist-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-bottom: 6px; }
-.ai-badge { font-weight: 650; color: var(--brand-strong); font-size: var(--fs-body); letter-spacing: .015em; }
+.ai-badge { display: inline-flex; align-items: center; gap: 7px; font-weight: 650; color: var(--brand-strong); font-size: var(--fs-body); letter-spacing: .015em; }
+.ai-badge::before { content: ''; width: 22px; height: 22px; background: url("/favicon.svg") center/contain no-repeat; align-self: center; }
 .ai-sub { font-size: var(--fs-xs); line-height: 1.55; color: var(--ink-3); }
 .ai-tabs { min-width: 0; }
 .ai-tabs :deep(.el-tabs__header) { margin-bottom: 12px; }
 .ai-tabs :deep(.el-tabs__item) { min-height: var(--ui-control); font-size: var(--fs-sm); color: var(--ink-2); }
 .ai-tabs :deep(.el-tabs__item.is-active) { color: var(--brand-strong); font-weight: 650; }
-.ai-tabs :deep(.el-tabs__active-bar) { background: var(--brand); }
+.ai-tabs :deep(.el-tabs__active-bar) { background: var(--brand); height: 3px; border-radius: 3px; }
 .ai-row { margin-bottom: 10px; min-width: 0; }
 .ai-extra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .ai-extra > :deep(.el-input) { flex: 1 1 170px; min-width: 0; width: auto; }
@@ -187,6 +188,7 @@ function fillPolish() {
   --el-button-hover-border-color: var(--brand-strong);
   --el-button-hover-text-color: var(--brand-ink);
 }
+.ai-actions :deep(.el-button), .ai-extra :deep(.el-button) { border-radius: var(--r-pill); }
 .ai-result {
   min-width: 0;
   padding: 14px;
@@ -200,7 +202,7 @@ function fillPolish() {
 .ai-result-title { margin-bottom: 8px; font-size: var(--fs-body); line-height: 1.6; color: var(--ink); }
 .ai-result-content { font-size: var(--fs-sm); color: var(--ink-2); white-space: pre-wrap; line-height: 1.8; overflow-wrap: anywhere; }
 .ai-tags { margin-top: 10px; display: flex; gap: 6px; flex-wrap: wrap; }
-.ai-actions { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; }
+.ai-actions { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-strong); display: flex; gap: 8px; flex-wrap: wrap; }
 .ai-actions :deep(.el-button) { margin-left: 0; }
 @media (max-width: 640px) {
   .ai-assist { padding: 12px; border-radius: var(--r-md); }
@@ -209,6 +211,7 @@ function fillPolish() {
   .ai-extra > :deep(.el-input) { flex-basis: 150px; }
   .ai-assist :deep(.el-radio-button__inner) { padding-inline: 12px; }
   .ai-actions :deep(.el-button) { flex: 1 1 auto; }
-  .ai-result { padding: 12px; }
+  .ai-actions :deep(.el-button), .ai-extra :deep(.el-button) { border-radius: var(--r-pill); }
+.ai-result { padding: 12px; }
 }
 </style>

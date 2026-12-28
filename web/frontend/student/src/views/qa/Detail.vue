@@ -1,65 +1,66 @@
 <template>
-  <div class="detail">
-    <RouterLink to="/qa" class="text-btn detail-back">返回互助问答</RouterLink>
+  <StudyPage class="detail" back="返回互助问答" to="/qa">
     <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/qa" link-text="返回问答列表" @retry="load()" />
     <template v-else-if="question">
-    <el-card>
-      <template #header>
-        <div class="q-head">
-          <span class="cat">{{ question.category }}</span>
-          <h1>{{ question.title }}</h1>
-          <span v-if="question.status === 1" class="solved">{{ QA_STATUS[1] }}</span>
-          <span v-else class="pending">{{ question.answers?.total ? QA_PENDING_ADOPT : QA_STATUS[0] }}</span>
+      <el-card class="question">
+        <template #header>
+          <div class="q-head">
+            <span class="cat">{{ question.category }}</span>
+            <h1>{{ question.title }}</h1>
+            <span v-if="question.status === 1" class="solved">{{ QA_STATUS[1] }}</span>
+            <span v-else class="pending">{{ answerTotal ? QA_PENDING_ADOPT : QA_STATUS[0] }}</span>
+          </div>
+        </template>
+        <p class="q-content">{{ question.content || '（无补充描述）' }}</p>
+        <div class="q-meta">
+          <span class="who">
+            <el-avatar :size="28" :src="campusAvatar(question.publisherAvatar, question.publisherNickname)" />
+            {{ question.publisherNickname || '校园同学' }}
+          </span>
+          <span>{{ viewUnit(question.viewCount) }}</span>
+          <span>{{ formatTime(question.createTime) }}</span>
         </div>
-      </template>
-      <p class="q-content">{{ question.content || '（无补充描述）' }}</p>
-      <div class="q-meta">
-        <span>👤 {{ question.publisherNickname }}</span>
-        <span>👁 {{ viewUnit(question.viewCount) }}</span>
-        <span>🕐 {{ formatTime(question.createTime) }}</span>
-      </div>
-    </el-card>
+      </el-card>
 
-    <el-card style="margin-top: 14px">
-      <template #header><h3>🤖 AI 参考回答</h3></template>
-      <p class="tip">等不及同学回答？先让 AI 给个参考（仅供参考，重要问题请向老师确认）</p>
-      <el-button type="primary" plain :loading="aiLoading" @click="askAi">让 AI 参考回答</el-button>
-      <div v-if="aiText" class="ai-box">{{ aiText }}</div>
-    </el-card>
-
-    <el-card style="margin-top: 14px">
-      <template #header><h3>💬 回答（{{ answerTotal }}）</h3></template>
-      <div v-if="!answers.length" class="tip">还没有回答，来抢沙发！</div>
-      <div v-for="a in answers" :key="a.id" class="answer" :class="{ accepted: a.isAccepted === 1 }">
-        <div class="answer__head">
-          <span class="who">👤 {{ a.answererNickname }}</span>
-          <span v-if="a.isAccepted === 1" class="accept-tag">✅ 已采纳</span>
-          <span class="time">{{ formatTime(a.createTime) }}</span>
+      <el-card style="margin-top: 14px">
+        <template #header><h3>同学回答 · {{ answerTotal }}</h3></template>
+        <div v-if="!answers.length" class="tip">{{ question.isOwner ? '还没有同学回答。' : '还没有人回答，写下你的想法吧。' }}</div>
+        <div v-for="a in answers" :key="a.id" class="answer" :class="{ accepted: a.isAccepted === 1 }">
+          <div class="answer__head">
+            <span class="who"><el-avatar :size="28" :src="campusAvatar(a.answererAvatar, a.answererNickname)" />{{ a.answererNickname || '校园同学' }}</span>
+            <span v-if="a.isAccepted === 1" class="accept-tag">已采纳</span>
+            <span class="time">{{ formatTime(a.createTime) }}</span>
+          </div>
+          <p class="answer__content">{{ a.content }}</p>
+          <div v-if="question.isOwner && a.isAccepted !== 1" class="answer__ops">
+            <el-button size="small" type="success" plain @click="accept(a.id)">{{ question.status === 1 ? '改选为最佳回答' : '采纳为最佳回答' }}</el-button>
+          </div>
         </div>
-        <p class="answer__content">{{ a.content }}</p>
-        <div v-if="question.isOwner && a.isAccepted !== 1" class="answer__ops">
-          <el-button size="small" type="success" plain @click="accept(a.id)">{{ question.status === 1 ? '改选为最佳回答' : '采纳为最佳回答' }}</el-button>
+        <div v-if="answerTotal > answerPageSize" class="answer-pager">
+          <el-pagination
+            layout="prev, pager, next"
+            :total="answerTotal"
+            :page-size="answerPageSize"
+            :current-page="answerPage"
+            background
+            small
+            @current-change="onAnswerPageChange"
+          />
         </div>
-      </div>
-      <div v-if="answerTotal > answerPageSize" class="answer-pager">
-        <el-pagination
-          layout="prev, pager, next"
-          :total="answerTotal"
-          :page-size="answerPageSize"
-          :current-page="answerPage"
-          background
-          small
-          @current-change="onAnswerPageChange"
-        />
-      </div>
-      <el-divider v-if="!question.isOwner || question.status === 0" />
-      <div v-if="!question.isOwner" class="answer-form">
-        <el-input v-model="answerText" type="textarea" :rows="3" placeholder="写下你的回答，帮同学解决问题…" />
-        <el-button type="primary" style="margin-top: 8px" :loading="answering" @click="submitAnswer">提交回答</el-button>
-      </div>
-    </el-card>
+        <el-divider v-if="!question.isOwner" />
+        <div v-if="!question.isOwner" class="answer-form">
+          <el-input v-model="answerText" type="textarea" :rows="3" placeholder="写下你的回答，帮同学解决问题…" />
+          <el-button type="primary" style="margin-top: 8px" :loading="answering" @click="submitAnswer">提交回答</el-button>
+        </div>
+      </el-card>
     </template>
-  </div>
+    <template v-if="question" #aside>
+      <h2>AI 参考回答</h2>
+      <p>想先看看解题思路？重要结论请向老师核实。</p>
+      <el-button type="primary" plain :loading="aiLoading" @click="askAi">{{ aiText ? '重新生成' : '让 AI 参考回答' }}</el-button>
+      <div v-if="aiText" class="ai-box" aria-live="polite">{{ aiText }}</div>
+    </template>
+  </StudyPage>
 </template>
 
 <script setup>
@@ -69,6 +70,8 @@ import { questionDetail, answerQuestion, acceptAnswer, aiAnswer } from '../../ap
 import { isLoggedIn } from '../../utils/auth'
 import { formatTime } from '../../utils/date'
 import { QA_STATUS, QA_PENDING_ADOPT, viewUnit } from '../../constants/copy'
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
+import StudyPage from '../ai/StudyPage.vue'
 import WtDetailState from '../../components/wt/WtDetailState.vue'
 import { detailState } from '../../utils/detailState.mjs'
 
@@ -90,6 +93,7 @@ const aiText = ref('')
 async function load(page = answerPage.value) {
   try {
     const d = await questionDetail(id, { pageNum: page, pageSize: answerPageSize }, { silent: true })
+    loadError.value = ''
     question.value = d.question
     answers.value = d.answers?.list || []
     answerTotal.value = d.answers?.total || 0
@@ -160,24 +164,10 @@ async function accept(answerId) {
 </script>
 
 <style scoped>
-.detail { max-width: 860px; margin: 0 auto; min-width: 0; }
-.detail-back { display: inline-flex; align-items: center; min-height: var(--ui-control); margin-bottom: 12px; }
-.detail :deep(.el-card) { border-color: var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
 .detail :deep(.el-card__header) { padding: 18px 24px; border-color: var(--line); }
-.detail :deep(.el-card__body) { padding: 22px 24px; }
-.detail :deep(.el-card__header h3) { margin: 0; font-size: var(--fs-h3); }
+.detail :deep(.question .el-card__header) { border: none; padding-bottom: 0; }
+.detail :deep(.el-card__header h3) { font-size: var(--fs-h3); }
 .detail :deep(.el-button) { min-height: var(--ui-control); font-size: var(--fs-sm); }
-.detail :deep(.el-button--primary:not(.is-plain):not(.is-disabled)) {
-  --el-button-bg-color: var(--brand);
-  --el-button-border-color: var(--brand);
-  --el-button-text-color: var(--brand-ink);
-  --el-button-hover-bg-color: var(--brand-strong);
-  --el-button-hover-border-color: var(--brand-strong);
-  --el-button-hover-text-color: var(--brand-ink);
-  --el-button-active-bg-color: var(--brand-strong);
-  --el-button-active-border-color: var(--brand-strong);
-  --el-button-active-text-color: var(--brand-ink);
- }
 .q-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
 .q-head h1 { grid-row: 2; grid-column: 1 / -1; margin: 0; font-size: clamp(21px, 2vw, 28px); line-height: 1.4; overflow-wrap: anywhere; }
 .cat, .solved, .pending { padding: 4px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 600; width: fit-content; }
@@ -186,16 +176,18 @@ async function accept(answerId) {
 .solved { background: var(--campus-leaf-soft); color: var(--campus-leaf); }
 .pending { background: var(--campus-clay-soft); color: var(--campus-clay); }
 .q-content { margin: 0 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; color: var(--ink); font-size: var(--fs-body); }
-.q-meta { display: flex; flex-wrap: wrap; gap: 8px 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--ink-3); }
+.q-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--ink-3); }
 .tip { color: var(--ink-3); font-size: var(--fs-sm); line-height: 1.65; margin: 0 0 12px; }
 .ai-box {
-  margin-top: 14px; padding: 16px; border-radius: var(--r-md); background: var(--brand-soft); border: 1px solid var(--brand-line);
+  padding-top: 14px; border-top: 1px dashed var(--line-strong);
   white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; font-size: var(--fs-sm); color: var(--ink);
 }
-.answer { padding: 16px; border: 1px solid var(--line); border-radius: var(--r-md); margin-bottom: 12px; }
-.answer.accepted { border-color: color-mix(in srgb, var(--campus-leaf) 32%, transparent); background: var(--campus-leaf-soft); }
+.answer { padding: 18px 0; border-bottom: 1px dashed var(--line-strong); }
+.answer:first-of-type { padding-top: 0; }
+.answer:last-of-type { border: 0; padding-bottom: 0; }
+.answer.accepted { padding: 16px; border: 0; background: var(--campus-leaf-soft); border-radius: var(--r-md); }
 .answer__head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-bottom: 10px; font-size: var(--fs-xs); }
-.who { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.who { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .accept-tag { color: var(--campus-leaf); font-weight: 600; }
 .time { color: var(--ink-3); margin-left: auto; }
 .answer__content { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; color: var(--ink); font-size: var(--fs-body); }
@@ -204,12 +196,9 @@ async function accept(answerId) {
 @media (max-width: 640px) {
   .detail :deep(.el-card__header) { padding: 16px; }
   .detail :deep(.el-card__body) { padding: 16px; }
-  .detail-back, .detail :deep(.el-button) { min-height: var(--ui-touch); }
-  .answer { padding: 12px; }
+  .detail :deep(.el-button) { min-height: var(--ui-touch); }
+  .answer { padding: 14px 0; }
   .answer__head .time { margin-left: 0; }
 }
-</style>
-
-<style scoped>
 .answer-pager { display: flex; justify-content: center; margin-top: 12px; }
 </style>

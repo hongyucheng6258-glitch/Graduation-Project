@@ -1,12 +1,18 @@
 <template>
   <div class="search-page">
-    <WtPageHeader title="校园搜索" subtitle="搜索活动、闲置、失物和校园动态。" />
+    <h1 class="campus-heading">校园搜索</h1>
     <form class="search-form" role="search" aria-label="在结果页搜索" @submit.prevent="submit">
-      <el-input v-model="query" aria-label="校园搜索关键词" placeholder="输入关键词，例如读书会" clearable>
-        <template #append><el-button native-type="submit">搜索</el-button></template>
+      <el-input :prefix-icon="Search" v-model="query" aria-label="校园搜索关键词" placeholder="输入关键词，例如读书会" clearable>
       </el-input>
+      <el-button type="primary" round native-type="submit">搜索</el-button>
     </form>
-    <EmptyBox v-if="!keyword" description="输入关键词开始搜索" />
+    <div v-if="!keyword" class="browse">
+      <h2>按频道浏览</h2>
+      <RouterLink v-for="source in sources" :key="source.type" :to="source.path">
+        <el-icon><component :is="categories[source.type]" /></el-icon>{{ source.label }}
+        <el-icon><ArrowRight /></el-icon>
+      </RouterLink>
+    </div>
     <div v-else>
     <div class="chips" role="group" aria-label="结果分类">
       <button type="button" class="chip" :aria-pressed="activeType === ''" @click="activeType = ''">全部 {{ incomplete ? '' : totalCount }}</button>
@@ -36,8 +42,13 @@
         <p v-else-if="!section.total" class="section-state">没有找到相关内容。</p>
         <div v-else class="result-list">
           <RouterLink v-for="item in section.items" :key="item.key" :to="item.to">
-            <strong v-html="highlight(item.title)"></strong>
-            <span v-html="highlight(item.meta)"></span>
+            <img v-if="item.image" :src="item.image" alt="" loading="lazy" @error="item.image = ''" />
+            <span v-else class="fallback"><el-icon><component :is="categories[section.type]" /></el-icon></span>
+            <div class="result-body">
+              <strong v-html="highlight(item.title)"></strong>
+              <span v-html="highlight(item.meta)"></span>
+            </div>
+            <el-icon><ArrowRight /></el-icon>
           </RouterLink>
         </div>
       </section>
@@ -50,7 +61,8 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import WtPageHeader from '../../components/wt/WtPageHeader.vue'
+import { ArrowRight, Calendar, ChatRound, ShoppingBag, Search, Location } from '@element-plus/icons-vue'
+import { firstValidImage } from '../../utils/image.mjs'
 import EmptyBox from '../../components/EmptyBox.vue'
 import { listActivity } from '../../api/activity'
 import { listIdle } from '../../api/idle'
@@ -63,6 +75,7 @@ const keyword = computed(() => String(route.query.q || '').trim())
 const query = ref(keyword.value)
 const sections = ref([])
 const activeType = ref('')
+const categories = { activity: Calendar, idle: ShoppingBag, lost: Location, post: ChatRound }
 const sources = [
   { type: 'activity', label: '校园活动', path: '/activity', request: listActivity,
     map: item => ({ key: item.id, title: item.title, meta: item.location || '地点待定', to: `/activity/detail/${item.id}` }) },
@@ -107,7 +120,7 @@ async function loadSection(section) {
   section.error = false
   try {
     const result = await section.request({ keyword: section.keyword, pageNum: 1, pageSize: 4 })
-    section.items = rows(result).map(section.map)
+    section.items = rows(result).map(item => ({ ...section.map(item), image: firstValidImage(item) }))
     section.total = Number(result?.total ?? section.items.length)
   } catch {
     section.error = true
@@ -125,34 +138,58 @@ watch(keyword, value => {
 </script>
 
 <style scoped>
-.search-page { max-width: 1040px; min-width: 0; margin-inline: auto; }
-.search-form { max-width: 720px; padding: 10px; margin-bottom: 15px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
-.search-form :deep(.el-input) { --el-input-height: var(--ui-touch); }
-.search-form :deep(.el-input__wrapper) { min-height: var(--ui-touch); }
-.search-form :deep(.el-input-group__append) { padding: 0; min-height: var(--ui-touch); background: var(--brand-soft); box-shadow: inset 0 0 0 1px var(--line-strong); }
-.search-form :deep(.el-input-group__append .el-button) { margin: 0; min-height: var(--ui-touch); min-width: 64px; padding-inline: 14px; font-size: var(--fs-sm); font-weight: 600; color: var(--brand-strong); }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-.chip { display: inline-flex; align-items: center; justify-content: center; min-height: var(--ui-control); padding: 5px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink-2); font: 600 var(--fs-sm)/1.5 var(--font-sans); cursor: pointer; }
-.chip:hover, .chip[aria-pressed='true'] { border-color: var(--brand-line); }
-.chip[aria-pressed='true'] { background: var(--brand-soft); color: var(--brand-strong); }
-.result-sections { display: grid; gap: 14px; }
-.result-section { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); overflow: hidden; box-shadow: var(--shadow-sm); }
-.result-section header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; padding: 10px 16px; background: var(--surface-2); }
+.search-page { max-width: 960px; min-width: 0; margin-inline: auto; }
+.search-form {
+  display: flex; align-items: center; margin: 20px 0 16px; gap: 8px; padding: 6px 6px 6px 16px;
+  border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line-strong);
+}
+.search-form:focus-within { border-color: var(--brand); }
+.search-form :deep(.el-input) { --el-input-height: var(--ui-touch); min-width: 0; }
+.search-form :deep(.el-input__wrapper) { padding: 0; background: transparent; box-shadow: none; }
+.search-form :deep(.el-input__inner) { font-size: 16px; }
+.search-form :deep(.el-input__icon) { font-size: 19px; }
+.search-form .el-button { min-height: var(--ui-touch); padding-inline: 26px; font-size: var(--fs-body); }
+.browse { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.browse h2 { grid-column: 1/-1; font-size: var(--fs-h3); margin: 13px 0 4px; }
+.browse a { display: flex; align-items: center; gap: 12px; background: var(--surface); border-radius: var(--r-md); border: 1px solid var(--line); padding: 20px; font-weight: 600; }
+.browse a:hover { color: var(--brand); border-color: var(--brand-line); }
+.browse a > .el-icon:first-child { color: var(--brand); font-size: 22px; }
+.browse a > .el-icon:last-child { margin-left: auto; color: var(--ink-3); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 18px; }
+.chip { position: relative; min-height: var(--ui-touch); padding: 0; border: 0; background: none; color: var(--ink-3); font: 500 var(--fs-body)/1.5 var(--font-sans); cursor: pointer; }
+.chip:hover, .chip[aria-pressed='true'] { color: var(--brand); }
+.chip[aria-pressed='true'] { font-weight: 650; }
+.chip[aria-pressed='true']::after { content: ''; position: absolute; bottom: 2px; left: calc(50% - 16px); width: 32px; height: 4px; border-radius: 90% 10% 60% 30%; transform: rotate(-4deg); background: currentColor; }
+.result-sections { display: grid; gap: 20px; }
+.result-section { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; padding: 12px 24px 5px; }
+.result-section header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; margin-bottom: 8px; }
 .result-section header div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; }
-.result-section h2 { margin: 0; color: var(--ink); font-size: var(--fs-h3); }
+.result-section h2 { font-size: var(--fs-h3); }
 .result-section header span { color: var(--ink-3); font-size: var(--fs-xs); }
-.result-section .text-btn { min-height: var(--ui-control); font-size: var(--fs-xs); font-weight: 600; }
-.section-state { margin: 0; padding: 12px 16px; color: var(--ink-2); font-size: var(--fs-sm); }
-.result-list > a { display: grid; align-content: center; gap: 5px; min-width: 0; min-height: 64px; padding: 12px 16px; border-top: 1px solid var(--line); text-decoration: none; overflow-wrap: anywhere; }
-.result-list > a:hover, .result-list > a:focus-visible { background: var(--surface-2); }
-.result-list > a:focus-visible { outline-offset: -3px; }
-.result-list strong { color: var(--brand-strong); font-size: var(--fs-body); line-height: 1.5; }
-.result-list span { color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; }
-.result-list :deep(mark) { border-radius: 4px; padding-inline: 2px; color: var(--ink); background: var(--warning-soft); }
+.result-section .text-btn { min-height: var(--ui-touch); font-size: var(--fs-sm); font-weight: 600; }
+.section-state { padding: 12px 0 20px; color: var(--ink-2); font-size: var(--fs-sm); }
+.result-list > a { display: flex; align-items: center; gap: 16px; min-width: 0; padding: 14px 0; border-top: 1px solid var(--line); }
+.result-list > a > .el-icon { margin-left: auto; flex: none; color: var(--ink-3); }
+.result-list img, .fallback { width: 78px; height: 60px; border-radius: 10px; object-fit: cover; flex: none; }
+.fallback { display: grid; place-items: center; background: var(--brand-soft); color: var(--brand); font-size: 22px; }
+.result-body { min-width: 0; overflow-wrap: anywhere; }
+.result-body strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; line-height: 1.55; }
+.result-body span { display: block; margin-top: 5px; color: var(--ink-3); font-size: var(--fs-sm); }
+.result-list > a:hover strong { color: var(--brand); }
+.result-list :deep(mark) { border-radius: 4px; padding-inline: 2px; color: var(--ink); background: var(--gold-soft); }
 @media (max-width: 640px) {
-  .search-form { padding: 8px; }
-  .chip, .result-section .text-btn { min-height: var(--ui-touch); }
-  .result-section header, .result-list > a { padding-inline: 12px; }
+  .search-form { margin: 14px 0 10px; padding: 3px 3px 3px 13px; }
+  .search-form .el-button { padding-inline: 19px; }
+  .browse { grid-template-columns: 1fr; gap: 10px; }
+  .browse a { padding: 15px; }
+  .chips { gap: 0 17px; margin-bottom: 12px; }
+  .chip { font-size: var(--fs-sm); }
+  .result-section { padding: 8px 14px 4px; }
+  .result-section header { margin-bottom: 2px; }
   .result-section h2 { font-size: var(--fs-body); }
+  .result-section .text-btn { font-size: var(--fs-xs); }
+  .result-list > a { gap: 10px; }
+  .result-list img, .fallback { width: 60px; height: 56px; }
+  .result-body span { font-size: var(--fs-xs); }
 }
 </style>

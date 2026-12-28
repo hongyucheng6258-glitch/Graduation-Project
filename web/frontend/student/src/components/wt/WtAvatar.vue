@@ -1,6 +1,6 @@
 <script setup>
-// 头像：有 src 显示图片，否则取名字末字作首字母（中文名取末字更自然）
-import { computed } from 'vue'
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
+import { computed, ref, watch } from 'vue'
 const props = defineProps({
   name: { type: String, default: '' },
   src:  { type: String, default: '' },
@@ -8,7 +8,8 @@ const props = defineProps({
 })
 const map = { sm: 32, md: 40, lg: 56 }
 const px = computed(() => (typeof props.size === 'number' ? props.size : (map[props.size] || 40)))
-const initial = computed(() => (props.name ? props.name.slice(-1) : ''))
+const failed = ref(false)
+watch(() => props.src, () => { failed.value = false })
 </script>
 
 <template>
@@ -18,8 +19,7 @@ const initial = computed(() => (props.name ? props.name.slice(-1) : ''))
     role="img"
     :aria-label="name || '头像'"
   >
-    <img v-if="src" :src="src" alt="" />
-    <span v-else class="wt-avatar__txt">{{ initial }}</span>
+    <img :src="campusAvatar(failed ? null : src, name)" alt="" @error="failed = true" />
   </span>
 </template>
 
@@ -27,9 +27,9 @@ const initial = computed(() => (props.name ? props.name.slice(-1) : ''))
 .wt-avatar {
   display: inline-grid; place-items: center; flex: none;
   border-radius: 50%; overflow: hidden;
-  background: linear-gradient(140deg, var(--brand), var(--brand-strong));
+  background: var(--brand-soft);
   color: var(--brand-ink); font-weight: 700; line-height: 1;
 }
 .wt-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.wt-avatar__txt { user-select: none; }
+
 </style>

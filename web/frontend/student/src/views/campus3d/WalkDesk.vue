@@ -438,7 +438,7 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
       <div class="sheet-head">
         <div style="flex: 1">
           <small>集美校区 · {{ area }}</small>
-          <h2>{{ panels[panel] }}</h2>
+          <h2 class="campus-heading">{{ panels[panel] }}</h2>
         </div>
         <button v-if="panel === 'photo'" class="chip" @click="closePhoto">退出摄影</button>
         <button class="round" aria-label="收起面板" @click="open('')"><Icon name="close" /></button>
@@ -616,9 +616,9 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
   pointer-events: none;
   color: #173d38;
   font-size: 14px;
-  --sea: #105849;
-  --soft: #e7f1ec;
-  --mist: rgba(14, 36, 41, 0.81);
+  --sea: #08794d;
+  --soft: #e6f5ea;
+  --mist: rgba(10, 47, 31, 0.81);
   --base: max(26px, env(safe-area-inset-bottom));
 }
 .desk * {
@@ -917,7 +917,7 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
   font-size: 22px;
   letter-spacing: 0.04em;
   margin: 3px 0 0;
-  font-family: 'Songti SC', serif;
+  color: #153f2e;
 }
 .desk .sheet-body {
   padding: 10px 18px 15px;

@@ -1,14 +1,14 @@
 <template>
   <el-dialog
     v-model="visible"
-    title="⚡ 快速收录错题"
+    title="快速收录错题"
     width="620px"
     class="wrong-ui-dialog"
     :close-on-click-modal="false"
     append-to-body
   >
-    <p class="tip">只需填写题目即可收录；也可拍照/上传图片自动识别。AI 不可用也不影响保存。</p>
-    <el-form :model="form" label-width="76px">
+    <p class="tip">输入题目或上传照片识别。先保存题目，答案和解析可以稍后补。</p>
+    <el-form :model="form" label-position="top">
       <el-form-item label="题目" required>
         <el-input
           v-model="form.question"
@@ -25,7 +25,7 @@
             hidden
             @change="onFileChange"
           />
-          <el-button size="small" :loading="uploading" @click="fileInput?.click()">📷 拍照/上传题目图片</el-button>
+          <el-button type="primary" plain :icon="Camera" :loading="uploading" @click="fileInput?.click()">拍照或上传图片</el-button>
           <el-button v-if="form.questionImage" size="small" text type="danger" @click="clearImage">移除图片</el-button>
           <span v-if="ocrState === 'running'" class="hint">正在识别题目文字（首次加载模型较慢）…</span>
           <span v-else-if="ocrState === 'failed'" class="hint warn">图片识别失败，可手动输入题目</span>
@@ -90,6 +90,7 @@
 </template>
 
 <script setup>
+import { Camera } from '@element-plus/icons-vue'
 import { computed, reactive, ref, watch } from 'vue'
 import { createWrong, analyzeWrong } from '../../../api/wrong'
 import { MAX_IMAGE_BYTES } from '../../../utils/imageUpload.mjs'
@@ -248,7 +249,7 @@ async function saveAndContinue() {
 </script>
 
 <style scoped>
-.tip { margin: 0 0 16px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--campus-warm); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.65; }
+.tip { margin: 0 0 16px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--campus-leaf-soft); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.65; }
 .img-row { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; min-width: 0; }
 .hint { font-size: var(--fs-xs); color: var(--ink-3); overflow-wrap: anywhere; }
 .hint.warn { color: var(--campus-clay); }

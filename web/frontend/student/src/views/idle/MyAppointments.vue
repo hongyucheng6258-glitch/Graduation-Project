@@ -1,6 +1,8 @@
 <template>
   <div class="my-appointments record-page">
-    <WtPageHeader title="我的预约" subtitle="查看发起和收到的闲置互换预约" eyebrow="我的" />
+    <WtPageHeader title="我的预约">
+      <RouterLink class="btn primary" to="/idle">浏览闲置</RouterLink>
+    </WtPageHeader>
     <el-card>
       <el-tabs v-model="role" @tab-change="changeRole">
         <el-tab-pane label="我发起的" name="buyer" />
@@ -12,13 +14,15 @@
           <header class="record-head">
             <div class="item-cell">
               <el-image v-if="row.itemImage" :src="row.itemImage" fit="contain" class="thumb" lazy />
-              <strong>{{ row.itemTitle }}</strong>
+              <div class="item-copy">
+                <strong>{{ row.itemTitle }}</strong>
+                <div class="record-meta">
+                  {{ role === 'buyer' ? '发布者' : '预约人' }} · {{ (role === 'buyer' ? row.sellerNickname : row.buyerNickname) || '校园同学' }}
+                </div>
+              </div>
             </div>
             <el-tag :type="statusType(row.status)" size="small">{{ statusText(row.status) }}</el-tag>
           </header>
-          <div class="record-meta">
-            <span>{{ role === 'buyer' ? '卖家' : '买家' }} {{ (role === 'buyer' ? row.sellerNickname : row.buyerNickname) || '校园同学' }}</span>
-          </div>
           <p v-if="row.message" class="record-note">{{ row.message }}</p>
           <div class="record-actions">
             <template v-if="role === 'seller' && row.status === 0">
@@ -149,43 +153,12 @@ onMounted(load)
 <style scoped src="../../styles/records.css" />
 
 <style scoped>
-.item-cell {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.thumb {
-  flex: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 4px;
-  background: var(--surface-2);
-}
-.rate-row {
-  display: flex;
-  align-items: center;
-  margin-bottom: 12px;
-}
-.done-text {
-  font-size: 12px;
-  color: var(--ink-3);
-}
-
-/* 预约记录：状态和交易动作独立排版，不触碰预约工作流。 */
-.my-appointments :deep(.el-card__body) { padding: 14px clamp(10px, 2vw, 20px); }
-.my-appointments :deep(.el-tabs__item) { min-height: var(--ui-touch); font-size: var(--fs-sm); font-weight: 600; }
-.my-appointments :deep(.el-tabs__header) { margin-bottom: 12px; }
-.my-appointments :deep(.el-card__body > .el-button.is-text) { min-height: var(--ui-touch); margin-bottom: 8px; }
-.record-list { gap: 12px; }
-.record-row { padding: 14px; border-radius: var(--r-md); background: var(--surface); }
-.record-head { gap: 8px 12px; }
-.item-cell { min-width: 0; flex: 1; gap: 10px; }
-.item-cell strong { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-body); }
-.thumb { width: 52px; height: 52px; border-radius: var(--r-sm); }
-.record-meta { margin-top: 9px; font-size: var(--fs-xs); }
-.record-note { margin-top: 8px; padding: 10px 12px; border-radius: var(--r-sm); background: var(--surface-2); font-size: var(--fs-sm); line-height: 1.65; }
-.record-actions:not(:empty) { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); gap: 8px; }
-.record-actions .el-button { min-height: var(--ui-touch); font-size: var(--fs-sm); padding-inline: 12px; }
+.item-cell { display: flex; flex: 1; align-items: center; min-width: 0; gap: 13px; }
+.item-copy { min-width: 0; }
+.thumb { width: 68px; height: 66px; border-radius: 13px; background: var(--surface-2); flex: none; }
+.record-meta { margin-top: 3px; }
+.rate-row { display: flex; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+.record-note { margin-top: 14px; padding: 10px 14px; border-radius: var(--r-sm); background: var(--surface); line-height: 1.65; }
 .done-text { display: inline-flex; align-items: center; min-height: var(--ui-touch); color: var(--ink-3); font-size: var(--fs-sm); }
 .record-pager { flex-wrap: wrap; }
 .record-pager :deep(.btn-prev), .record-pager :deep(.btn-next), .record-pager :deep(.el-pager li) { min-height: var(--ui-touch); min-width: var(--ui-touch); }
@@ -195,7 +168,7 @@ onMounted(load)
 .rate-row :deep(.el-rate__icon) { font-size: 23px; margin-right: 0; }
 :global(.idle-review-dialog .el-dialog__footer .el-button) { min-height: var(--ui-touch); }
 @media(max-width: 640px) {
-  .record-row { padding: 12px 10px; }
+  .item-cell { flex: 1 0 min(100%, 175px); gap: 10px; }
   .thumb { width: 44px; height: 44px; }
   .record-actions { justify-content: flex-start; }
 }

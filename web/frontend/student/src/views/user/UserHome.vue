@@ -1,35 +1,36 @@
 <template>
-  <WtPageHeader title="他人主页" subtitle="了解 TA 的发布与评价，放心交流" eyebrow="我的" />
-
   <div class="user-home" v-loading="loading">
     <WtDetailState v-if="state" :title="state.title" :description="state.description" :retryable="state.retryable" to="/social" link-text="去动态广场看看" @retry="loadProfile" />
-    <div v-else-if="profile">
-      <!-- 信息卡 -->
-      <div class="home-banner">
-        <el-avatar :size="88" :src="profile.avatar" class="banner-avatar">{{ profile.nickname?.charAt(0) }}</el-avatar>
-        <div class="banner-info">
-          <h3>
-            {{ profile.nickname }}
-            <el-tag v-if="isSelf" size="small" type="success" effect="dark">这是我</el-tag>
-          </h3>
-          <p class="banner-sub">
-            {{ profile.grade || '同学' }}
-            <template v-if="profile.gender === 1"> · 男</template>
-            <template v-else-if="profile.gender === 2"> · 女</template>
-            <span v-if="profile.bio"> · 已写简介</span>
-            <span v-if="profile.avgScore"> · 评分 ⭐ {{ profile.avgScore }}</span>
-          </p>
+    <div v-else-if="profile" class="member-layout">
+      <section class="home-banner member-card" aria-label="同学资料">
+        <div class="member-cover" aria-hidden="true"></div>
+        <div class="member-info">
+          <el-avatar :size="82" :src="campusAvatar(profile.avatar, profile.nickname)" class="banner-avatar">{{ profile.nickname?.charAt(0) }}</el-avatar>
+          <div class="banner-info">
+            <h2>{{ profile.nickname || '校园同学' }} <el-tag v-if="isSelf" size="small" type="success">这是我</el-tag></h2>
+            <p class="banner-sub">
+              {{ profile.grade || '同学' }}
+              <template v-if="profile.gender === 1"> · 男</template>
+              <template v-else-if="profile.gender === 2"> · 女</template>
+            </p>
+            <p v-if="profile.createTime" class="banner-time">加入于 {{ fmtTime(profile.createTime) }}</p>
+          </div>
           <p class="banner-bio" v-if="profile.bio">{{ profile.bio }}</p>
-          <p class="banner-time">加入于 {{ fmtTime(profile.createTime) }}</p>
+        </div>
+        <div class="stat-row member-stats">
+          <div><b>{{ profile.idleCount }}</b><small>发布闲置</small></div>
+          <div><b>{{ profile.postCount }}</b><small>动态</small></div>
+          <div><b>{{ profile.reviewCount }}</b><small>收到评价</small></div>
+          <div><b>{{ profile.avgScore ?? '—' }}</b><small>平均分</small></div>
         </div>
         <div class="banner-ops">
           <el-button v-if="!isSelf && relationship === 'none'" :loading="requestingFriend" @click="addFriend">加好友</el-button>
           <el-button v-else-if="!isSelf && relationship === 'incoming'" @click="router.push('/friends?tab=requests')">处理好友申请</el-button>
           <span v-else-if="!isSelf && relationship === 'outgoing'">已发送好友申请</span>
           <span v-else-if="!isSelf && relationship === 'friend'">已是好友</span>
-          <el-button v-if="!isSelf" type="primary" plain @click="sendMsg">💬 发私信</el-button>
-          <el-button v-if="!isSelf" type="danger" plain @click="reportVisible = true">举报</el-button>
-          <el-button v-else @click="$router.push('/profile')">编辑我的资料 ›</el-button>
+          <el-button v-if="!isSelf" type="primary" :icon="ChatRound" @click="sendMsg">发私信</el-button>
+          <el-button v-if="!isSelf" text @click="reportVisible = true">举报</el-button>
+          <el-button v-else type="primary" @click="$router.push('/profile')">编辑我的资料</el-button>
         </div>
 
         <!-- 举报弹窗 -->
@@ -52,49 +53,43 @@
             <el-button type="danger" :loading="reporting" @click="doReport">提交举报</el-button>
           </template>
         </el-dialog>
-      </div>
+      </section>
 
-      <!-- 统计条 -->
-      <div class="stat-row">
-        <div class="stat-item"><b>{{ profile.idleCount }}</b><span>发布闲置</span></div>
-        <div class="stat-item"><b>{{ profile.postCount }}</b><span>动态</span></div>
-        <div class="stat-item"><b>{{ profile.reviewCount }}</b><span>收到评价</span></div>
-        <div class="stat-item"><b>{{ profile.avgScore ?? '—' }}</b><span>平均分 ★</span></div>
-      </div>
-
-      <!-- Tabs -->
-      <el-card class="tab-card" shadow="never">
-        <el-tabs v-model="tab">
-          <el-tab-pane label="TA 的闲置" name="idle">
-            <ContentList :items="idles" type="idle" @open="goDetail" />
-          </el-tab-pane>
-          <el-tab-pane label="TA 的动态" name="post">
-            <ContentList :items="posts" type="post" @open="goDetail" />
-          </el-tab-pane>
-          <el-tab-pane label="TA 的评价" name="review">
-            <div v-if="reviews.length" class="review-list">
-              <div v-for="r in reviews" :key="r.id" class="review-item">
-                <el-avatar :size="32" :src="r.fromAvatar" @click="goUser(r.fromUserId)" style="cursor:pointer">
-                  {{ r.fromNickname?.charAt(0) }}
-                </el-avatar>
-                <div class="review-main">
-                  <div class="review-head">
-                    <span class="review-name" @click="goUser(r.fromUserId)" style="cursor:pointer">{{ r.fromNickname }}</span>
-                    <span class="stars">{{ '★'.repeat(r.score) }}<i>{{ '★'.repeat(5 - r.score) }}</i></span>
-                    <span class="review-item-title">于「{{ r.itemTitle || '闲置互换' }}」</span>
+      <section class="member-content">
+        <h1 class="campus-heading">{{ isSelf ? '我的主页' : '同学主页' }}</h1>
+        <el-card class="tab-card" shadow="never">
+          <el-tabs v-model="tab">
+            <el-tab-pane label="TA 的闲置" name="idle">
+              <ContentList :items="idles" @open="goDetail" />
+            </el-tab-pane>
+            <el-tab-pane label="TA 的动态" name="post">
+              <ContentList :items="posts" @open="goDetail" />
+            </el-tab-pane>
+            <el-tab-pane label="TA 的评价" name="review">
+              <div v-if="reviews.length" class="review-list">
+                <div v-for="r in reviews" :key="r.id" class="review-item">
+                  <button class="review-person" type="button" :aria-label="'查看' + (r.fromNickname || '同学') + '的主页'" @click="goUser(r.fromUserId)">
+                    <el-avatar :size="36" :src="campusAvatar(r.fromAvatar, r.fromNickname)">{{ r.fromNickname?.charAt(0) }}</el-avatar>
+                  </button>
+                  <div class="review-main">
+                    <div class="review-head">
+                      <button type="button" class="review-person review-name" @click="goUser(r.fromUserId)">{{ r.fromNickname }}</button>
+                      <span class="stars">{{ '★'.repeat(r.score) }}<i>{{ '★'.repeat(5 - r.score) }}</i></span>
+                      <span class="review-item-title">于「{{ r.itemTitle || '闲置互换' }}」</span>
+                    </div>
+                    <div class="review-content">{{ r.content }}</div>
+                    <div class="review-time">{{ fmtTime(r.createTime) }}</div>
                   </div>
-                  <div class="review-content">{{ r.content }}</div>
-                  <div class="review-time">{{ fmtTime(r.createTime) }}</div>
                 </div>
               </div>
-            </div>
-            <EmptyBox v-else description="还没有收到评价" />
-          </el-tab-pane>
-          <el-tab-pane label="更多发布" name="more">
-            <ContentList :items="more" type="more" @open="goDetail" />
-          </el-tab-pane>
-        </el-tabs>
-      </el-card>
+              <EmptyBox v-else description="还没有收到评价" />
+            </el-tab-pane>
+            <el-tab-pane label="更多发布" name="more">
+              <ContentList :items="more" @open="goDetail" />
+            </el-tab-pane>
+          </el-tabs>
+        </el-card>
+      </section>
     </div>
   </div>
 </template>
@@ -102,7 +97,9 @@
 <script setup>
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import WtPageHeader from '../../components/wt/WtPageHeader.vue'
+import { ChatRound } from '@element-plus/icons-vue'
+import ContentList from './ContentList.vue'
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import EmptyBox from '../../components/EmptyBox.vue'
 import WtDetailState from '../../components/wt/WtDetailState.vue'
 import { detailState } from '../../utils/detailState.mjs'
@@ -212,7 +209,7 @@ watch(uid, () => {
 function goDetail(item) {
   const map = {
     idle: `/idle/detail/${item.id}`,
-    post: `/social`,
+    post: { path: '/social', query: { post: item.id } },
     activity: `/activity/detail/${item.id}`,
     lostfound: `/lostfound/detail/${item.id}`
   }
@@ -261,93 +258,21 @@ function fmtTime(t) {
 }
 </script>
 
-<script>
-import { h } from 'vue'
-
-/** 统一内容列表（闲置/动态/更多） */
-const ContentList = {
-  name: 'ContentList',
-  props: { items: { type: Array, default: () => [] }, type: { type: String, default: 'idle' } },
-  emits: ['open'],
-  setup(props, { emit }) {
-    const open = (item) => emit('open', item)
-    const extra = (item) => {
-      if (props.type === 'idle') return item.extra
-      if (props.type === 'more') return item.extra
-      return item.extra
-    }
-    return () => {
-      if (!props.items || !props.items.length) {
-        return h('div', { style: 'padding:24px 0;text-align:center;color:#8a9b92;font-size:14px' }, '暂无内容')
-      }
-      return h('div', { style: 'display:flex;flex-direction:column;gap:10px' },
-        props.items.map((item) => h('div', {
-          class: 'uc-item',
-          onClick: () => open(item),
-          style: 'display:flex;align-items:center;gap:12px;background:#fafcfb;border:1px solid #e8f0ea;border-radius:10px;padding:10px 12px;cursor:pointer;'
-        }, [
-          item.image
-            ? h('img', { src: item.image, style: 'width:56px;height:56px;border-radius:8px;object-fit:contain;background:var(--surface-2);flex:none;' })
-            : h('div', { style: 'width:56px;height:56px;border-radius:8px;background:#eef4f0;flex:none;display:flex;align-items:center;justify-content:center;color:#9db5a9;font-size:22px;' },
-              props.type === 'post' ? '📝' : props.type === 'more' ? '🗂' : '🛍'),
-          h('div', { style: 'flex:1;min-width:0;' }, [
-            h('div', { style: 'font-size:14px;color:#1f2d27;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' }, item.title || '(无标题)'),
-            h('div', { style: 'font-size:12px;color:#7a8b82;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' },
-              [item.statusText ? item.statusText + ' · ' : '', item.extra || ''].join('')),
-            h('div', { style: 'font-size:12px;color:#9db5a9;margin-top:2px;' }, (item.createTime || '').replace('T', ' ').slice(0, 16))
-          ]),
-          h('span', { style: 'color:var(--brand-strong);font-size:14px;flex:none;' }, '›')
-        ]))
-      )
-    }
-  }
-}
-
-export default {
-  components: { ContentList }
-}
-</script>
-
+<style scoped src="./member.css"></style>
 <style scoped>
-.user-home { max-width: 980px; margin: 0 auto; min-width: 0; }
-.home-banner {
-  display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 14px 20px;
-  background: linear-gradient(115deg, var(--campus-warm), var(--surface) 75%); border: 1px solid var(--line);
-  border-radius: var(--r-lg); color: var(--ink); padding: 22px 24px; box-shadow: var(--shadow-sm);
-}
-.banner-avatar { border: 3px solid var(--surface); background: var(--brand-soft); color: var(--brand-strong); flex: none; font-weight: 650; }
-.banner-info { min-width: 0; overflow-wrap: anywhere; }
-.banner-info h3 { margin: 0 0 6px; font-size: var(--fs-h2); line-height: 1.45; color: var(--ink); }
-.banner-info h3 .el-tag { vertical-align: middle; }
-.banner-sub { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--campus-leaf); font-weight: 550; }
-.banner-bio { margin: 6px 0; font-size: var(--fs-body); color: var(--ink-2); line-height: 1.7; white-space: pre-wrap; }
-.banner-time { margin: 0; font-size: var(--fs-xs); color: var(--ink-3); }
-.banner-ops { grid-column: 2 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.banner-ops > span { display: inline-flex; align-items: center; min-height: var(--ui-touch, 44px); padding: 5px 10px; border-radius: var(--r-sm); background: var(--campus-leaf-soft); color: var(--campus-leaf); font-weight: 550; font-size: var(--fs-sm); }
-.banner-ops :deep(.el-button) { min-height: var(--ui-touch, 44px); margin: 0; font-size: var(--fs-sm); border-radius: var(--r-sm); }
-
-.stat-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
-.stat-item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 14px 10px; text-align: center; min-width: 0; overflow-wrap: anywhere; }
-.stat-item b { display: block; font-size: var(--fs-h2); color: var(--brand-strong); font-variant-numeric: tabular-nums; line-height: 1.3; }
-.stat-item span { display: block; margin-top: 5px; font-size: var(--fs-xs); color: var(--ink-3); }
-.tab-card { min-width: 0; border-radius: var(--r-md); border-color: var(--line); }
-.tab-card :deep(.el-card__body) { min-width: 0; }
-.tab-card :deep(.el-tabs__item) { min-height: var(--ui-touch, 44px); font-size: var(--fs-sm); }
-.tab-card :deep(.el-tabs__item.is-active) { color: var(--brand-strong); font-weight: 650; }
+.user-home { min-width: 0; }
+.stat-row { grid-template-columns: repeat(4, minmax(0,1fr)); }
+.stat-row small { font-size: 12px; }
+.banner-ops > span { color: var(--brand); font-size: var(--fs-xs); }
+.tab-card { min-width: 0; border-radius: var(--r-lg); border-color: var(--line); }
+.tab-card :deep(.el-card__body) { min-width: 0; padding: 10px 24px; }
+.tab-card :deep(.el-tabs__item) { min-height: 50px; font-size: var(--fs-body); }
+.tab-card :deep(.el-tabs__header) { margin-bottom: 0; }
+.tab-card :deep(.el-tabs__item.is-active) { color: var(--brand); font-weight: 650; }
 .tab-card :deep(.el-tabs__content) { min-width: 0; }
-/* The existing ContentList render function is unchanged. Its inline presentation colors
-   and ellipsis are overridden in this page only so light and dark use the same tokens. */
-.tab-card :deep(.uc-item) { background: var(--surface-2) !important; border-color: var(--line) !important; border-radius: var(--r-sm) !important; min-height: 76px; }
-.tab-card :deep(.uc-item:hover) { border-color: var(--brand-line) !important; }
-.tab-card :deep(.uc-item > div:first-child) { background: var(--campus-leaf-soft) !important; color: var(--campus-leaf) !important; }
-.tab-card :deep(.uc-item > :nth-child(2)) { overflow-wrap: anywhere; }
-.tab-card :deep(.uc-item > :nth-child(2) > div) { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
-.tab-card :deep(.uc-item > :nth-child(2) > div:first-child) { color: var(--ink) !important; font-size: var(--fs-body) !important; }
-.tab-card :deep(.uc-item > :nth-child(2) > div:nth-child(2)), .tab-card :deep(.uc-item > :nth-child(2) > div:nth-child(3)) { color: var(--ink-3) !important; font-size: var(--fs-xs) !important; }
-.tab-card :deep(.el-tab-pane > div:only-child:not(:has(.uc-item))) { color: var(--ink-3) !important; }
-.review-list { display: flex; flex-direction: column; gap: 12px; }
-.review-item { display: flex; gap: 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-sm); padding: 14px; overflow-wrap: anywhere; }
-.review-item .el-avatar { flex: none; background: var(--brand-soft); color: var(--brand-strong); }
+.review-item { display: flex; align-items: flex-start; gap: 12px; padding: 18px 0; overflow-wrap: anywhere; }
+.review-item + .review-item { border-top: 1px solid var(--line); }
+.review-person { border: 0; padding: 0; cursor: pointer; line-height: 1; background: transparent; }
 .review-main { flex: 1; min-width: 0; }
 .review-head { display: flex; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
 .review-name { font-weight: 650; color: var(--brand-strong); font-size: var(--fs-sm); }
@@ -360,16 +285,8 @@ export default {
 :global(.user-report-dialog .el-dialog__footer .el-button) { margin: 0; min-height: 44px; }
 :global(.user-report-dialog .el-select__wrapper) { min-height: 44px; }
 @media (max-width: 600px) {
-  .home-banner { grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: 10px 12px; padding: 14px; }
-  .banner-avatar { width: 56px !important; height: 56px !important; }
-  .banner-info h3 { font-size: var(--fs-h3); }
-  .banner-ops { grid-column: 1 / -1; }
-  .banner-ops :deep(.el-button) { flex: 1 1 100px; }
-  .banner-ops > span { flex: 1 1 100%; min-height: 32px; }
-  .stat-row { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
-  .stat-item { padding: 10px; }
-  .stat-item b { font-size: var(--fs-h3); }
-  .tab-card :deep(.el-card__body) { padding: 10px 12px 12px; }
-  .review-item { gap: 9px; padding: 12px; }
+  .tab-card :deep(.el-card__body) { padding: 6px 13px; }
+  .tab-card :deep(.el-tabs__item) { font-size: var(--fs-sm); padding-inline: 10px; }
+  .review-item { gap: 9px; padding: 12px 0; }
 }
 </style>

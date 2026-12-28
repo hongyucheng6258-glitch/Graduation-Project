@@ -1,33 +1,40 @@
 <template>
-  <div class="event-page" v-loading="loading">
+  <div class="event-page campus-detail" v-loading="loading">
     <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/activity" link-text="返回活动列表" @retry="load" />
     <template v-if="act">
       <nav class="detail-breadcrumb" aria-label="面包屑">
         <RouterLink to="/activity">校园活动</RouterLink>
-        <span aria-hidden="true">›</span>
+        <CampusIcon name="next" :size="14" />
         <span aria-current="page">活动详情</span>
       </nav>
 
-      <div class="event-detail-layout">
-        <article class="event-overview">
+      <div class="event-detail-layout detail-sheet">
+        <div class="detail-cover gallery">
+          <el-image v-if="detailImages.length" :src="detailImages[0]" fit="cover" class="detail-cover-img"
+            :alt="act.title" :preview-src-list="detailImages" preview-teleported />
+          <WtEventArt v-else :item="act" large aria-hidden="true" />
+          <span v-if="detailImages.length" class="gallery-label">{{ detailImages.length > 1 ? `共 ${detailImages.length} 张` : '查看原图' }}</span>
+        </div>
+        <article class="event-overview info">
+          <div class="event-host publisher">
+            <WtAvatar :size="42" :src="act.publisherAvatar" :name="act.publisherNickname" />
+            <span class="host-identity">
+              <b>{{ act.publisherNickname || '校园同学' }}</b>
+              <small>活动发起方</small>
+            </span>
+            <button type="button" class="profile-link" @click="goUser(act.userId)">查看主页</button>
+          </div>
           <div class="event-detail-heading">
             <div class="head-tags">
               <span class="tag" :class="statusTagCls(act.displayStatus)">{{ statusText }}</span>
               <span v-if="act.category" class="tag tag-category">{{ act.category }}</span>
             </div>
             <h1>{{ act.title }}</h1>
-            <p v-if="act.subtitle">{{ act.subtitle }}</p>
+            <p v-if="act.subtitle" class="subtitle">{{ act.subtitle }}</p>
           </div>
-          <div class="detail-cover content-photo">
-            <el-image v-if="detailImages.length" :src="detailImages[0]" fit="contain" class="detail-cover-img"
-              :alt="act.title" :preview-src-list="detailImages" preview-teleported />
-            <WtEventArt v-else :item="act" aria-hidden="true" />
-            <span v-if="detailImages.length" class="cover-preview-label" aria-hidden="true">查看原图</span>
-          </div>
-          <dl class="event-facts">
+          <dl class="event-facts facts">
             <div class="event-fact">
-              <el-icon aria-hidden="true"><Calendar /></el-icon>
-              <dt>活动时间</dt>
+              <dt><CampusIcon name="calendar" />活动时间</dt>
               <dd>
                 <time v-if="act.startTime" :datetime="act.startTime">{{ eventTime(act.startTime) }}</time>
                 <span v-else>时间待定</span>
@@ -35,37 +42,34 @@
               </dd>
             </div>
             <div class="event-fact">
-              <el-icon aria-hidden="true"><Location /></el-icon>
-              <dt>活动地点</dt>
+              <dt><CampusIcon name="pin" />活动地点</dt>
               <dd>{{ act.location || '地点待定' }}</dd>
             </div>
           </dl>
-          <div class="event-host">
-            <el-avatar :size="36" :src="act.publisherAvatar">{{ act.publisherNickname?.charAt(0) || '梧' }}</el-avatar>
-            <span class="host-identity">
-              <b>{{ act.publisherNickname || '校园同学' }}</b>
-              <small>活动发起方</small>
-            </span>
-            <button type="button" class="text-btn" @click="goUser(act.userId)">查看主页</button>
-          </div>
-        </article>
+          <section class="event-description">
+            <h2>活动介绍</h2>
+            <p class="desc">{{ act.description?.trim() || '发起方暂未填写活动介绍。' }}</p>
+          </section>
 
-        <aside class="event-registration" aria-labelledby="registration-title">
-          <div class="event-ticket">
-            <h2 id="registration-title">{{ act.isOwner ? '活动管理' : '报名参与' }}</h2>
-            <div class="registration-count">
-              <span>已通过报名</span>
-              <span><strong>{{ act.memberCount || 0 }}</strong><template v-if="act.maxMembers"> / {{ act.maxMembers }}</template> 人</span>
+          <aside class="event-registration" aria-labelledby="registration-title">
+            <div class="event-ticket">
+              <div class="ticket-row">
+                <h2 id="registration-title" class="campus-heading">{{ act.isOwner ? '活动管理' : '报名参与' }}</h2>
+                <div class="registration-count">
+                  <span>已通过报名</span>
+                  <span><strong>{{ act.memberCount || 0 }}</strong><template v-if="act.maxMembers"> / {{ act.maxMembers }}</template> 人</span>
+                </div>
+              </div>
+              <div v-if="act.maxMembers" class="progress" aria-hidden="true">
+                <i :style="{ width: capacityPercent + '%' }"></i>
+              </div>
+              <div class="ticket-row ticket-meta" v-if="ticketHint || act.signupDeadline">
+                <span v-if="ticketHint" class="ticket-hint">{{ ticketHint }}</span>
+                <div v-if="act.signupDeadline" class="registration-deadline">
+                  报名截止 <time :datetime="act.signupDeadline">{{ eventTime(act.signupDeadline) }}</time>
+                </div>
+              </div>
             </div>
-            <div v-if="act.maxMembers" class="progress" aria-hidden="true">
-              <i :style="{ width: capacityPercent + '%' }"></i>
-            </div>
-            <p v-if="ticketHint" class="ticket-hint">{{ ticketHint }}</p>
-            <div v-if="act.signupDeadline" class="registration-deadline">
-              <span>报名截止</span>
-              <time :datetime="act.signupDeadline">{{ eventTime(act.signupDeadline) }}</time>
-            </div>
-
             <!-- 报名操作区（保留全部原有逻辑） -->
             <div class="stack">
               <!-- 发布者视角：名单管理 + 签到二维码 -->
@@ -104,24 +108,18 @@
                   {{ act.signedIn ? '已签到不可取消' : '取消报名' }}
                 </button>
                 <button type="button" class="btn" @click="contactPublisher">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.5 7.5L3 21l2-5.5A8.5 8.5 0 1 1 21 11.5z"/></svg>
-                  联系发布者
+                  <CampusIcon name="chat" />联系发布者
                 </button>
               </template>
             </div>
-          </div>
-        </aside>
-        <section class="event-description">
-          <h2>活动介绍</h2>
-          <p>{{ act.description?.trim() || '发起方暂未填写活动介绍。' }}</p>
+          </aside>
           <div class="detail-actions">
-            <button type="button" class="btn" :class="{ favorited }" :aria-pressed="favorited" @click="toggleFavorite">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 17.3 5.8 21l1.6-6.8L2 9.2l7-.6L12 2l3 6.6 7 .6-5.4 5 1.6 6.8z"/></svg>
-              {{ favorited ? '已收藏' : '收藏' }}
+            <button type="button" class="text-btn" :class="{ favorited }" :aria-pressed="favorited" @click="toggleFavorite">
+              <CampusIcon name="bookmark" :filled="favorited" />{{ favorited ? '已收藏' : '收藏' }}
             </button>
             <button type="button" class="text-btn" @click="reportVisible = true">举报此内容</button>
           </div>
-        </section>
+        </article>
       </div>
 
       <!-- ===== 保留全部弹窗 ===== -->
@@ -165,10 +163,10 @@
             </template>
           </el-table-column>
         </el-table>
-      </el-dialog>
         <div v-if="membersTotal > membersPageSize" class="members-pager">
           <el-pagination
             layout="prev, pager, next"
+            :pager-count="5"
             :total="membersTotal"
             :page-size="membersPageSize"
             :current-page="membersPage"
@@ -178,6 +176,7 @@
             hide-on-single-page
           />
         </div>
+      </el-dialog>
 
       <!-- 签到二维码弹窗 -->
       <el-dialog class="activity-detail-dialog" v-model="qrVisible" title="活动签到" width="min(420px, calc(100vw - 24px))">
@@ -216,10 +215,11 @@
 </template>
 
 <script setup>
+import CampusIcon from '../../components/wt/CampusIcon.vue'
+import WtAvatar from '../../components/wt/WtAvatar.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import QRCode from 'qrcode'
 import dayjs from 'dayjs'
-import { Calendar, Location } from '@element-plus/icons-vue'
 import WtEventArt from '../../components/wt/WtEventArt.vue'
 import WtDetailState from '../../components/wt/WtDetailState.vue'
 import { detailState } from '../../utils/detailState.mjs'
@@ -446,88 +446,27 @@ async function doReport() {
 onMounted(load)
 </script>
 
+<style scoped src="../../styles/campus-detail.css"></style>
+
 <style scoped>
-.event-page { min-width: 0; container-type: inline-size; }
-.detail-breadcrumb {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin: 0 0 12px; color: var(--ink-3); font-size: var(--fs-xs);
-}
-.detail-breadcrumb a { display: inline-flex; align-items: center; min-height: var(--ui-control, 40px); color: var(--brand-strong); text-decoration: none; }
-.detail-breadcrumb a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.detail-breadcrumb [aria-current] { color: var(--ink-2); }
-.event-detail-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 308px); grid-template-areas: 'overview registration' 'description registration'; gap: 16px 20px; align-items: start; }
-.event-overview, .event-description, .event-ticket { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
-.event-overview {
-  grid-area: overview; display: grid; grid-template-columns: minmax(0, 32%) minmax(0, 1fr);
-  grid-template-rows: max-content max-content 1fr; grid-template-areas: 'cover heading' 'cover facts' 'cover host';
-  gap: 14px 20px; padding: 20px; overflow-wrap: anywhere;
-}
-.detail-cover { grid-area: cover; align-self: start; border: 1px solid var(--line); border-radius: var(--r-sm); }
-.detail-cover-img, .detail-cover :deep(.event-art) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.detail-cover-img { cursor: zoom-in; }
-.detail-cover :deep(.event-art-copy) { display: none; }
-.detail-cover :deep(.event-graphic) { inset: 50% auto auto 50%; width: 72%; height: 72%; translate: -50% -50%; }
-.cover-preview-label { position: absolute; inset: auto 6px 6px auto; padding: 3px 8px; border-radius: var(--r-pill); background: rgb(15 23 42 / 82%); color: #fff; font-size: var(--fs-cap); pointer-events: none; }
-.event-detail-heading { grid-area: heading; min-width: 0; }
-.head-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.tag { padding: 4px 10px; border-radius: var(--r-pill); font-size: var(--fs-xs); font-weight: 650; line-height: 1.45; }
-.tag-category { background: var(--brand-soft); color: var(--brand-strong); }
-.tag-success { background: var(--success-soft); color: var(--success); }
-.tag-warning { background: var(--warning-soft); color: var(--gold-strong); }
-.tag-muted { background: var(--surface-3); color: var(--ink-2); }
-.tag-error { background: var(--error-soft); color: var(--error); }
-.event-detail-heading h1 { margin: 8px 0 0; color: var(--ink); font-size: clamp(24px, 3vw, 34px); font-weight: 700; line-height: 1.25; }
-.event-detail-heading p { margin: 6px 0 0; color: var(--ink-3); font-size: var(--fs-sm); }
-.event-facts { grid-area: facts; display: grid; gap: 9px; align-content: center; margin: 0; padding: 12px; border-radius: var(--r-sm); background: var(--surface-2); }
-.event-fact { display: grid; grid-template-columns: 16px 4.5em minmax(0, 1fr); align-items: baseline; gap: 7px; font-size: var(--fs-sm); }
-.event-fact .el-icon { color: var(--campus-leaf, var(--brand-strong)); align-self: start; margin-top: 3px; }
-.event-fact dt { color: var(--ink-3); white-space: nowrap; }
-.event-fact dd { margin: 0; color: var(--ink); font-weight: 550; line-height: 1.5; overflow-wrap: anywhere; }
-.event-end { display: inline-block; margin-inline-start: 5px; }
-.event-host { grid-area: host; align-self: end; display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding-top: 12px; border-top: 1px solid var(--line); }
-.event-host .el-avatar { flex: none; }
-.host-identity { min-width: 0; flex: 1 1 84px; }
-.host-identity b, .host-identity small { display: block; }
-.host-identity b { color: var(--ink); font-size: var(--fs-sm); }
-.host-identity small { color: var(--ink-3); font-size: var(--fs-xs); }
-.event-host > .text-btn { flex: none; margin-inline-start: auto; }
-
-.event-description { grid-area: description; padding: 20px; overflow-wrap: anywhere; }
-.event-description h2 { margin: 0; color: var(--ink); font-size: var(--fs-h3); }
-.event-description > p { margin: 12px 0 16px; max-width: 75ch; color: var(--ink-2); font-size: var(--fs-body); line-height: 1.8; white-space: pre-wrap; }
-.detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--line); }
-.btn {
-  display: inline-flex; justify-content: center; align-items: center; gap: 8px;
-  min-height: var(--ui-touch, 44px); padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--r-sm);
-  background: var(--surface); color: var(--ink); font-size: var(--fs-sm); font-weight: 550; white-space: nowrap;
-  line-height: 1.6; cursor: pointer; transition: border-color .18s, background-color .18s, color .18s; font-family: var(--font-sans);
-}
-.btn:not(:disabled):hover { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-strong); }
-.btn.primary { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
-.btn.primary:not(:disabled):hover { background: var(--brand-strong); border-color: var(--brand-strong); color: var(--brand-ink); }
-.btn:disabled { opacity: .58; cursor: not-allowed; }
-.btn.favorited { color: var(--gold-strong); border-color: var(--gold-line); background: var(--gold-soft); }
-.btn svg { width: 16px; height: 16px; }
-.text-btn {
-  border: 0; background: none; color: var(--brand-strong); font-size: var(--fs-sm); padding: 5px 8px;
-  display: inline-flex; gap: 7px; align-items: center; min-height: var(--ui-touch, 44px); cursor: pointer; white-space: nowrap;
-}
-.text-btn:hover { text-decoration: underline; text-underline-offset: 4px; }
-
-.event-registration { grid-area: registration; align-self: stretch; min-width: 0; }
-.event-ticket { position: sticky; top: 88px; padding: 18px; border-top: 3px solid var(--campus-leaf, var(--brand)); }
-.event-ticket h2 { margin: 0 0 12px; color: var(--ink); font-size: var(--fs-h3); }
-.registration-count, .registration-deadline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; color: var(--ink-2); font-size: var(--fs-sm); }
-.registration-count strong { color: var(--ink); font-size: 24px; font-variant-numeric: tabular-nums; line-height: 1.2; }
-.progress { height: 7px; margin-top: 8px; overflow: hidden; border-radius: var(--r-pill); background: var(--surface-3); }
-.progress > i { display: block; height: 100%; background: var(--campus-leaf, var(--brand)); }
-.ticket-hint { margin: 6px 0 0; color: var(--campus-leaf, var(--ink-3)); font-size: var(--fs-xs); }
-.registration-deadline { margin-top: 12px; }
-.registration-deadline time { color: var(--ink); font-weight: 600; }
-.stack { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-.stack .btn { width: 100%; min-height: var(--ui-touch, 44px); font-size: var(--fs-sm); white-space: normal; }
-.stack :deep(.waitlist-actions .el-button) { min-height: var(--ui-touch, 44px); }
-.ticket-tag { display: inline-flex; justify-content: center; align-items: center; min-height: var(--ui-touch, 44px); padding: 8px 14px; border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 550; text-align: center; }
-.ticket-tag.warning { background: var(--warning-soft); color: var(--gold-strong); }
+.event-end { margin-inline-start: 5px; }
+.event-description h2 { margin: 0 0 6px; font-size: 16px; }
+.event-ticket { padding-top: 18px; border-top: 1px dashed var(--line-strong); }
+.ticket-row, .registration-count { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: center; }
+.ticket-row h2 { margin: 0; font-size: 19px; }
+.registration-count { font-size: 13px; color: var(--ink-2); gap: 5px; }
+.registration-count strong { color: var(--brand); font-size: 22px; font-variant-numeric: tabular-nums; }
+.progress { height: 7px; margin-top: 10px; overflow: hidden; border-radius: var(--r-pill); background: var(--surface-3); }
+.progress > i { display: block; height: 100%; background: var(--brand); border-radius: inherit; }
+.ticket-meta { margin-top: 9px; font-size: 13px; color: var(--ink-3); }
+.ticket-hint { color: var(--brand-strong); font-weight: 600; }
+.registration-deadline time { color: var(--ink-2); }
+.stack { margin-top: 18px; }
+.stack .btn:disabled { background: var(--surface-3); border-color: var(--line); color: var(--ink-3); }
+.stack :deep(.waitlist-actions .el-button) { min-height: var(--ui-touch); }
+.stack > :deep(.waitlist-actions), .ticket-tag { flex: 1 0 100%; }
+.ticket-tag { display: inline-flex; justify-content: center; align-items: center; min-height: var(--ui-touch); padding: 8px 14px; border-radius: var(--r-sm); font-size: var(--fs-sm); font-weight: 550; text-align: center; }
+.ticket-tag.warning { background: var(--warning-soft); color: var(--campus-clay); }
 .ticket-tag.success { background: var(--success-soft); color: var(--success); }
 .ticket-tag.error { background: var(--error-soft); color: var(--error); }
 
@@ -538,21 +477,10 @@ onMounted(load)
 .members-pager { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
 :global(.activity-detail-dialog .el-dialog__footer .el-button) { min-height: 44px; }
 :global(.activity-detail-dialog .el-dialog__body > form .el-button) { min-height: 44px; }
-@container (max-width: 850px) {
-  .event-detail-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'overview' 'registration' 'description'; gap: 12px; }
-  .event-ticket { position: static; }
-}
-@container (max-width: 540px) {
-  .event-overview { grid-template-columns: minmax(0, 34%) minmax(0, 1fr); grid-template-areas: 'heading heading' 'cover facts' 'host host'; gap: 10px 12px; }
-  .event-overview, .event-description, .event-ticket { padding: 14px; }
-  .event-detail-heading h1 { font-size: 24px; }
-  .event-facts { padding: 9px; gap: 8px; }
-  .event-fact { grid-template-columns: 14px minmax(0, 1fr); gap: 2px 5px; font-size: var(--fs-xs); }
-  .event-fact dd { grid-column: 2; }
-  .event-end { margin-inline-start: 0; }
-  .detail-breadcrumb a { min-height: var(--ui-touch, 44px); }
-}
-@container (max-width: 300px) {
-  .event-overview { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'heading' 'cover' 'facts' 'host'; }
+@container (max-width: 760px) {
+  .detail-cover { aspect-ratio: 1.9; }
+  .event-description h2 { display: none; }
+  .event-ticket { padding-top: 12px; }
+  .stack { margin-top: 12px; }
 }
 </style>

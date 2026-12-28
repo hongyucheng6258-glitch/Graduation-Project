@@ -1,34 +1,54 @@
 <template>
-  <div class="detail" v-loading="loading">
-    <RouterLink to="/lostfound" class="text-btn detail-back">返回失物招领</RouterLink>
+  <div class="detail campus-detail" v-loading="loading">
+    <nav class="detail-breadcrumb" aria-label="面包屑">
+      <RouterLink to="/lostfound" class="detail-back" aria-label="返回失物招领">失物招领</RouterLink>
+      <CampusIcon name="next" :size="14" />
+      <span aria-current="page">失物详情</span>
+    </nav>
     <WtDetailState v-if="loadError" :title="state.title" :description="state.description" :retryable="state.retryable" to="/lostfound" link-text="返回失物列表" @retry="load" />
-    <el-card v-if="lf" class="lost-detail-card">
-      <div class="layout">
-        <div class="gallery">
-          <el-carousel v-if="detailImages.length" height="100%" class="gallery-carousel" :arrow="detailImages.length > 1 ? 'hover' : 'never'">
-            <el-carousel-item v-for="img in detailImages" :key="img">
-              <el-image :src="img" fit="contain" style="width:100%;height:100%" :preview-src-list="detailImages" />
-            </el-carousel-item>
-          </el-carousel>
-          <WtEventArt v-else :item="lf" aria-hidden="true" />
-        </div>
-        <div class="info">
-          <div class="detail-tags">
-            <el-tag :type="lf.type === 0 ? 'primary' : 'success'">{{ lf.type === 0 ? '寻物' : '拾到' }}</el-tag>
-            <el-tag v-if="lf.status === 1" type="info">已完成</el-tag>
+    <div v-if="lf" class="lost-detail-card layout detail-sheet">
+      <div class="gallery">
+        <el-carousel v-if="detailImages.length" height="100%" class="gallery-carousel" :autoplay="false"
+          :arrow="detailImages.length > 1 ? 'always' : 'never'" :indicator-position="detailImages.length > 1 ? '' : 'none'">
+          <el-carousel-item v-for="(img, index) in detailImages" :key="img">
+            <el-image :src="img" fit="cover" :alt="lf.title" :preview-src-list="detailImages"
+              :initial-index="index" preview-teleported />
+            <span class="gallery-label">{{ detailImages.length > 1 ? `${index + 1} / ${detailImages.length}` : '查看原图' }}</span>
+          </el-carousel-item>
+        </el-carousel>
+        <WtEventArt v-else :item="lf" large aria-hidden="true" />
+      </div>
+      <article class="info">
+        <RouterLink v-if="lf.userId" class="publisher" :to="publisherRoute">
+          <WtAvatar :size="42" :src="lf.publisherAvatar" :name="lf.publisherNickname" />
+          <span class="host-identity">
+            <b>{{ lf.publisherNickname || '查看发布者主页' }}</b>
+            <small>{{ lf.type === 0 ? '寻物人' : '拾到人' }}</small>
+          </span>
+          <span class="profile-link">查看主页</span>
+        </RouterLink>
+        <div>
+          <div class="head-tags">
+            <span class="tag" :class="lf.type === 0 ? 'tag-warning' : 'tag-success'">{{ lf.type === 0 ? '寻物' : '拾到' }}</span>
+            <span v-if="lf.status === 1" class="tag tag-muted">已完成</span>
           </div>
           <h1>{{ lf.title }}</h1>
-          <div class="kv">📍 地点：{{ lf.location || '未填写' }}</div>
-          <div class="kv">🕐 时间：{{ formatTime(lf.happenTime) || '未填写' }}</div>
-          <div class="desc">{{ lf.description }}</div>
-          <div class="contact">
-            <b>联系方式：</b>{{ lf.contact || '请通过消息联系发布者' }}
+        </div>
+        <dl class="facts">
+          <div>
+            <dt><CampusIcon name="pin" />{{ lf.type === 0 ? '遗失地点' : '拾到地点' }}</dt>
+            <dd>{{ lf.location || '未填写' }}</dd>
           </div>
-          <RouterLink v-if="lf.userId" class="publisher" :to="publisherRoute">
-            <el-avatar :size="36" :src="lf.publisherAvatar">{{ lf.publisherNickname?.charAt(0) }}</el-avatar>
-            <span style="color:var(--brand-strong);font-weight:600">{{ lf.publisherNickname || '查看发布者主页' }}</span>
-          </RouterLink>
-
+          <div>
+            <dt><CampusIcon name="calendar" />{{ lf.type === 0 ? '遗失时间' : '拾到时间' }}</dt>
+            <dd>{{ formatTime(lf.happenTime) || '未填写' }}</dd>
+          </div>
+        </dl>
+        <p class="desc">{{ lf.description || '发布者暂未填写详细说明。' }}</p>
+        <aside>
+          <div class="contact">
+            <CampusIcon name="chat" /><b>联系方式</b>{{ lf.contact || '请通过消息联系发布者' }}
+          </div>
           <!-- 我的认领状态（非发布者） -->
           <el-alert v-if="!lf.isOwner && myClaim" :type="myClaim.status === 1 ? 'success' : 'warning'"
                     :closable="false" style="margin-bottom: 12px">
@@ -46,15 +66,17 @@
             <el-button v-if="!lf.isOwner && lf.type === 1 && lf.status === 0 && (!myClaim || myClaim.status === 2)"
                        type="primary" @click="claimVisible = true">申请认领</el-button>
             <el-button v-if="!lf.isOwner && myClaim && myClaim.status === 1" type="success" @click="confirmReturn">确认已找回</el-button>
-            <el-button v-if="!lf.isOwner" type="primary" plain @click="contactPublisher">私信发布者</el-button>
-            <el-button v-if="!lf.isOwner" text type="warning" @click="reportVisible = true">举报</el-button>
-            <el-button text :type="favorited ? 'warning' : 'default'" @click="toggleFavorite">
-              {{ favorited ? '★ 已收藏' : '☆ 收藏' }}
-            </el-button>
+            <el-button v-if="!lf.isOwner" type="primary" :plain="lf.type === 1 && (lf.status === 0 || myClaim?.status === 1)" @click="contactPublisher">私信发布者</el-button>
           </div>
-        </div>
-      </div>
-    </el-card>
+          <div class="detail-actions">
+            <button type="button" class="text-btn" :class="{ favorited }" :aria-pressed="favorited" @click="toggleFavorite">
+              <CampusIcon name="bookmark" :filled="favorited" />{{ favorited ? '已收藏' : '收藏' }}
+            </button>
+            <button v-if="!lf.isOwner" type="button" class="text-btn" @click="reportVisible = true">举报</button>
+          </div>
+        </aside>
+      </article>
+    </div>
 
     <!-- 申请认领弹窗 -->
     <el-dialog v-model="claimVisible" title="申请认领" width="min(440px, calc(100vw - 24px))" class="campus-detail-dialog">
@@ -96,6 +118,7 @@
       <div v-if="claimTotal > claimPageSize" class="claim-pager">
         <el-pagination
           layout="prev, pager, next"
+          :pager-count="5"
           :total="claimTotal"
           :page-size="claimPageSize"
           :current-page="claimPage"
@@ -123,6 +146,8 @@
 </template>
 
 <script setup>
+import CampusIcon from '../../components/wt/CampusIcon.vue'
+import WtAvatar from '../../components/wt/WtAvatar.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { lostFoundDetail, finishLostFound, updateLostFound, claimLostFound,
@@ -176,7 +201,7 @@ async function load() {
   try {
     lf.value = await lostFoundDetail(id, { silent: true })
     if (lf.value.isOwner) loadOwnerPictures(lf.value)
-    if (!lf.value.isOwner) {
+    if (userStore.isLoggedIn && !lf.value.isOwner) {
       try {
         myClaim.value = await fetchMyClaim(id)
       } catch { myClaim.value = null }
@@ -241,6 +266,10 @@ async function openClaims() {
 }
 
 async function doClaim() {
+  if (!userStore.isLoggedIn) {
+    router.push({ path: '/login', query: { redirect: route.fullPath } })
+    return
+  }
   if (!claimForm.message.trim() && !claimForm.contact.trim()) {
     ElMessage.warning('请填写认领说明或联系方式')
     return
@@ -288,35 +317,11 @@ async function doReport() {
 onMounted(load)
 </script>
 
+<style scoped src="../../styles/campus-detail.css"></style>
+
 <style scoped>
-.layout { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: 24px; }
-.detail-back { display: inline-flex; min-height: var(--ui-control); align-items: center; margin-bottom: 12px; font-size: var(--fs-xs); }
-.lost-detail-card { border-color: var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow-sm); }
-.lost-detail-card :deep(.el-card__body) { padding: 20px; }
-.info { min-width: 0; overflow-wrap: anywhere; }
-.info h1 { margin: 10px 0 16px; font-size: clamp(24px, 2.4vw, 32px); line-height: 1.28; }
-.detail-tags { display: flex; flex-wrap: wrap; gap: 8px; }
-.detail-tags :deep(.el-tag) { height: 28px; font-size: var(--fs-xs); font-weight: 600; }
-.gallery { min-width: 0; background: var(--surface-2); border-radius: var(--r-md); overflow: hidden; }
-.gallery :deep(.el-carousel__container) { aspect-ratio: 4 / 3; height: auto !important; }
-.gallery :deep(.event-art) { aspect-ratio: 4 / 3; }
-.kv { color: var(--ink-2); font-size: var(--fs-body); line-height: 1.6; margin: 8px 0; }
-.desc { color: var(--ink-2); font-size: var(--fs-body); line-height: 1.85; white-space: pre-wrap; margin: 16px 0; padding-top: 14px; border-top: 1px solid var(--line); }
-.contact { background: var(--campus-clay-soft); border: 1px solid color-mix(in srgb, var(--campus-clay) 17%, transparent); padding: 12px 14px; border-radius: var(--r-sm); color: var(--campus-clay); margin-bottom: 14px; font-size: var(--fs-sm); }
-.publisher { display: flex; width: fit-content; max-width: 100%; min-height: var(--ui-touch); gap: 10px; align-items: center; padding: 6px 12px 6px 6px; margin-bottom: 16px; border-radius: var(--r-pill); background: var(--surface-2); }
-.actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
-.actions :deep(.el-button) { min-height: var(--ui-control); font-size: var(--fs-sm); }
-.actions :deep(.el-button + .el-button) { margin-left: 0; }
+.contact { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; padding: 18px 0; border-top: 1px dashed var(--line-strong); color: var(--ink-2); font-size: 14px; }
+.contact svg { margin-top: 2px; color: var(--brand); }
+.contact b { color: var(--ink); }
 .claim-pager { display: flex; justify-content: center; margin-top: 12px; }
-@media (max-width: 820px) {
-  .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .gallery :deep(.el-carousel__container), .gallery :deep(.event-art) { aspect-ratio: 5 / 4; }
-  .lost-detail-card :deep(.el-card__body) { padding: 14px; }
-}
-@media (max-width: 640px) {
-  .detail-back, .actions :deep(.el-button) { min-height: var(--ui-touch); }
-  .info h1 { font-size: var(--fs-h1); }
-  .actions :deep(.el-button) { flex: 1 1 auto; }
-  .contact { padding: 10px; }
-}
 </style>

@@ -1,18 +1,15 @@
 <template>
   <div v-if="loadError" class="load-error" role="alert"><span>{{ loadError }}</span><button type="button" class="text-btn" @click="load">重新加载</button></div>
   <div class="partner-list">
-    <WtFeature image="/images/generated-study-partner.webp" title="学习搭子"
-      description="按学科和目标，找到一起自习的人。">
+    <StudyHeader title="学习搭子">
       <button class="btn primary" type="button" @click="goPublish">＋ 发布需求</button>
-      <RouterLink class="btn" to="/qa">互助问答</RouterLink>
-      <RouterLink class="btn" to="/ai/chat">向 AI 提问</RouterLink>
-    </WtFeature>
+    </StudyHeader>
     <div id="partner-results" class="toolbar">
       <div class="subject-filters" aria-label="学科快捷搜索">
         <button v-for="subject in subjects" :key="subject" type="button" class="subject-filter"
           :aria-pressed="activeKeyword === subject" @click="selectSubject(subject)">{{ subject || '全部' }}</button>
       </div>
-      <el-input v-model="keyword" class="collection-search" aria-label="搜索学习搭子" placeholder="搜索科目/目标/介绍…" clearable @keyup.enter="search" @clear="search">
+      <el-input v-model="keyword" class="collection-search" aria-label="搜索学习搭子" placeholder="搜索科目、目标或介绍" clearable @keyup.enter="search" @clear="search">
         <template #append><el-button @click="search">搜索</el-button></template>
       </el-input>
     </div>
@@ -20,19 +17,21 @@
     <div class="collection-count" v-if="!loading && !loadError">{{ total }} 条学习需求</div>
     <div class="grid" v-loading="loading">
       <article v-for="p in list" :key="p.id" class="p-card">
-        <div><span class="subject">{{ p.subject }}</span></div>
-        <h2 v-if="p.goal" class="goal">{{ p.goal }}</h2>
-        <p v-if="p.intro" class="intro">{{ p.intro }}</p>
-        <div v-if="p.schedule || p.contact" class="meta">
-          <span v-if="p.schedule">时间 {{ p.schedule }}</span>
-          <span v-if="p.contact">联系 {{ p.contact }}</span>
-        </div>
-        <div v-if="p.userId" class="card-actions">
-          <RouterLink class="p-card__author" :to="isOwn(p) ? '/profile' : `/user/${p.userId}`">
-            <el-avatar :size="28" :src="p.publisherAvatar">{{ p.publisherNickname?.charAt(0) || '同' }}</el-avatar>
+        <div class="card-top">
+          <RouterLink v-if="p.userId" class="p-card__author" :to="isOwn(p) ? '/profile' : `/user/${p.userId}`">
+            <el-avatar :size="36" :src="campusAvatar(p.publisherAvatar, p.publisherNickname)">{{ p.publisherNickname?.charAt(0) || '同' }}</el-avatar>
             <span>{{ p.publisherNickname || '校园同学' }}</span>
           </RouterLink>
-          <el-button v-if="!isOwn(p)" plain type="primary" size="small" @click="invite(p)">私信邀约</el-button>
+          <span class="subject">{{ p.subject }}</span>
+        </div>
+        <h2 v-if="p.goal" class="goal">{{ p.goal }}</h2>
+        <p v-if="p.intro" class="intro">{{ p.intro }}</p>
+        <div class="card-actions">
+          <div class="meta">
+            <span v-if="p.schedule"><el-icon><Clock /></el-icon> {{ p.schedule }}</span>
+            <span v-if="p.contact"><el-icon><ChatDotRound /></el-icon> {{ p.contact }}</span>
+          </div>
+          <el-button v-if="p.userId && !isOwn(p)" type="primary" plain round @click="invite(p)">私信邀约</el-button>
         </div>
       </article>
     </div>
@@ -50,7 +49,9 @@
 <script setup>
 import { useListState } from '../../utils/list-state'
 import { ref } from 'vue'
-import WtFeature from '../../components/wt/WtFeature.vue'
+import StudyHeader from '../ai/StudyHeader.vue'
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
+import { Clock, ChatDotRound } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import EmptyBox from '../../components/EmptyBox.vue'
 import { listPartner } from '../../api/partner'
@@ -121,39 +122,40 @@ load()
 <style scoped src="../../styles/collection.css"></style>
 <style scoped>
 #partner-results { scroll-margin-top: 84px; }
-.partner-list { max-width: 1100px; margin-inline: auto; min-width: 0; }
-.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.partner-list { min-width: 0; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
 .p-card {
-  display: flex; flex-direction: column; min-width: 0; padding: 20px;
-  border: 1px solid var(--line); border-radius: var(--r-md);
-  background: var(--surface); box-shadow: var(--shadow-sm); overflow-wrap: anywhere;
+  display: flex; flex-direction: column; min-width: 0; padding: 20px 22px;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
+  overflow-wrap: anywhere; transition: border-color .2s;
 }
-.p-card:focus-within { border-color: var(--brand-line); }
+.p-card:focus-within, .p-card:hover { border-color: var(--brand-line); }
+.card-top, .card-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .subject {
-  display: inline-block; padding: 4px 10px; border-radius: var(--r-pill);
+  padding: 4px 10px; border-radius: 8px 3px 8px 3px;
   background: var(--campus-leaf-soft); color: var(--campus-leaf);
-  font-size: var(--fs-xs); font-weight: 600;
+  font-size: var(--fs-xs); font-weight: 650; max-width: 56%;
 }
-.goal { margin: 9px 0 0; color: var(--ink); font-size: var(--fs-h3); line-height: 1.45; }
-.intro { margin: 8px 0 0; font-size: var(--fs-sm); line-height: 1.65; color: var(--ink-2); white-space: pre-wrap; }
-.meta {
-  display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; padding: 10px 12px;
-  border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink-2); font-size: var(--fs-xs);
-}
-.meta span { min-width: 0; }
-.card-actions {
-  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
-  margin-top: auto; padding-top: 16px;
-}
-.p-card__author { display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: var(--ui-control); color: var(--ink-2); font-size: var(--fs-xs); text-decoration: none; }
+.p-card:nth-child(3n + 2) .subject { color: var(--campus-clay); background: var(--campus-clay-soft); }
+.p-card:nth-child(3n) .subject { color: var(--gold-strong); background: var(--gold-soft); }
+.goal { margin-top: 14px; font-size: 19px; line-height: 1.5; text-wrap: pretty; }
+.intro { margin: 10px 0 0; font-size: var(--fs-sm); line-height: 1.8; color: var(--ink-2); white-space: pre-wrap; }
+.card-actions { flex-wrap: wrap; padding-top: 14px; border-top: 1px dashed var(--line-strong); }
+.p-card > :nth-last-child(2) { margin-bottom: auto; padding-bottom: 18px; }
+.meta { display: grid; gap: 5px; color: var(--ink-2); font-size: var(--fs-xs); flex: 1 1 118px; min-width: 0; }
+.meta span { display: flex; gap: 7px; align-items: baseline; min-width: 0; }
+.meta .el-icon { align-self: flex-start; margin-top: 3px; color: var(--ink-3); }
+.p-card__author { display: inline-flex; align-items: center; gap: 10px; min-width: 0; min-height: var(--ui-control); color: var(--ink-2); font-size: var(--fs-sm); font-weight: 550; }
 .p-card__author:hover { color: var(--brand-strong); }
-.p-card__author :deep(.el-avatar) { flex: none; background: var(--brand-soft); color: var(--brand-strong); }
+.p-card__author :deep(.el-avatar) { flex: none; }
 .card-actions :deep(.el-button) { min-height: var(--ui-control); font-size: var(--fs-xs); padding-inline: 14px; }
-@media (max-width: 640px) {
+@media (max-width: 1060px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
   .grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .p-card { padding: 15px; }
+  .p-card { padding: 16px; }
   .goal { font-size: 17px; }
-  .card-actions { padding-top: 12px; }
   .p-card__author, .card-actions :deep(.el-button) { min-height: var(--ui-touch); }
 }
 </style>

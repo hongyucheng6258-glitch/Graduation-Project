@@ -2,7 +2,7 @@
   <div class="recovery-page">
     <header class="recovery-header">
       <RouterLink class="brand-link" to="/" aria-label="梧桐校园首页">
-        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <img class="brand-mark" src="/favicon.svg" alt="" />
         梧桐校园
       </RouterLink>
       <RouterLink class="back-link" to="/login"><span aria-hidden="true">←</span> 返回登录</RouterLink>
@@ -20,7 +20,7 @@
       </aside>
       <section class="recovery-panel" aria-labelledby="recovery-title">
         <div class="panel-heading">
-          <h1 id="recovery-title">找回密码</h1>
+          <h1 id="recovery-title" class="campus-heading">找回密码</h1>
           <p>提交找回申请，或查询已有申请的处理进度。</p>
         </div>
       <el-tabs v-model="tab">
@@ -153,7 +153,7 @@ onMounted(() => {
 <style scoped>
 .recovery-page {
   min-height: 100svh;
-  background: radial-gradient(ellipse at 15% 0%, var(--brand-soft), transparent 55%), var(--paper);
+  background: var(--paper);
   padding: 0 clamp(16px, 5vw, 64px) 48px;
 }
 .recovery-header {
@@ -167,15 +167,14 @@ onMounted(() => {
 }
 .brand-link, .back-link { display: inline-flex; align-items: center; gap: 9px; min-height: var(--ui-touch); font-weight: 650; }
 .brand-link { color: var(--ink); }
-.brand-mark { display: grid; grid-template-columns: repeat(2, 5px); gap: 2px; background: var(--brand); padding: 8px; border-radius: 8px; }
-.brand-mark i { height: 5px; background: white; border-radius: 1px; }
-.brand-mark i:nth-child(even) { opacity: .62; }
+.brand-mark { width: 40px; transform: rotate(-10deg); }
+.brand-link { font-size: 21px; font-weight: 760; }
 .back-link { color: var(--brand-strong); padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
 .recovery {
   display: grid;
   grid-template-columns: minmax(230px, .78fr) minmax(0, 1.32fr);
   max-width: 1056px;
-  margin: clamp(12px, 4vw, 48px) auto 0;
+  margin: clamp(8px, 2vw, 32px) auto 0;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 22px;
@@ -184,17 +183,26 @@ onMounted(() => {
 }
 .recovery-guide {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   padding: clamp(24px, 3.6vw, 44px);
-  color: #fff;
-  background: linear-gradient(180deg, rgba(16, 42, 86, .24), #10284f 85%), url('/images/campus-v2.webp') center / cover;
+  color: #103d2a;
+  background: #d6f4de;
+  position: relative;
 }
-.guide-content { width: 100%; }
+.recovery-guide::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: min(40%, 340px);
+  background: url('/images/campus/map.webp') 87% bottom / cover;
+  mask-image: linear-gradient(transparent, black 40%);
+}
+.guide-content { width: 100%; position: relative; z-index: 1; }
 .guide-content h2 { font-size: 25px; margin: 0 0 24px; }
 .guide-content ol { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; }
-.guide-content li { padding-inline-start: 15px; border-inline-start: 2px solid #9cb7ff; }
+.guide-content li { padding-inline-start: 15px; border-inline-start: 2px solid #ecad14; }
 .guide-content b, .guide-content small { display: block; }
-.guide-content small { color: #e0e9ff; margin-top: 4px; line-height: 1.55; }
+.guide-content small { color: #335e4b; margin-top: 4px; line-height: 1.55; }
 .recovery-panel { min-width: 0; padding: clamp(22px, 4vw, 48px); }
 .panel-heading h1 { font-family: var(--font-display); font-size: clamp(26px, 4vw, 38px); line-height: 1.25; }
 .panel-heading { margin-bottom: 18px; }
@@ -217,6 +225,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline
 @media (max-width: 720px) {
   .recovery-header { min-height: 62px; }
   .recovery { grid-template-columns: minmax(0, 1fr); border-radius: 16px; }
+  .recovery-guide::after { display: none; }
   .recovery-guide { padding: 16px 22px; order: 1; }
   .guide-content h2 { font-size: 16px; margin-bottom: 10px; }
   .guide-content ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -233,6 +242,7 @@ a:focus-visible, button:focus-visible { outline: 2px solid var(--brand); outline
   .guide-content ol { grid-template-columns: minmax(0, 1fr); }
 }
 .recovery-panel :deep(.el-button--primary:not(.is-link):not(.is-text):not(.is-plain):not(.is-disabled)) { --el-button-bg-color: var(--brand); --el-button-border-color: var(--brand); --el-button-text-color: var(--brand-ink); --el-button-hover-bg-color: var(--brand-strong); --el-button-hover-border-color: var(--brand-strong); --el-button-hover-text-color: var(--brand-ink); --el-button-active-bg-color: var(--brand-strong); --el-button-active-border-color: var(--brand-strong); --el-button-active-text-color: var(--brand-ink); }
+.recovery-panel :deep(.el-form > .el-button) { border-radius: var(--r-pill); padding-inline: 26px; }
 .recovery-panel :deep(.el-tabs__active-bar) { background: var(--brand); }
 .recovery-panel :deep(.el-tabs__item.is-active) { color: var(--brand-strong); font-weight: 650; }
 </style>

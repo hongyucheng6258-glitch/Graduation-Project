@@ -2,11 +2,10 @@
   <div class="draw-room-page" :aria-busy="loading">
     <header class="room-page-head">
       <button class="back-link" type="button" @click="leaveRoom">
-        <span aria-hidden="true">←</span> 返回游戏大厅
+        <el-icon><Back /></el-icon> 游戏大厅
       </button>
       <div class="room-head-title">
-        <span class="room-eyebrow">CAMPUS DRAW & GUESS</span>
-        <h1>{{ room?.title || '你画我猜房间' }}</h1>
+        <h1 class="campus-heading">{{ room?.title || '你画我猜房间' }}</h1>
       </div>
       <div v-if="room && !loading && !loadError" class="connection-state" :class="`state-${socketState}`" role="status" aria-live="polite">
         <i /> {{ socketLabel }}
@@ -19,21 +18,8 @@
       <button v-else class="text-action" type="button" @click="loadRoom">重新加载</button>
     </div>
 
+    <div v-else-if="loading && !room" class="room-loading" role="status">正在进入房间…</div>
     <template v-else-if="room">
-      <section class="room-status-bar" aria-label="游戏状态">
-        <div class="round-status">
-          <span class="round-icon" aria-hidden="true">✦</span>
-          <span><b>{{ room.status === 'PLAYING' ? `第 ${room.currentTurn} / ${room.totalTurns} 题` : room.status === 'FINISHED' ? '本局已结束' : '房间等待中' }}</b><small>{{ room.status === 'PLAYING' ? (room.isDrawer ? '轮到你来画' : '仔细看画，猜猜是什么') : `${room.playerCount} 位同学已加入` }}</small></span>
-        </div>
-        <div v-if="room.status === 'PLAYING'" class="timer" :class="{ urgent: remainingSeconds <= 10 }" aria-live="off">
-          <span aria-hidden="true">◷</span><b>{{ remainingSeconds }}</b><small>秒</small>
-        </div>
-        <div v-else class="room-invite">
-          <span>房间码 <b>{{ room.roomCode }}</b></span>
-          <button type="button" aria-label="复制房间码" @click="copyRoomCode">复制邀请</button>
-        </div>
-      </section>
-
       <div v-if="turnNotice" class="turn-notice" role="status">
         <span>{{ turnNotice }}</span>
       </div>
@@ -47,28 +33,43 @@
 
       <div class="room-layout">
         <section class="board-panel" aria-label="实时画板">
-          <div class="board-toolbar">
+          <header class="room-status-bar" aria-label="游戏状态">
             <div class="drawer-prompt" aria-live="polite">
-              <span class="prompt-marker" :class="{ active: room.isDrawer }" aria-hidden="true">✎</span>
-              <span v-if="room.isDrawer"><b>你的题目</b><strong>{{ privateAnswer || `${room.answerLength || '？'} 个字` }}</strong></span>
-              <span v-else-if="room.status === 'PLAYING'"><b>{{ drawerName || '画手' }}正在作画</b><small>猜词请在右侧发送</small></span>
-              <span v-else><b>{{ room.status === 'FINISHED' ? '游戏结束' : '等待房主开始' }}</b><small>{{ room.status === 'WAITING' ? '至少两位同学加入后就能开局' : '可以返回大厅再开一局' }}</small></span>
-            </div>
-            <div v-if="room.isDrawer && room.status === 'PLAYING'" class="drawing-tools" aria-label="画笔工具">
-              <div class="color-tools" role="group" aria-label="画笔颜色">
-                <button v-for="color in colors" :key="color" class="color-swatch" :class="{ selected: selectedColor === color }" :style="{ '--swatch': color }" type="button" :aria-label="`选择颜色 ${color}`" :aria-pressed="selectedColor === color" @click="selectedColor = color" />
+              <span class="prompt-marker" aria-hidden="true"><el-icon><EditPen /></el-icon></span>
+              <div v-if="room.status === 'PLAYING'" class="round-status">
+                <small>第 {{ room.currentTurn }} / {{ room.totalTurns }} 题</small>
+                <b v-if="room.isDrawer">请画出 <strong>{{ privateAnswer || `${room.answerLength || '？'} 个字` }}</strong></b>
+                <b v-else>{{ drawerName || '画手' }}正在作画</b>
               </div>
-              <button class="tool-button" :class="{ selected: tool === 'eraser' }" type="button" :aria-pressed="tool === 'eraser'" @click="tool = tool === 'eraser' ? 'pen' : 'eraser'">{{ tool === 'eraser' ? '橡皮擦' : '橡皮' }}</button>
+              <div v-else class="round-status">
+                <small>你画我猜 · {{ room.playerCount }} 人</small>
+                <b>{{ room.status === 'FINISHED' ? '本局已结束' : '等待开局' }}</b>
+              </div>
+            </div>
+            <div v-if="room.status === 'PLAYING'" class="timer" :class="{ urgent: remainingSeconds <= 10 }" aria-live="off">
+              <el-icon><Timer /></el-icon><b>{{ remainingSeconds }}</b> 秒
+            </div>
+            <button v-else class="room-invite" type="button" aria-label="复制房间码" @click="copyRoomCode">
+              <span>房间码 <b>{{ room.roomCode }}</b></span><el-icon><CopyDocument /></el-icon>
+            </button>
+          </header>
+
+          <div v-if="room.isDrawer && room.status === 'PLAYING'" class="board-toolbar">
+            <div class="drawing-tools" aria-label="画笔工具">
+              <div class="color-tools" role="group" aria-label="画笔颜色">
+                <button v-for="[color, name] in colors" :key="color" class="color-swatch"
+                  :class="{ selected: selectedColor === color && tool === 'pen' }" :style="{ '--swatch': color }" type="button"
+                  :aria-label="name" :aria-pressed="selectedColor === color && tool === 'pen'"
+                  @click="selectedColor = color; tool = 'pen'" />
+              </div>
+              <button class="tool-button" :class="{ selected: tool === 'eraser' }" type="button"
+                :aria-pressed="tool === 'eraser'" @click="tool = tool === 'eraser' ? 'pen' : 'eraser'">橡皮</button>
               <button class="tool-button clear-tool" type="button" @click="clearCanvas">清空</button>
               <button class="tool-button skip-tool" type="button" @click="skipTurn">跳过本题</button>
             </div>
-            <div v-else-if="room.isOwner && room.status === 'WAITING'" class="owner-tools">
-              <button class="start-button" type="button" :disabled="room.playerCount < 2 || starting" @click="startGame">
-                {{ starting ? '准备开局…' : room.playerCount < 2 ? '再等一位同学' : '开始游戏' }} <span aria-hidden="true">→</span>
-              </button>
-            </div>
-            <button v-if="room.isDrawer && room.status === 'PLAYING' && room.currentRoundId" class="save-button" type="button" :disabled="savingSnapshot || isRoundSaved(room.currentRoundId)" @click="saveSnapshot(room.currentRoundId)">
-              {{ isRoundSaved(room.currentRoundId) ? '✓ 已保存' : savingSnapshot ? '保存中…' : '保存画作' }}
+            <button v-if="room.currentRoundId" class="save-button" type="button"
+              :disabled="savingSnapshot || isRoundSaved(room.currentRoundId)" @click="saveSnapshot(room.currentRoundId)">
+              {{ isRoundSaved(room.currentRoundId) ? '已保存' : savingSnapshot ? '保存中…' : '保存画作' }}
             </button>
           </div>
 
@@ -86,49 +87,66 @@
               @lostpointercapture="endStroke"
             />
             <div v-if="room.status === 'WAITING'" class="canvas-empty-hint">
-              <span aria-hidden="true">✧</span><b>画板准备好了</b><small>把房间码发给同学，人齐就能开始。</small>
+              <img src="./sketch.svg" alt="" />
+              <b>{{ room.playerCount < 2 ? '等一位同学来一起画' : room.isOwner ? '可以开始画了！' : '等房主开始游戏' }}</b>
+              <small>{{ room.playerCount < 2 ? '把房间码发给同学，至少两人就能开局。' : '轮流当画手，猜中答案一起得分。' }}</small>
+              <button v-if="room.isOwner" class="start-button" type="button" :disabled="room.playerCount < 2 || starting" @click="startGame">
+                {{ starting ? '准备开局…' : '开始游戏' }} <span aria-hidden="true">→</span>
+              </button>
             </div>
-            <div v-else-if="room.status === 'FINISHED'" class="canvas-empty-hint finished-hint">
-              <span aria-hidden="true">✦</span><b>本局画作都在这里</b><small>返回大厅看看同学们保存的作品。</small>
+            <div v-else-if="room.status === 'FINISHED' && !room.strokes?.length" class="canvas-empty-hint">
+              <img src="./sketch.svg" alt="" />
+              <b>本局结束，辛苦各位画手！</b>
+              <small>回到大厅，在校园画廊查看已保存的画作。</small>
             </div>
           </div>
           <div class="board-footer">
-            <span><i class="lock-indicator" /> {{ room.isDrawer && room.status === 'PLAYING' ? '只有当前画手可以落笔' : '画板由当前画手操作' }}</span>
-            <span>房间码 <b>{{ room.roomCode }}</b></span>
+            <span v-if="room.status === 'PLAYING'">{{ room.isDrawer ? '请用画笔表达，别写答案。' : '在「猜词」里发送答案。' }}</span>
+            <span v-else>{{ room.status === 'FINISHED' ? '保存画作后可在大厅查看。' : '每人轮流作画，猜对一起得分。' }}</span>
+            <button v-if="room.status === 'PLAYING'" type="button" @click="copyRoomCode">房间码 {{ room.roomCode }} <el-icon><CopyDocument /></el-icon></button>
+            <span v-else-if="room.roundsPerPlayer">每人 {{ room.roundsPerPlayer }} 轮</span>
           </div>
         </section>
 
-        <aside class="side-panel">
+        <aside class="side-panel" :class="{ finished: room.status === 'FINISHED' }">
           <section class="players-panel" aria-labelledby="players-heading">
-            <header class="panel-heading"><div><span class="panel-kicker">PLAYERS</span><h2 id="players-heading">玩家与得分 <small>{{ room.playerCount }}/{{ room.maxPlayers }}</small></h2></div><span class="online-count"><i /> {{ room.onlineCount }} 在线</span></header>
+            <header class="panel-heading">
+              <h2 id="players-heading">玩家与得分 <small>{{ room.playerCount }}/{{ room.maxPlayers }}</small></h2>
+              <span class="online-count"><i /> {{ room.onlineCount }} 人在线</span>
+            </header>
             <ol class="player-list">
               <li v-for="(player, index) in room.players" :key="player.userId" class="player-row">
                 <span class="rank-number" :class="{ winner: index === 0 && player.score > 0 }">{{ index + 1 }}</span>
-                <WtAvatar class="player-avatar" :class="`avatar-tone-${index % 4}`" :name="player.nickname || '校园同学'" :src="player.avatar" :size="30" />
-                <span class="player-details"><b>{{ player.nickname }} <small v-if="player.owner">房主</small><small v-if="Number(player.userId) === myUserId">我</small></b><span><i :class="{ online: player.online }" />{{ player.online ? '在线' : '暂时离开' }}</span></span>
-                <strong class="player-score">{{ player.score }}<small>分</small></strong>
+                <WtAvatar :name="player.nickname || '校园同学'" :src="player.avatar" :size="34" />
+                <div class="player-details">
+                  <b :title="player.nickname">{{ player.nickname || '校园同学' }}</b>
+                  <span v-if="Number(player.userId) === myUserId">我</span>
+                  <span v-if="player.owner">房主</span>
+                  <span v-if="!player.online" class="away">暂离</span>
+                  <el-icon v-else-if="room.status === 'PLAYING' && Number(player.userId) === Number(room.drawerUserId)" aria-label="正在作画"><EditPen /></el-icon>
+                </div>
+                <strong class="player-score">{{ player.score }}<small> 分</small></strong>
               </li>
             </ol>
-            <div v-if="room.status === 'WAITING'" class="waiting-note">再来 {{ Math.max(0, 2 - room.playerCount) }} 位同学就可以开始。</div>
           </section>
 
           <section class="chat-panel" aria-labelledby="chat-heading">
-            <header class="panel-heading chat-heading"><div><span class="panel-kicker">TABLE TALK</span><h2 id="chat-heading">猜词与聊天</h2></div><span class="chat-count">{{ messages.length }} 条</span></header>
+            <header class="panel-heading chat-heading"><h2 id="chat-heading">猜词与聊天</h2><span class="chat-count">{{ messages.length }} 条</span></header>
             <div ref="messagesRef" class="message-list" aria-live="polite" aria-relevant="additions text" aria-label="房间聊天记录">
               <p v-if="!messages.length" class="chat-empty">打个招呼，或者准备好猜词吧。</p>
               <article v-for="message in messages" :key="message.id" class="chat-message" :class="{ correct: message.correct, mine: Number(message.userId) === myUserId }">
-                <span class="message-avatar">{{ (message.nickname || '同').slice(0, 1) }}</span>
+                <WtAvatar :name="message.nickname || '校园同学'" :src="playerAvatars.get(String(message.userId))" :size="28" />
                 <div class="message-body"><header><b>{{ message.nickname || '校园同学' }}</b><time>{{ formatTime(message.createdAt) }}</time></header><p>{{ message.content }}</p></div>
               </article>
             </div>
-            <div class="chat-composer">
+            <div class="chat-composer" v-if="room.status !== 'FINISHED'">
               <div class="composer-modes" role="group" aria-label="发送方式">
-                <button type="button" :class="{ active: composerMode === 'guess' }" :disabled="room.status !== 'PLAYING' || room.isDrawer" @click="composerMode = 'guess'">猜词</button>
-                <button type="button" :class="{ active: composerMode === 'chat' }" @click="composerMode = 'chat'">聊天</button>
+                <button type="button" :class="{ active: composerMode === 'guess' }" :aria-pressed="composerMode === 'guess'" :disabled="room.status !== 'PLAYING' || room.isDrawer" @click="composerMode = 'guess'">猜词</button>
+                <button type="button" :class="{ active: composerMode === 'chat' }" :aria-pressed="composerMode === 'chat'" @click="composerMode = 'chat'">聊天</button>
               </div>
               <form class="composer-form" @submit.prevent="sendComposerMessage">
-                <input ref="composerInput" v-model="composerText" type="text" maxlength="240" :disabled="room.status === 'FINISHED'" :placeholder="composerMode === 'guess' ? '你觉得画的是什么？' : '说点什么…'" aria-label="输入猜词或聊天内容" @keydown.enter.prevent="sendComposerMessage" />
-                <button type="submit" :disabled="!composerText.trim() || room.status === 'FINISHED'" aria-label="发送消息">发送</button>
+                <input ref="composerInput" v-model="composerText" type="text" maxlength="240" :placeholder="composerMode === 'guess' ? '你觉得画的是什么？' : '说点什么…'" aria-label="输入猜词或聊天内容" />
+                <button type="submit" :disabled="!composerText.trim()" aria-label="发送消息">发送</button>
               </form>
               <p class="composer-help">{{ composerMode === 'guess' ? '答错会作为消息发送，猜中后一起得分。' : '友善交流，不要在聊天里直接透露题目。' }}</p>
             </div>
@@ -137,7 +155,7 @@
       </div>
 
       <footer class="room-footer">
-        <span>游戏状态由房间服务器同步；网络恢复后会自动重新连接。</span>
+        <span>网络恢复后会自动重连。</span>
         <button class="leave-button" type="button" @click="leaveRoom">离开房间</button>
       </footer>
     </template>
@@ -147,6 +165,7 @@
 <script setup>
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { Back, CopyDocument, EditPen, Timer } from '@element-plus/icons-vue'
 import WtAvatar from '../../components/wt/WtAvatar.vue'
 import { createDrawGuessWsTicket, getDrawGuessRoom, leaveDrawGuessRoom, startDrawGuessRoom, uploadDrawGuessSnapshot } from '../../api/drawGuess'
 import { useUserStore } from '../../store/user'
@@ -176,7 +195,11 @@ const composerText = ref('')
 const composerMode = ref('guess')
 const selectedColor = ref('#304d99')
 const tool = ref('pen')
-const colors = ['#304d99', '#e35b57', '#e4a93f', '#2c9b7b', '#212735', '#a96ac4']
+const colors = [
+  ['#304d99', '蓝色'], ['#e35b57', '红色'], ['#e4a93f', '黄色'],
+  ['#2c9b7b', '绿色'], ['#212735', '黑色'], ['#a96ac4', '紫色']
+]
+const playerAvatars = computed(() => new Map((room.value?.players || []).map(player => [String(player.userId), player.avatar])))
 const roomId = computed(() => String(route.params.roomId || ''))
 const myUserId = computed(() => Number(userStore.userInfo?.id || 0))
 const messages = computed(() => room.value?.messages || [])
@@ -207,6 +230,7 @@ async function loadRoom() {
     const data = await getDrawGuessRoom(roomId.value)
     if (requestId !== currentLoad) return
     room.value = data
+    composerMode.value = data.status === 'PLAYING' && !data.isDrawer ? 'guess' : 'chat'
     remainingSeconds.value = data.remainingSeconds || 0
     privateAnswer.value = ''
     await nextTick()
@@ -533,84 +557,150 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.draw-room-page { max-width: 1320px; margin: 0 auto; padding: 4px 0 35px; }
-.room-page-head { display: flex; align-items: center; gap: 20px; min-height: 61px; margin-bottom: 14px; }.back-link { display: inline-flex; align-items: center; gap: 8px; flex: none; border: 0; padding: 8px 0; color: var(--ink-3); background: transparent; font: inherit; font-size: 12px; cursor: pointer; }.back-link:hover { color: var(--brand); }.back-link span { font-size: 19px; }.room-head-title { flex: 1; min-width: 0; }.room-eyebrow, .panel-kicker { color: var(--brand); font-size: 9px; font-weight: 800; letter-spacing: .14em; }.room-head-title h1 { overflow: hidden; margin-top: 2px; color: var(--ink); font-size: 19px; font-weight: 750; text-overflow: ellipsis; white-space: nowrap; }
-.connection-state { display: inline-flex; align-items: center; gap: 7px; flex: none; padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink-3); font-size: 10px; }.connection-state i, .online-count i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-3); }.state-connected { color: var(--success); border-color: color-mix(in oklab, var(--success) 25%, var(--line)); }.state-connected i { background: var(--success); }.state-error { color: var(--error); }.state-error i { background: var(--error); }.room-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 17px; border: 1px solid var(--error); border-radius: 12px; color: var(--error); background: var(--surface); font-size: 12px; }
-.room-status-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 74px; margin-bottom: 13px; padding: 12px 19px; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }.round-status { display: flex; align-items: center; gap: 12px; }.round-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 12px; background: var(--brand-soft); color: var(--brand); font-size: 18px; }.round-status b, .round-status small { display: block; }.round-status b { color: var(--ink); font-size: 13px; }.round-status small { margin-top: 2px; color: var(--ink-3); font-size: 10px; }.timer { min-width: 99px; display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 6px 12px; border: 1px solid var(--accent-line); border-radius: 11px; background: var(--accent-soft); color: var(--accent-ink); }.timer > span { font-size: 16px; }.timer b { font: 750 25px var(--font-mono); line-height: 1; }.timer small { font-size: 10px; }.timer.urgent { border-color: var(--error); background: var(--error-soft); color: var(--error); }.room-invite { display: flex; align-items: center; gap: 10px; color: var(--ink-3); font-size: 10px; }.room-invite b { margin-left: 4px; color: var(--brand-strong); font: 750 14px var(--font-mono); letter-spacing: .08em; }.room-invite button { min-height: 31px; padding: 0 10px; border: 1px solid var(--brand-line); border-radius: 8px; background: var(--brand-soft); color: var(--brand-strong); font: inherit; font-weight: 700; cursor: pointer; }
-.turn-notice { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; padding: 10px 15px; border: 1px solid var(--accent-line); border-radius: 11px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; font-weight: 650; }.notice-save { border: 0; background: transparent; color: var(--brand-strong); font: inherit; font-size: 10px; font-weight: 750; cursor: pointer; }
-.completed-artwork-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 15px; margin: -5px 0 13px; padding: 9px 13px; border: 1px solid var(--brand-line); border-radius: 10px; background: var(--brand-soft); color: var(--ink-2); font-size: 10px; }.completed-artwork-actions .notice-save { padding: 2px 0; }.completed-artwork-actions .notice-save:disabled { opacity: .6; cursor: wait; }
-.room-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; align-items: start; gap: 20px; }.board-panel, .players-panel, .chat-panel { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: var(--surface); }.board-toolbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 11px; min-height: 68px; padding: 11px 15px; border-bottom: 1px solid var(--line); }.drawer-prompt { display: flex; align-items: center; gap: 10px; min-width: 160px; }.prompt-marker { width: 34px; height: 34px; display: grid; place-items: center; flex: none; border-radius: 10px; background: var(--surface-2); color: var(--ink-3); font-size: 17px; }.prompt-marker.active { background: var(--brand-soft); color: var(--brand); }.drawer-prompt b, .drawer-prompt strong, .drawer-prompt small { display: block; }.drawer-prompt b { color: var(--ink-2); font-size: 11px; }.drawer-prompt strong { margin-top: 1px; color: var(--brand-strong); font-size: 16px; letter-spacing: .1em; }.drawer-prompt small { margin-top: 2px; color: var(--ink-3); font-size: 9px; }.drawing-tools, .color-tools, .owner-tools { display: flex; align-items: center; gap: 7px; }.color-tools { gap: 5px; }.color-swatch { width: 19px; height: 19px; padding: 0; border: 2px solid var(--surface); border-radius: 50%; outline: 1px solid var(--line-strong); background: var(--swatch); cursor: pointer; }.color-swatch.selected { outline: 2px solid var(--brand); outline-offset: 2px; }.tool-button { min-height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink-2); font: inherit; font-size: 10px; cursor: pointer; }.tool-button.selected { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-strong); }.clear-tool:hover { color: var(--error); border-color: var(--error); }.skip-tool { color: var(--ink-3); }.save-button { min-height: 30px; padding: 0 9px; border: 1px solid var(--brand-line); border-radius: 8px; background: var(--brand-soft); color: var(--brand-strong); font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }.save-button:disabled, .notice-save:disabled { opacity: .5; cursor: default; }.start-button { min-height: 35px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--brand); color: #fff; font: inherit; font-size: 11px; font-weight: 750; cursor: pointer; }.start-button:disabled { opacity: .55; cursor: not-allowed; }.start-button span { padding-left: 7px; }
-.canvas-frame { position: relative; min-height: 380px; background-color: #fffdf8; background-image: radial-gradient(#e6e4de .65px, transparent .65px); background-size: 19px 19px; touch-action: none; }.draw-canvas { position: relative; z-index: 1; display: block; width: 100%; height: 380px; touch-action: none; outline: 0; }.draw-canvas:focus-visible { outline: 2px solid var(--brand); outline-offset: -3px; }.canvas-locked .draw-canvas { cursor: default; }.canvas-frame:not(.canvas-locked) .draw-canvas { cursor: crosshair; }.canvas-empty-hint { position: absolute; inset: 0; z-index: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; color: #81889c; pointer-events: none; }.canvas-empty-hint > span { display: grid; width: 50px; height: 50px; place-items: center; margin-bottom: 4px; border-radius: 16px; background: #edf1fb; color: #4968ac; font-size: 24px; }.canvas-empty-hint b { color: #596177; font-size: 12px; }.canvas-empty-hint small { color: #858b9a; font-size: 10px; }.finished-hint > span { background: #fff3d7; color: #a37d28; }.board-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: 9px; }.board-footer > span:first-child { display: inline-flex; align-items: center; gap: 6px; }.board-footer b { color: var(--ink-2); font: 700 10px var(--font-mono); letter-spacing: .08em; }.lock-indicator { width: 6px; height: 6px; border-radius: 50%; background: var(--success); }
-.side-panel { display: flex; flex-direction: column; gap: 13px; }.players-panel { padding: 15px 15px 12px; }.panel-heading { display: flex; align-items: end; justify-content: space-between; gap: 8px; }.panel-heading h2 { margin-top: 3px; color: var(--ink); font-size: 14px; }.panel-heading h2 small { margin-left: 3px; color: var(--ink-3); font-size: 9px; font-weight: 600; }.online-count { display: inline-flex; align-items: center; gap: 5px; color: var(--success); font-size: 9px; }.online-count i { width: 5px; height: 5px; background: var(--success); }.player-list { margin-top: 12px; }.player-row { display: flex; align-items: center; gap: 9px; padding: 8px 0; border-top: 1px solid var(--line); }.rank-number { width: 17px; color: var(--ink-3); font: 600 10px var(--font-mono); text-align: center; }.rank-number.winner { color: var(--gold-strong); }.player-avatar, .message-avatar { display: grid; width: 30px; height: 30px; place-items: center; flex: none; border-radius: 10px; background: var(--brand-soft); color: var(--brand-strong); font-size: 11px; font-weight: 750; }.avatar-tone-1 { background: var(--sage); color: var(--success); }.avatar-tone-2 { background: var(--accent-soft); color: var(--accent-ink); }.avatar-tone-3 { background: var(--purple-soft); color: var(--purple); }.player-details { min-width: 0; flex: 1; }.player-details b, .player-details > span { display: flex; align-items: center; gap: 5px; overflow: hidden; color: var(--ink-2); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }.player-details b { color: var(--ink); font-size: 11px; }.player-details b small { padding: 1px 5px; border-radius: 999px; background: var(--brand-soft); color: var(--brand-strong); font-size: 8px; font-weight: 700; }.player-details > span { margin-top: 2px; color: var(--ink-3); font-size: 9px; }.player-details > span i { width: 5px; height: 5px; border-radius: 50%; background: var(--line-strong); }.player-details > span i.online { background: var(--success); }.player-score { color: var(--brand-strong); font: 750 14px var(--font-mono); }.player-score small { margin-left: 2px; color: var(--ink-3); font: 500 8px var(--font-sans); }.waiting-note { margin-top: 7px; padding: 8px 9px; border-radius: 8px; background: var(--brand-soft); color: var(--brand-strong); font-size: 9px; }
-.chat-panel { display: flex; min-height: 385px; flex-direction: column; }.chat-heading { padding: 14px 15px 11px; border-bottom: 1px solid var(--line); }.chat-count { color: var(--ink-3); font-size: 9px; }.message-list { display: flex; min-height: 150px; max-height: 290px; flex: 1; flex-direction: column; gap: 9px; overflow-y: auto; padding: 12px; }.chat-empty { margin: auto; color: var(--ink-3); font-size: 10px; text-align: center; }.chat-message { display: flex; align-items: flex-start; gap: 7px; }.message-avatar { width: 24px; height: 24px; border-radius: 8px; background: var(--surface-3); color: var(--ink-2); font-size: 9px; }.message-body { min-width: 0; flex: 1; }.message-body header { display: flex; align-items: baseline; gap: 6px; }.message-body header b { overflow: hidden; color: var(--ink-2); font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }.message-body time { color: var(--ink-3); font-size: 8px; }.message-body p { margin-top: 2px; color: var(--ink); font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }.chat-message.correct .message-body p { display: inline-block; padding: 4px 7px; border-radius: 7px; background: var(--success-soft); color: var(--success); font-weight: 750; }.chat-composer { padding: 9px 11px 11px; border-top: 1px solid var(--line); }.composer-modes { display: flex; gap: 5px; margin-bottom: 7px; }.composer-modes button { border: 0; padding: 4px 7px; border-radius: 6px; background: transparent; color: var(--ink-3); font: inherit; font-size: 9px; cursor: pointer; }.composer-modes button.active { background: var(--brand-soft); color: var(--brand-strong); font-weight: 750; }.composer-modes button:disabled { cursor: not-allowed; opacity: .5; }.composer-form { display: flex; align-items: center; gap: 5px; }.composer-form input { min-width: 0; min-height: 37px; flex: 1; padding: 0 10px; border: 1px solid var(--line); border-radius: 9px; outline: 0; background: var(--surface-2); color: var(--ink); font: inherit; font-size: 10px; }.composer-form input:focus { border-color: var(--brand); }.composer-form button { min-height: 37px; padding: 0 12px; border: 0; border-radius: 9px; background: var(--brand); color: #fff; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }.composer-form button:disabled { opacity: .45; cursor: not-allowed; }.composer-help { margin-top: 5px; color: var(--ink-3); font-size: 8px; }
-.room-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 13px; color: var(--ink-3); font-size: 9px; }.leave-button { border: 0; background: transparent; color: var(--ink-3); font: inherit; font-size: 10px; cursor: pointer; }.leave-button:hover { color: var(--error); }
-@media (max-width: 980px) { .room-layout { grid-template-columns: minmax(0, 1fr) 285px; }.board-toolbar { align-items: flex-start; }.drawing-tools { flex-wrap: wrap; }.canvas-frame { min-height: 380px; }.draw-canvas { height: 380px; } }
-@media (max-width: 760px) { .draw-room-page { padding-top: 0; }.room-page-head { flex-wrap: wrap; gap: 8px 14px; }.back-link { order: 0; width: 100%; }.room-head-title { order: 1; }.connection-state { order: 2; }.room-layout { grid-template-columns: minmax(0, 1fr); }.side-panel { display: grid; grid-template-columns: 1fr; }.players-panel { order: 0; }.chat-panel { order: 1; min-height: 350px; }.message-list { max-height: 235px; }.canvas-frame { min-height: 360px; }.draw-canvas { height: 360px; }.room-status-bar { min-height: 65px; padding: 10px 12px; }.round-status { gap: 8px; }.round-icon { width: 33px; height: 33px; }.timer { min-width: 83px; }.timer b { font-size: 22px; } }
-@media (max-width: 480px) { .room-head-title h1 { font-size: 17px; }.connection-state { padding: 6px 8px; font-size: 9px; }.room-status-bar { align-items: flex-start; }.room-invite { align-items: flex-end; flex-direction: column; gap: 5px; }.room-invite b { font-size: 12px; }.board-toolbar { padding: 10px; }.drawer-prompt { width: 100%; }.drawing-tools { width: 100%; justify-content: flex-start; }.owner-tools { margin-left: auto; }.save-button { margin-left: auto; }.canvas-frame { min-height: 300px; }.draw-canvas { height: 300px; }.board-footer { align-items: flex-start; flex-direction: column; gap: 4px; }.turn-notice { align-items: flex-start; flex-direction: column; }.room-footer { align-items: flex-start; }.room-footer span { max-width: 75%; } }
-
-/* 2D 房间界面可读性与触控命中区；画布各断点尺寸、指针事件与画笔逻辑原样保留。 */
-.room-page-head { gap: 12px; }
-.back-link { min-height: var(--ui-touch); padding-inline: 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--brand-strong); font-size: var(--fs-sm); font-weight: 600; }
-.room-eyebrow,.panel-kicker { font-size: var(--fs-cap); letter-spacing: .08em; color: var(--campus-leaf); }
-.room-head-title h1 { font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 650; }
-.connection-state { font-size: var(--fs-xs); }
-.connection-state i,.online-count i { width: 8px; height: 8px; flex: none; }
-.room-error { font-size: var(--fs-sm); }
-.room-status-bar,.board-panel,.players-panel,.chat-panel { box-shadow: var(--shadow-sm); }
-.round-status b { font-size: var(--fs-body); }.round-status small { font-size: var(--fs-xs); line-height: 1.45; }
-.round-icon { flex:none; }
-.timer small { font-size: var(--fs-xs); }
-.room-invite { font-size: var(--fs-xs); min-width: 0; }.room-invite b { font-size: var(--fs-body); }
-.room-invite button { min-height: var(--ui-touch); font-size: var(--fs-xs); }
-.turn-notice,.completed-artwork-actions { font-size: var(--fs-sm); }
-.notice-save { min-height: var(--ui-touch); padding: 6px 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); }
-.completed-artwork-actions .notice-save { padding-inline: 10px; }
-.board-toolbar { gap: 10px; }
-.drawer-prompt { min-width: 0; }
-.drawer-prompt > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-.drawer-prompt b { font-size: var(--fs-sm); }.drawer-prompt strong { font-size: var(--fs-h3); }.drawer-prompt small { font-size: var(--fs-xs); line-height: 1.5; }
-.drawing-tools { min-width: 0; flex-wrap: wrap; gap: 5px; }
-.color-tools { display: flex; flex-wrap: wrap; max-width: 100%; gap: 2px; }
-.color-swatch { display: inline-grid; place-items: center; width: var(--ui-touch); height: var(--ui-touch); padding: 0; border: 0; outline: none; background: transparent; border-radius: var(--r-sm); }
-.color-swatch::before { content:''; width: 24px; height: 24px; border: 2px solid var(--surface); border-radius: 50%; outline: 1px solid var(--line-strong); background: var(--swatch); }
-.color-swatch.selected { outline: none; background: var(--brand-soft); }
+.draw-room-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.room-page-head, .connection-state, .room-error, .completed-artwork-actions, .room-status-bar,
+.drawer-prompt, .timer, .board-toolbar, .drawing-tools, .color-tools, .board-footer,
+.panel-heading, .online-count, .player-row, .player-details, .chat-message, .message-body header,
+.composer-modes, .composer-form, .room-footer { display: flex; align-items: center; gap: 10px; }
+button, .text-action {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 14px; min-height: var(--ui-touch); font: inherit; font-size: var(--fs-sm);
+  font-weight: 600; border: none; border-radius: var(--r-pill); background: none;
+  color: var(--ink-2); cursor: pointer; white-space: nowrap;
+}
+button:not(:disabled):hover { color: var(--brand); background: var(--brand-soft); }
+button:disabled { opacity: .52; cursor: not-allowed; }
+button .el-icon { font-size: 17px; }
+.room-page-head { gap: 20px; }
+.back-link { padding: 0; color: var(--ink-3); font-weight: 500; }
+.back-link:not(:disabled):hover, .board-footer button:not(:disabled):hover { background: none; }
+.room-head-title { min-width: 0; }
+.room-head-title h1 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.connection-state, .online-count { flex: none; gap: 7px; font-size: var(--fs-xs); color: var(--ink-3); margin-left: auto; }
+.connection-state i, .online-count i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.state-connected, .online-count { color: var(--brand); }
+.state-error, .room-error, .text-action { color: var(--error); }
+.room-loading, .room-error, .turn-notice, .completed-artwork-actions {
+  padding: 10px 18px; border-radius: var(--r-md); font-size: var(--fs-sm); overflow-wrap: anywhere;
+}
+.room-loading { padding: 70px 18px; color: var(--ink-3); text-align: center; }
+.room-error { background: var(--error-soft); justify-content: space-between; }
+.turn-notice { background: var(--gold-soft); color: var(--gold-strong); font-weight: 620; }
+.completed-artwork-actions { flex-wrap: wrap; background: var(--brand-soft); color: var(--brand); }
+.notice-save { padding: 0 10px; color: var(--brand); text-decoration: underline; text-underline-offset: 4px; }
+.room-layout { display: grid; grid-template-columns: minmax(0, 1fr) clamp(315px, 28%, 360px); align-items: start; gap: 22px; }
+.board-panel, .players-panel, .chat-panel {
+  min-width: 0; border: 1px solid var(--line); border-radius: var(--r-lg);
+  background: var(--surface); overflow: hidden;
+}
+.room-status-bar, .board-toolbar, .panel-heading, .board-footer, .room-footer { justify-content: space-between; }
+.room-status-bar { padding: 15px 20px; border-bottom: 1px solid var(--line); }
+.drawer-prompt { min-width: 0; gap: 13px; }
+.prompt-marker { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--brand-soft); color: var(--brand); font-size: 23px; }
+.round-status { min-width: 0; }
+.round-status b { display: block; font-size: 17px; overflow-wrap: anywhere; }
+.round-status strong { margin-left: 4px; color: var(--brand); font-size: 19px; }
+.round-status small { display: block; font-size: var(--fs-xs); color: var(--ink-3); }
+.timer { flex: none; padding: 6px 14px; gap: 5px; border-radius: var(--r-pill); color: var(--gold-strong); background: var(--gold-soft); font-size: var(--fs-xs); }
+.timer .el-icon { font-size: 20px; }
+.timer b { font: 750 24px/1.35 var(--font-display); font-variant-numeric: tabular-nums; }
+.timer.urgent { background: var(--error-soft); color: var(--error); }
+.room-invite { background: var(--brand-soft); color: var(--brand); font-size: var(--fs-xs); font-weight: 500; }
+.room-invite b { font: bold 17px var(--font-mono); letter-spacing: .06em; margin-inline: 4px; }
+.board-toolbar { flex-wrap: wrap; gap: 2px; padding: 7px 12px; border-bottom: 1px solid var(--line); }
+.drawing-tools { flex-wrap: wrap; gap: 2px; }
+.color-tools { gap: 0; }
+.color-swatch { padding: 0; width: var(--ui-touch); }
+.color-swatch::before { content: ''; width: 26px; height: 26px; background: var(--swatch); border: 2px solid var(--surface); border-radius: 50%; }
 .color-swatch.selected::before { outline: 2px solid var(--brand); outline-offset: 2px; }
-.color-swatch:focus-visible { outline: 2px solid var(--brand); outline-offset: -1px; }
-.tool-button,.save-button,.start-button { min-height: var(--ui-touch); min-width: var(--ui-touch); padding-inline: 10px; font-size: var(--fs-sm); }
-.start-button { color: var(--brand-ink); }
-.canvas-empty-hint b { font-size: var(--fs-body); color:#454f65; }
-.canvas-empty-hint small { font-size: var(--fs-xs); color:#626c80; text-align:center; padding-inline:8px; }
-.board-footer { font-size: var(--fs-xs); }.board-footer b { font-size: var(--fs-sm); }
-.panel-heading h2 { font-size: var(--fs-h3); }.panel-heading h2 small,.online-count,.chat-count { font-size: var(--fs-xs); }
-.player-row { gap: 8px; padding: 12px 0; }.rank-number { font-size: var(--fs-xs); }
-.player-details b { flex-wrap: wrap; white-space: normal; font-size: var(--fs-sm); overflow-wrap: anywhere; }.player-details b small { font-size: var(--fs-cap); }
-.player-details > span { font-size: var(--fs-xs); }.player-score { font-size: var(--fs-body); }.player-score small { font-size: var(--fs-cap); }
-.waiting-note { font-size: var(--fs-xs); }
-.chat-empty { font-size: var(--fs-sm); }
-.message-avatar { width: 30px; height: 30px; font-size: var(--fs-xs); }
-.message-body header { flex-wrap: wrap; gap: 3px 6px; }.message-body header b,.message-body time { font-size: var(--fs-xs); }
-.message-body p { font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; }.chat-message.mine .message-body p { color: var(--brand-strong); }
-.composer-modes { gap: 6px; }.composer-modes button { min-height: var(--ui-touch); min-width: var(--ui-touch); padding-inline: 10px; font-size: var(--fs-sm); }
-.composer-form input,.composer-form button { min-height: var(--ui-touch); font-size: var(--fs-sm); }.composer-form input { font-size: 16px; border-color: var(--line-strong); }.composer-form button { color: var(--brand-ink); }
-.composer-help,.room-footer { font-size: var(--fs-xs); line-height: 1.6; }
-.leave-button,.text-action { display: inline-flex; align-items: center; justify-content: center; min-height: var(--ui-touch); min-width: var(--ui-touch); padding-inline: 10px; border-radius: var(--r-sm); font-size: var(--fs-sm); color: var(--error); }
-.leave-button:hover { background: var(--error-soft); }
-@media (max-width:760px) {
-  .back-link { width: auto; }
-  .room-head-title { flex-basis: 100%; order: 2; }
-  .connection-state { margin-left: auto; order:1; }
-  .room-head-title h1 { font-size: var(--fs-h2); }
-  .room-status-bar { gap: 10px; }
+.tool-button { min-width: var(--ui-touch); padding: 0 10px; }
+.tool-button.selected, .save-button { color: var(--brand); background: var(--brand-soft); }
+.save-button { margin-left: auto; }
+.clear-tool:not(:disabled):hover, .leave-button:not(:disabled):hover { background: var(--error-soft); color: var(--error); }
+.canvas-frame {
+  position: relative; background: radial-gradient(#d9ddd7 .8px, transparent 1px) 0 0 / 18px 18px, #fffefa;
 }
-@media (max-width:480px) {
-  .connection-state { font-size: var(--fs-xs); }
-  .room-invite b { font-size: var(--fs-sm); }
-  .room-invite button { padding-inline: 8px; }
-  .room-invite { gap: 6px; }
-  .round-status { min-width: 0; }
-  .round-status > span:last-child { min-width: 0; overflow-wrap: anywhere; }
-  .color-tools { flex-basis: 100%; }
-  .room-footer { flex-wrap: wrap; }.room-footer span { max-width: 100%; }
+/* The drawing surface stays light so the shared palette remains readable. */
+:global(:root[data-theme="dark"] .draw-room-page .canvas-frame) { background-color: #e8eee6; }
+:global(:root[data-theme="dark"] .draw-room-page .color-swatch::before) { border-color: var(--line-strong); }
+.draw-canvas { display: block; width: 100%; height: 380px; }
+.draw-canvas:focus-visible { outline-offset: -3px; }
+.canvas-frame:not(.canvas-locked) .draw-canvas { touch-action: none; cursor: crosshair; }
+.canvas-empty-hint {
+  position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+  align-items: center; gap: 6px; padding: 12px; text-align: center; color: #1b2822;
 }
-:global(:root[data-theme="dark"] .draw-room-page .timer:not(.urgent)), :global(:root[data-theme="dark"] .draw-room-page .turn-notice), :global(:root[data-theme="dark"] .draw-room-page .avatar-tone-2) { color: var(--campus-clay); }
+.canvas-empty-hint img { width: min(62%, 248px); margin-bottom: 5px; }
+.canvas-empty-hint b { font-size: var(--fs-h3); }
+.canvas-empty-hint small { color: #526459; font-size: var(--fs-sm); }
+.start-button, .composer-form button { background: var(--brand); color: var(--brand-ink); }
+.start-button { margin-top: 12px; padding-inline: 24px; }
+.start-button:not(:disabled):hover, .composer-form button:not(:disabled):hover { background: var(--brand-strong); color: var(--brand-ink); }
+.board-footer, .room-footer, .chat-count, .message-body header { color: var(--ink-3); font-size: var(--fs-xs); }
+.board-footer { padding: 3px 18px; min-height: 48px; border-top: 1px solid var(--line); flex-wrap: wrap; gap: 0 8px; }
+.board-footer button { padding-inline: 0; font-size: inherit; }
+.side-panel { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.players-panel, .chat-panel { padding: 16px 18px; }
+.panel-heading h2 { font-size: 17px; }
+.panel-heading h2 small, .player-score small { color: var(--ink-3); font: 500 var(--fs-xs) var(--font-sans); }
+.player-list { margin-top: 8px; max-height: 216px; overflow: auto; }
+.player-row { min-height: 50px; gap: 9px; }
+.player-row + .player-row { border-top: 1px solid var(--line); }
+.rank-number { text-align: center; flex: none; width: 20px; font-size: var(--fs-xs); color: var(--ink-3); }
+.rank-number.winner { color: var(--gold-strong); background: var(--gold-soft); border-radius: 50%; font-weight: 700; }
+.player-details { min-width: 0; flex: 1; gap: 5px; font-size: var(--fs-sm); }
+.player-details b, .message-body header b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.player-details span { flex: none; border-radius: 5px; padding-inline: 4px; color: var(--brand); background: var(--brand-soft); font-size: var(--fs-cap); }
+.player-details .away { color: var(--ink-3); background: var(--surface-2); }
+.player-details .el-icon { flex: none; color: var(--gold-strong); font-size: 17px; }
+.player-score { flex: none; color: var(--brand); }
+.chat-panel { display: flex; flex-direction: column; }
+.message-list { min-height: 140px; max-height: 212px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-block: 12px; }
+.chat-empty { margin: auto; text-align: center; font-size: var(--fs-sm); color: var(--ink-3); }
+.chat-message { align-items: start; }
+.message-body { flex: 1; min-width: 0; }
+.message-body time { flex: none; font-size: var(--fs-cap); }
+.message-body p { white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.mine .message-body b { color: var(--brand); }
+.correct .message-body p { padding: 2px 6px; display: inline-block; border-radius: 6px; color: var(--brand); background: var(--brand-soft); }
+.chat-composer { border-top: 1px solid var(--line); }
+.composer-modes { gap: 12px; margin-bottom: 4px; }
+.composer-modes button { position: relative; padding: 0; min-width: var(--ui-touch); color: var(--ink-3); }
+.composer-modes button.active { color: var(--brand); }
+.composer-modes button.active::after { content: ''; position: absolute; bottom: 3px; background: currentColor; width: 27px; height: 5px; clip-path: var(--campus-scribble); }
+.composer-form { gap: 7px; }
+.composer-form input { min-width: 0; flex: 1; min-height: var(--ui-touch); border: 1px solid var(--line-strong); border-radius: var(--r-pill); font: inherit; background: var(--surface); color: var(--ink); padding-inline: 14px; }
+.composer-help { margin-top: 7px; color: var(--ink-3); font-size: var(--fs-cap); }
+.room-footer { margin-top: -6px; }
+.leave-button { color: var(--error); padding-inline: 10px; }
+@media (max-width: 1100px) {
+  .room-layout { gap: 14px; }
+  .board-toolbar { display: grid; grid-template-columns: auto auto auto 1fr; }
+  .drawing-tools { display: contents; }
+  .color-tools { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  .room-layout { grid-template-columns: minmax(0, 1fr); }
+  .side-panel:not(.finished) .chat-panel { order: -1; }
+  .room-page-head { flex-wrap: wrap; gap: 5px 12px; }
+  .room-head-title { order: 2; flex-basis: 100%; }
+  .draw-room-page { gap: 12px; }
+  .room-status-bar { padding: 12px 15px; }
+  .message-list { min-height: 68px; max-height: 150px; }
+}
+@media (max-width: 760px) {
+  .draw-canvas { height: 360px; }
+}
+@media (max-width: 480px) {
+  .draw-canvas { height: 300px; }
+  .prompt-marker { display: none; }
+  .board-toolbar { padding: 4px 8px; gap: 0; }
+  .color-tools { justify-content: space-around; }
+  .tool-button, .save-button { padding-inline: 7px; font-size: var(--fs-xs); }
+  .room-invite { padding-inline: 10px; }
+  .room-invite b { font-size: 15px; margin-inline: 2px; }
+  .board-footer { padding: 5px 12px; font-size: var(--fs-cap); }
+  .players-panel, .chat-panel { padding: 12px; }
+  .round-status b { font-size: 16px; }
+}
 </style>

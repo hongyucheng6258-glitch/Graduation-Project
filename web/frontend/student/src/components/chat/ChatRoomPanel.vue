@@ -3,6 +3,7 @@
     <WtDetailState v-if="notFound" :title="state.title" :description="state.description" :retryable="state.retryable" to="/chat" link-text="返回会话列表" @retry="open" />
     <header v-if="!notFound">
       <el-button class="back" text aria-label="返回会话列表" @click="$router.push('/chat')"><el-icon><ArrowLeft /></el-icon></el-button>
+      <el-avatar v-if="conversation" :size="40" class="room-avatar" :src="campusAvatar(conversation.peerAvatar, conversation.groupName || conversation.peerNickname)" />
       <div class="room-title">
         <h1>{{ conversation?.groupName || conversation?.peerNickname || '聊天' }}</h1>
         <span v-if="group && members.length">{{ members.length }} 位成员</span>
@@ -35,7 +36,7 @@
   <el-dialog v-if="group" v-model="showMembers" title="群成员" width="min(440px, calc(100vw - 32px))" append-to-body>
     <div v-loading="membersLoading" class="members">
       <div v-for="member in members" :key="member.id" class="member">
-        <el-avatar shape="square" :size="38" :src="member.avatar">{{ member.nickname?.charAt(0) }}</el-avatar>
+        <el-avatar :size="38" :src="campusAvatar(member.avatar, member.nickname)">{{ member.nickname?.charAt(0) }}</el-avatar>
         <RouterLink :to="`/user/${member.id}`">{{ member.nickname || '校园同学' }}</RouterLink>
         <span v-if="Number(member.id) === Number(conversation.groupOwnerId)">群主</span>
         <el-button v-else-if="ownsGroup" size="small" text type="danger" @click="removeMember(member)">移出</el-button>
@@ -57,6 +58,7 @@
 </template>
 
 <script setup>
+import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, MoreFilled } from '@element-plus/icons-vue'
@@ -268,8 +270,9 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.room { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(165deg, var(--campus-warm), var(--paper) 45%); }
+.room { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; background: var(--paper); }
 .room > header { flex: none; display: flex; align-items: center; gap: 10px; min-height: 66px; padding: 8px 18px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.room-avatar { flex: none; }
 .room-title { min-width: 0; }
 header h1 { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-h3); color: var(--ink); line-height: 1.4; }
 header span { color: var(--ink-3); font-size: var(--fs-xs); }
@@ -281,7 +284,7 @@ header span { color: var(--ink-3); font-size: var(--fs-xs); }
 .chat-flow > .el-button { display: flex; min-height: var(--ui-touch); margin: 6px auto; padding-inline: 12px; color: var(--brand-strong); }
 .history-end, .timestamp { text-align: center; color: var(--ink-3); font-size: var(--fs-xs); }
 .history-end { padding: 30px 12px; }
-.timestamp { width: fit-content; max-width: 100%; margin: 18px auto 12px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--surface-2); font-variant-numeric: tabular-nums; }
+.timestamp { width: fit-content; max-width: 100%; margin: 18px auto 12px; padding: 4px 10px; border-radius: var(--r-pill); background: var(--surface); font-variant-numeric: tabular-nums; }
 .members { display: grid; gap: 8px; max-height: 55vh; overflow: auto; }
 .member, .group-management { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .member { min-height: 54px; padding: 8px; border-bottom: 1px solid var(--line); }
