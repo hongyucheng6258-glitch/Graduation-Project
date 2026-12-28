@@ -1,13 +1,23 @@
 import { searchKeyword, searchRecordId } from '../utils/searchQuery.mjs'
 
-const groupOrder = ['概览', '用户与社区', '内容审核', '内容管理', '系统管理']
+const groupOrder = ['概览', '内容运营', '用户与权限', 'AI 与系统', '系统管理']
+const menuOrder = [
+  'Dashboard', 'AdminAssistant', 'ActivityAudit', 'ReportList', 'ContentManage', 'NoticeManage',
+  'UserList', 'PasswordRecovery', 'AdminList', 'AiContentAudit', 'AiConfig', 'AiLogs',
+  'AdminOperationLog', 'SystemConfig'
+]
+export const auditTypes = ['activity', 'idle', 'lostfound', 'post', 'partner']
+
+export function auditCount(counts) {
+  return auditTypes.reduce((n, k) => n + (Number(counts?.[k]) || 0), 0)
+}
 
 export function adminMenu(routes, isSuper, can = () => false) {
   return groupOrder.map(label => ({
     label,
     items: routes.filter(({ meta }) =>
-      meta?.menu?.group === label && (!meta.superOnly || isSuper) && (!meta.permission || can(meta.permission))
-    )
+      meta?.menu?.group === label && !meta.menu.secondary && (!meta.superOnly || isSuper) && (!meta.permission || can(meta.permission))
+    ).sort((a, b) => menuOrder.indexOf(a.name) - menuOrder.indexOf(b.name))
   })).filter(({ items }) => items.length)
 }
 
@@ -24,7 +34,7 @@ export function noticeListLocation(page, status) {
 }
 
 export function adminBreadcrumbs(route, routes) {
-  if (route.name === 'Dashboard') return [{ label: '梧桐校园' }, { label: route.meta.title }]
+  if (route.name === 'Dashboard') return [{ label: '管理中心' }, { label: route.meta.menu?.label || route.meta.title }]
   const home = { label: '首页', to: { name: 'Dashboard' } }
   const parent = route.meta.activeMenu && routes.find(({ name }) => name === route.meta.activeMenu)
   const current = parent || route
@@ -73,6 +83,5 @@ export function pendingQueues(routes) {
 }
 
 export function pendingTotal(counts) {
-  const keys = ['activity', 'idle', 'lostfound', 'post', 'partner', 'report']
-  return keys.reduce((total, key) => total + (Number(counts[key]) || 0), 0)
+  return auditCount(counts) + (Number(counts?.report) || 0)
 }

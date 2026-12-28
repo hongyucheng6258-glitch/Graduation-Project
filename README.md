@@ -193,6 +193,7 @@ node --test @frontendTests @runnerTests
 | 测试入口 | 用途 |
 | --- | --- |
 | [ocr.cjs](./tests/browser/e2e/ocr.cjs) | 上传错题图片，在仅允许本地请求的浏览器中检查离线文字识别 |
+| [admin-workflows.cjs](./tests/browser/e2e/admin-workflows.cjs) | 隔离环境验证管理端登录、公告、审核、报表导出、举报、账号、找回申请、系统配置与 FAQ |
 | [publication-pdf.cjs](./tests/browser/e2e/publication-pdf.cjs) | 隔离环境下验证四类图文发布、管理端预览、后台解析与失败重试 |
 | [home-regression.cjs](./tests/browser/e2e/home-regression.cjs) | 在隔离环境验证首页请求与收藏、今日复习、主页重试、审核刷新、举报摘要 |
 | [run-all.cjs](./tests/browser/e2e/run-all.cjs) | 登录、审核、活动、闲置、失物、社交、AI、3D 与并发等端到端回归 |

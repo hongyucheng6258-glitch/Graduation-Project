@@ -2,74 +2,80 @@
   <div class="content-manage">
     <WtPageHeader title="内容管理" subtitle="管理已发布内容的下架与恢复。" />
 
-    <div class="admin-list-toolbar content-filter-toolbar">
-      <RouterLink v-if="record" :to="{ name: 'ContentManage', query: { type } }">查看全部{{ contentTypes[type] }}</RouterLink>
-      <el-select v-else v-model="type" aria-label="内容类型" style="width: 160px" @change="resetType">
-        <el-option v-for="(label, value) in contentTypes" :key="value" :label="label" :value="value" />
-      </el-select>
-    </div>
-    <p v-if="!record" class="content-scroll-hint">表格可左右滚动查看完整信息及操作。</p>
-    <div v-if="record" v-loading="loading">
-      <AdminRecordCard v-if="list[0]" :id="record" :title="titleOf(list[0]) || contentTypes[type]"
-        :status="statusText(list[0])" :tone="isOff(list[0]) ? 'info' : 'success'"
-        :fields="[['类型', contentTypes[type]], ['作者', [list[0].authorName, list[0].authorNo].filter(Boolean).join(' · ') || list[0].userId || '—'], ['发布时间', formatTime(list[0].createTime) || '—']]"
-        :description="list[0].description || list[0].intro || list[0].content || ''">
-        <template v-if="canManage(list[0])" #actions>
-          <el-button v-if="list[0].status === 0" type="danger" plain @click="doOff(list[0])">下架</el-button>
-          <el-button v-else-if="isOff(list[0])" type="primary" @click="doOn(list[0])">恢复上架</el-button>
-          <el-button v-if="type === 'activity' && !isOff(list[0])" @click="openReport(list[0])">签到报表</el-button>
+    <section class="wt-sheet">
+      <nav v-if="!record" class="wt-tabs" aria-label="内容类型">
+        <RouterLink v-for="(label,key) in contentTypes" :key="key" :to="{ name:'ContentManage', query:{ type:key } }" :class="{ active:type === key }">{{ label }}</RouterLink>
+      </nav>
+      <form class="admin-list-toolbar content-filter-toolbar" @submit.prevent="search">
+        <RouterLink v-if="record" :to="{ name: 'ContentManage', query: { type } }">查看全部{{ contentTypes[type] }}</RouterLink>
+        <template v-else>
+          <el-input v-model="keyword" clearable placeholder="搜索内容关键词" aria-label="内容关键词" style="width:270px" @clear="search" />
+          <el-button native-type="submit" type="primary">查询</el-button>
+          <el-button @click="keyword = ''; search()">重置</el-button>
         </template>
-      </AdminRecordCard>
-      <p v-else-if="!loading" role="status">{{ loadError || '没有找到该内容。' }}</p>
-    </div>
-    <el-table v-else class="admin-list-table content-table" aria-label="内容管理列表" :data="list" :scrollbar-tabindex="0" v-loading="loading" empty-text="暂无此类内容">
-      <el-table-column label="类型" width="110">
-        <template #default>
-          <el-tag size="small" round type="info">{{ contentTypes[type] }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="标题" min-width="200" class-name="content-title-cell" show-overflow-tooltip>
-        <template #default="{ row }">{{ titleOf(row) || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="作者" width="150" class-name="content-author-cell" show-overflow-tooltip>
-        <template #default="{ row }">
-          <span>{{ row.authorName || row.userId || '—' }}</span>
-          <span v-if="row.authorNo" class="author-no">{{ row.authorNo }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="审核" width="90">
-        <template #default="{ row }">
-          <el-tag v-if="type === 'qa'" size="small" round type="info">免审</el-tag>
-          <el-tag v-else size="small" round :type="['warning','success','danger'][row.auditStatus]">
-            {{ ['待审核','已通过','已驳回'][row.auditStatus] }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag size="small" round :type="canManage(row) && !isOff(row) ? 'success' : 'info'">
-            {{ statusText(row) || '—' }}
-          </el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="发布时间" width="170">
-        <template #default="{ row }">{{ formatTime(row.createTime) || '—' }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="220" class-name="content-operation-cell">
-        <template #default="{ row }">
-          <template v-if="canManage(row)">
-            <el-button v-if="row.status === 0" link type="danger" @click="doOff(row)">下架</el-button>
-            <el-button v-else-if="isOff(row)" link type="primary" @click="doOn(row)">恢复上架</el-button>
-            <el-button v-if="type === 'activity' && !isOff(row)" link type="primary" @click="openReport(row)">签到报表</el-button>
+      </form>
+      <div v-if="record" v-loading="loading">
+        <AdminRecordCard v-if="list[0]" :id="record" :title="titleOf(list[0]) || contentTypes[type]"
+          :status="statusText(list[0])" :tone="isOff(list[0]) ? 'info' : 'success'"
+          :fields="[['类型', contentTypes[type]], ['作者', [list[0].authorName, list[0].authorNo].filter(Boolean).join(' · ') || list[0].userId || '—'], ['发布时间', formatTime(list[0].createTime) || '—']]"
+          :description="list[0].description || list[0].intro || list[0].content || ''">
+          <template v-if="canManage(list[0])" #actions>
+            <el-button v-if="list[0].status === 0" type="danger" plain @click="doOff(list[0])">下架</el-button>
+            <el-button v-else-if="isOff(list[0])" type="primary" @click="doOn(list[0])">恢复上架</el-button>
+            <el-button v-if="type === 'activity' && !isOff(list[0])" @click="openReport(list[0])">签到报表</el-button>
           </template>
-          <el-button v-else link type="primary" @click="goAudit(row)">去审核</el-button>
-          <el-button link @click="goDetail(row)">查看</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
-    <el-pagination v-if="!record" class="admin-list-pagination" v-model:current-page="pageNum" :total="total" :page-size="10"
-                   :pager-count="5" layout="total, prev, pager, next" />
+        </AdminRecordCard>
+        <p v-else-if="!loading" role="status">{{ loadError || '没有找到该内容。' }}</p>
+      </div>
+      <RecordTable v-else class="admin-list-table content-table" aria-label="内容管理列表" :data="list" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无此类内容'">
+        <el-table-column label="类型" width="99">
+          <template #default>
+            <el-tag size="small" round type="info">{{ contentTypes[type] }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="标题" min-width="158" class-name="content-title-cell" show-overflow-tooltip>
+          <template #default="{ row }"><button class="wt-link" @click="goDetail(row)">{{ titleOf(row) || '—' }}</button></template>
+        </el-table-column>
+        <el-table-column label="作者" width="128" class-name="content-author-cell" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span>{{ row.authorName || row.userId || '—' }}</span>
+            <span v-if="row.authorNo" class="author-no">{{ row.authorNo }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="审核" width="90">
+          <template #default="{ row }">
+            <el-tag v-if="type === 'qa'" size="small" round type="info">免审</el-tag>
+            <el-tag v-else size="small" round :type="['warning','success','danger'][row.auditStatus]">
+              {{ ['待审核','已通过','已驳回'][row.auditStatus] }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag size="small" round :type="canManage(row) && !isOff(row) ? 'success' : 'info'">
+              {{ statusText(row) || '—' }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="发布时间" width="124">
+          <template #default="{ row }">{{ formatTime(row.createTime) || '—' }}</template>
+        </el-table-column>
+        <el-table-column label="操作" fixed="right" width="196" class-name="content-operation-cell">
+          <template #default="{ row }">
+            <template v-if="canManage(row)">
+              <el-button v-if="row.status === 0" link type="danger" @click="doOff(row)">下架</el-button>
+              <el-button v-else-if="isOff(row)" link type="primary" @click="doOn(row)">恢复上架</el-button>
+              <el-button v-if="type === 'activity' && !isOff(row)" link type="primary" @click="openReport(row)">签到报表</el-button>
+            </template>
+            <el-button v-else link type="primary" @click="goAudit(row)">去审核</el-button>
+            <el-button link @click="goDetail(row)">查看</el-button>
+          </template>
+        </el-table-column>
+      </RecordTable>
+      <el-pagination v-if="!record" class="admin-list-pagination" v-model:current-page="pageNum" :total="total" :page-size="10"
+                     :pager-count="5" layout="total, prev, pager, next" />
 
+    </section>
     <!-- 签到报表弹窗 -->
     <el-dialog class="content-signin-dialog" v-model="reportVisible" title="签到报表" width="min(720px, calc(100vw - 32px))" destroy-on-close>
       <template v-if="report">
@@ -82,7 +88,7 @@
           <div class="sum-item"><b>{{ report.signinCount }}</b><span>已签到</span></div>
           <div class="sum-item"><b>{{ report.signinRate }}%</b><span>签到率</span></div>
         </div>
-        <el-table class="signin-members-table" aria-label="签到名单" :scrollbar-tabindex="0" :data="report.members" size="small" max-height="360">
+        <RecordTable class="signin-members-table" aria-label="签到名单" :scrollbar-tabindex="0" :data="report.members" size="small" max-height="360">
           <el-table-column prop="nickname" label="学生" width="120" />
           <el-table-column label="报名状态" width="100">
             <template #default="{ row }">
@@ -99,13 +105,14 @@
           <el-table-column label="签到时间" width="170">
             <template #default="{ row }">{{ formatTime(row.signTime) }}</template>
           </el-table-column>
-        </el-table>
+        </RecordTable>
       </template>
     </el-dialog>
   </div>
 </template>
 
 <script setup>
+import RecordTable from '../../components/wt/RecordTable.vue'
 import { useAdminStore } from '../../store/admin'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -132,6 +139,13 @@ const router = useRouter()
 const record = computed(() => searchRecordId(route.query.record))
 const readType = value => typeof value === 'string' && Object.hasOwn(contentTypes, value) ? value : 'activity'
 const type = ref(readType(route.query.type))
+const keyword = ref('')
+const query = ref('')
+function search() {
+  query.value = keyword.value.trim()
+  if (pageNum.value === 1) load()
+  else pageNum.value = 1
+}
 const list = ref([])
 const total = ref(0)
 const pageNum = ref(1)
@@ -188,6 +202,8 @@ const statusText = (row) => {
 }
 
 function resetType() {
+  keyword.value = ''
+  query.value = ''
   list.value = []
   total.value = 0
   pageNum.value = 1
@@ -198,7 +214,7 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const res = await auditAll({ type: type.value, record: record.value, pageNum: pageNum.value, pageSize: 10 })
+    const res = await auditAll({ type: type.value, keyword: query.value || undefined, record: record.value, pageNum: pageNum.value, pageSize: 10 })
     if (version !== requestVersion) return
     list.value = res.list
     total.value = res.total
@@ -251,7 +267,6 @@ watch([type, pageNum, record], load, { immediate: true })
 .author-no { display: block; color: var(--ink-3); font-size: var(--fs-xs); overflow-wrap: anywhere; }
 .content-table :deep(.content-operation-cell .cell) { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; }
 .content-table :deep(.content-operation-cell .el-button) { margin: 0; min-height: 36px; font-size: var(--fs-sm); }
-.content-scroll-hint { display: none; margin: -6px 0 8px; color: var(--ink-3); font-size: var(--fs-xs); }
 .report-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .report-actions .el-button { min-height: var(--control-hit-size, 44px); margin: 0; }
 .report-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
@@ -264,7 +279,6 @@ watch([type, pageNum, record], load, { immediate: true })
 .signin-members-table { max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-sm); }
 @media (max-width: 760px) {
   .content-filter-toolbar .el-select { width: 100% !important; }
-  .content-scroll-hint { display: block; }
   .content-table :deep(.content-operation-cell .el-button) { min-height: var(--control-hit-size, 44px); }
 }
 @media (max-width: 540px) {

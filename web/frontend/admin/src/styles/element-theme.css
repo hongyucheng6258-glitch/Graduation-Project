@@ -2,7 +2,7 @@
    梧桐校园 · Element Plus 主题覆盖（后台端，与学生端一致）
    在 `element-plus/dist/index.css` 之后引入。暗色随 data-theme 生效。
    ============================================================ */
-:root {
+:root:root {
   --el-color-primary: var(--brand);
   /* 由品牌色派生，品牌色调整时无需再手动同步 4 组浅色阶梯 */
   --el-color-primary-light-3: color-mix(in srgb, var(--brand) 71%, #fff);
@@ -48,10 +48,10 @@
 
 :root[data-theme="dark"] {
   --el-color-primary: var(--brand);
-  --el-color-primary-light-3: oklch(66% 0.12 265);
-  --el-color-primary-light-5: oklch(60% 0.12 265);
-  --el-color-primary-light-7: oklch(50% 0.11 265);
-  --el-color-primary-light-8: oklch(44% 0.10 265);
+  --el-color-primary-light-3: var(--brand-strong);
+  --el-color-primary-light-5: var(--brand-line);
+  --el-color-primary-light-7: var(--brand-line);
+  --el-color-primary-light-8: var(--brand-soft);
   --el-color-primary-light-9: var(--brand-soft);
   --el-color-primary-dark-2: var(--brand-strong);
 
@@ -93,7 +93,7 @@
 .el-button { font-weight: 600; transition: color .18s, background .18s, border-color .18s, box-shadow .18s, transform .12s; }
 .el-button:not(.is-disabled):active { transform: translateY(1px); }
 .el-button--primary { --el-button-bg-color: var(--brand); --el-button-border-color: var(--brand); --el-button-hover-bg-color: var(--brand-strong); --el-button-hover-border-color: var(--brand-strong); }
-.el-button--primary:not(.is-disabled):hover { box-shadow: 0 8px 18px -8px rgba(91, 75, 209, .65); }
+.el-button--primary:not(.is-disabled):hover { box-shadow: 0 8px 18px -8px var(--brand-line); }
 .el-input__wrapper, .el-select__wrapper, .el-textarea__inner {
   background: var(--surface);
   box-shadow: 0 0 0 1px var(--line) inset;
@@ -191,9 +191,7 @@
 }
 .el-dialog, .el-message-box { max-width: calc(100vw - 24px); }
 
-/* 暗色主题：白字压 #9B85FF 只有约 2.9:1，主按钮改用深色字提高可读性。
-   .submit 这类自带渐变底色的按钮保持白字，避免对比度反而下降。 */
-:root[data-theme="dark"] .el-button--primary:not(.submit):not(.is-link):not(.is-text):not(.is-plain) {
+:root[data-theme="dark"] .el-button--primary:not(.is-link):not(.is-text):not(.is-plain) {
   --el-button-text-color: var(--brand-ink);
   --el-button-hover-text-color: var(--brand-ink);
   --el-button-active-text-color: var(--brand-ink);
@@ -216,4 +214,48 @@
   --el-color-error-light-8: color-mix(in oklab, var(--error) 28%, var(--surface));
   --el-color-info-light-9: var(--surface-2);
   --el-color-info-light-8: var(--surface-3);
+}
+
+/* Shared list surface and Element Plus overlays. */
+.wt-sheet { min-width:0; overflow:hidden; border-radius:var(--r-md); background:var(--surface); border:1px solid var(--line); }
+.wt-sheet > .admin-list-toolbar { border:0; border-radius:0; margin:0; padding:18px 22px; }
+.wt-sheet > .admin-list-table { border:0; border-radius:0; box-shadow:none; }
+.wt-sheet > .admin-list-table .el-table__inner-wrapper::before { display:none; }
+.wt-sheet .admin-list-table .el-table__cell:first-child .cell { padding-left:20px; }
+.wt-sheet .admin-list-table th.el-table__cell { font-weight:540; color:var(--ink-3); background:var(--surface-2); }
+.wt-sheet .admin-list-table td.el-table__cell { color:var(--ink-2); }
+.wt-sheet .admin-list-table { --el-table-row-hover-bg-color:color-mix(in srgb,var(--brand-soft) 30%,var(--surface)); }
+.admin-list-pagination { margin:0; padding:14px 20px; gap:3px; justify-content:flex-end; }
+.admin-list-pagination .el-pagination__total { margin-right:auto; }
+.admin-list-pagination .el-pager li,.admin-list-pagination :is(.btn-prev,.btn-next) { min-height:32px; min-width:32px; }
+.admin-list-pagination .el-pager li.is-active { background:var(--brand-soft); color:var(--brand); }
+.wt-sheet .wt-tabs + .admin-list-toolbar { padding-block:15px; }
+.wt-sheet .wt-tabs + .admin-list-toolbar .el-button:last-child:not(:first-child) { margin-left:auto; }
+.wt-sheet .el-tag,.wt-card .el-tag { border:0; border-radius:6px; padding:4px 9px; min-height:24px; }
+.wt-sheet .el-tag--success { color:var(--brand); background:var(--brand-soft); }
+.wt-sheet .el-tag--warning { color:var(--warning); background:var(--warning-soft); }
+.wt-sheet .el-tag--danger { color:var(--error); background:var(--error-soft); }
+.el-button .campus-icon { margin-right:6px; }
+body .el-drawer { --el-drawer-padding-primary:22px; border-radius:20px 0 0 20px; max-width:100%; background:var(--surface); }
+body .el-drawer__header { border-bottom:1px solid var(--line); color:var(--ink); margin:0; padding-block:19px; }
+body .el-drawer__title { font-size:19px; font-weight:650; }
+body .el-drawer__body { min-width:0; overflow:auto; }
+body .el-drawer__footer { display:flex; align-items:center; justify-content:flex-end; gap:10px; border-top:1px solid var(--line); padding-block:16px; }
+body .el-drawer__footer .el-checkbox { margin-right:auto; }
+body .el-drawer__footer .el-button { min-height:38px; margin-left:0; }
+body .el-overlay { background:#10251e45; backdrop-filter:blur(3px); }
+body .el-dialog { --el-dialog-padding-primary:0; border-radius:var(--r-lg); }
+body .el-dialog__header { padding-right:50px; }
+body .el-dialog__footer .el-button { margin-left:0; }
+@media(max-width:760px) {
+  .wt-sheet > .admin-list-toolbar { padding:14px; }
+  .admin-list-pagination { padding:12px; gap:3px; }
+  .admin-list-pagination .el-pager li,.admin-list-pagination :is(.btn-prev,.btn-next) { min-width:28px; }
+  body .el-drawer { --el-drawer-padding-primary:16px; border-radius:0; }
+  body .el-drawer__footer { flex-wrap:wrap; gap:6px; }
+  body .el-drawer__footer .el-button { padding-inline:13px; }
+}
+
+@media(max-width:940px) {
+  .wt-sheet .record-table td.el-table__cell:first-child .cell { padding-left:0; }
 }

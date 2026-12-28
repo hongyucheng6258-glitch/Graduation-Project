@@ -1,127 +1,111 @@
-/* ============================================================
-   梧桐校园 · 管理端设计 Token（V2 蓝白校园风）
-   与学生端共用同一套视觉体系（校园蓝品牌 + 云白底 + 杏色点缀），
-   保留管理端专属的深蓝侧栏变量（--side-*）。明/暗双主题。
-   对齐「前端UI-原型-HTML版」V2：两端同变量、同圆角、同字阶。
-   ============================================================ */
+
 :root {
-  --mark-color: #514ED7;
-  /* —— 中性 / 表面（云白偏蓝） —— */
-  --paper:        #F5F7FC;
+  --bar-height: 72px;
+  --gutter: clamp(22px, 2.28vw, 40px);
+  --gap: 21px;
+  --mark-color: var(--brand);
+
+  --paper: #f5f7f4;
   --surface:      #FFFFFF;
-  --surface-2:    #F4F6FC;
-  --surface-3:    #E9EDF8;
-  --ink:          #18233E;
-  --ink-2:        #404C68;
-  --ink-3:        #5B6680;
-  --line:         #E6EAF4;
-  --line-strong:  #D2D9E9;
+  --surface-2: #f5f7f4;
+  --surface-3: #edf2ec;
+  --ink: #1b2924;
+  --ink-2: #42524a;
+  --ink-3: #65756c;
+  --line: #e4e9e5;
+  --line-strong: #d6dfd8;
 
-  /* —— 品牌：取自参考图的蓝紫导航与数据强调 —— */
-  --brand:        #514ED7;
-  --brand-strong: #3F3BBF;
-  --brand-deep:   #312B90;
+  --brand: #08784c;
+  --brand-strong: #05643f;
+  --brand-deep: #103e2e;
   --brand-ink:    #FFFFFF;
-  --brand-soft:   #EDEEFF;
-  --brand-line:   #CED1F8;
+  --brand-soft: #e4f4e9;
+  --brand-line: #b2d9c0;
 
-  /* —— 强调：杏色（温暖 / 高亮） —— */
-  --accent:        oklch(86% 0.055 65);
-  --accent-strong: oklch(76% 0.06 60);
+  --accent: #f8b634;
+  --accent-strong: #efac30;
   --accent-ink:    oklch(36% 0.055 60);
   --on-accent-soft: oklch(36% 0.055 60);
   --accent-soft:   oklch(95% 0.025 65);
   --accent-line:   oklch(88% 0.04 65);
 
-  /* —— 雾绿 / 杏色（V2 点缀色） —— */
   --peach: oklch(94% 0.035 65);
   --sage:  oklch(94% 0.03 155);
 
-  /* —— 信息蓝（AI / 链接 / 提示） —— */
   --info:        oklch(55% 0.12 260);
   --info-strong: oklch(47% 0.13 260);
   --info-ink:    oklch(99% 0.005 260);
   --info-soft:   oklch(95% 0.02 260);
   --info-line:   oklch(87% 0.045 260);
 
-  /* —— 成就金（勋章 / 积分 / 预警） —— */
   --gold:        oklch(75% 0.13 75);
   --gold-strong: oklch(51% 0.13 72);
   --gold-soft:   oklch(96% 0.055 75);
   --gold-line:   oklch(88% 0.08 75);
 
-  /* —— 典雅紫（角色 / 权限） —— */
   --purple:        oklch(45% 0.13 290);
   --purple-strong: oklch(38% 0.13 290);
   --purple-soft:   oklch(95% 0.04 290);
   --purple-line:   oklch(87% 0.06 290);
 
-  /* —— 语义色 —— */
-  --success:      oklch(51% 0.11 155);
+  --success: #08784c;
   --success-soft: oklch(95% 0.03 155);
-  --warning:      oklch(53% 0.13 68);
+  --warning: #985c11;
   --warning-soft: oklch(96% 0.05 65);
-  --error:        oklch(56% 0.17 20);
+  --error: #bf4332;
   --error-soft:   oklch(95% 0.04 20);
 
-  /* —— 品牌渐变（按钮 / 图标底 / 选中态共用，避免各页面硬编码） —— */
-  --brand-gradient: linear-gradient(135deg, #6365E7 0%, #4540C7 100%);
-  --brand-gradient-hover: linear-gradient(135deg, #6554D8 0%, #3F3BBF 100%);
+  --brand-gradient: var(--brand);
+  --brand-gradient-hover: var(--brand-strong);
 
-  /* —— 浅色侧栏（暗色主题仍保留深色导航） —— */
-  --side-bg:  #FFFFFF;
-  --side-ink: #485572;
-  --side-ink-3: #5B6680;
-  --side-line: #E6EAF4;
-  --side-active: var(--brand-gradient);
-  --side-hover: #F5F6FC;
+  --side-bg: var(--surface);
+  --side-ink: var(--ink-2);
+  --side-ink-3: var(--ink-3);
+  --side-line: var(--line);
+  --side-active: var(--brand-soft);
+  --side-hover: var(--surface-2);
 
-  /* —— 间距（4pt 基准） —— */
   --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px;
   --s-6:32px; --s-7:48px; --s-8:64px; --s-9:96px;
 
-  /* —— 圆角（容器 / 卡片 / 控件 / 胶囊分层） —— */
-  --r-xs:6px; --r-sm:10px; --r-md:16px; --r-lg:18px; --r-xl:26px; --r-pill:999px;
+  --r-xs:6px; --r-sm:10px; --r-md: 17px; --r-lg:18px; --r-xl:26px; --r-pill:999px;
 
-  /* —— 字体（界面正文 + 几何感标题） —— */
-  --font-sans: "PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
-  --font-display: "Avenir Next","PingFang SC","Microsoft YaHei","Segoe UI",system-ui,sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: var(--font-sans);
   --font-mono: ui-monospace,"SF Mono","Cascadia Code",Consolas,monospace;
 
-  /* —— 字阶 —— */
-  --fs-display:2.25rem; --fs-h1:1.75rem; --fs-h2:1.375rem; --fs-h3:1.125rem;
-  --fs-body:.9375rem; --fs-sm:.875rem; --fs-xs:.8125rem; --fs-cap:.75rem;
+  --fs-display:2.25rem; --fs-h1: 1.6875rem; --fs-h2: 1.1875rem; --fs-h3:1.125rem;
+  --fs-body: .875rem; --fs-sm:.875rem; --fs-xs:.8125rem; --fs-cap:.75rem;
 
-  /* 关键操作的稳定触控命中区；密集表格可保留紧凑布局。 */
   --control-hit-size:44px;
-  --control-compact-size:40px;
+  --control-compact-size: 38px;
 
-  /* —— 带蓝紫色相的接触影 / 形体影 / 环境影 —— */
-  --shadow-sm: 0 2px 4px #263d7707, 0 8px 26px -12px #263d7717;
-  --shadow-md: 0 2px 5px rgba(62, 52, 120, .04), 0 14px 30px -12px rgba(62, 52, 120, .16);
-  --shadow-lg: 0 3px 8px rgba(62, 52, 120, .04), 0 24px 55px -18px rgba(62, 52, 120, .22);
+  --shadow-sm: 0 2px 5px #25452e02;
+  --shadow-md: 0 10px 32px #11382014;
+  --shadow-lg: 0 16px 50px #14382621;
 
   --ease-out: cubic-bezier(0.16,1,0.3,1);
   --ease-quart: cubic-bezier(0.25,1,0.5,1);
 }
 
 :root[data-theme="dark"] {
-  --paper:        oklch(17% 0.02 260);
-  --surface:      oklch(21% 0.025 260);
-  --surface-2:    oklch(26% 0.03 260);
-  --surface-3:    oklch(30% 0.03 260);
-  --ink:          oklch(94% 0.008 250);
-  --ink-2:        oklch(78% 0.015 250);
-  --ink-3:        oklch(66% 0.02 250);
-  --line:         oklch(35% 0.03 255);
-  --line-strong:  oklch(42% 0.03 255);
+  color-scheme: dark;
+  --paper: #101915;
+  --surface: #19251f;
+  --surface-2: #21312a;
+  --surface-3: #2d4036;
+  --ink: #edf6f0;
+  --ink-2: #c3d5ca;
+  --ink-3: #a3b8ab;
+  --line: #304339;
+  --line-strong: #465d50;
 
-  --brand:        #9B85FF;
-  --brand-strong: #B3A4FF;
-  --brand-deep:   #7B68D8;
-  --brand-ink:    #211A3D;
-  --brand-soft:   #30294D;
-  --brand-line:   #4C4270;
+  --brand: #72daa0;
+  --brand-strong: #93ebbd;
+  --brand-deep: #afe6c6;
+  --brand-ink: #0b321e;
+  --brand-soft: #1d4130;
+  --brand-line: #306346;
 
   --accent:        oklch(74% 0.06 65);
   --accent-strong: oklch(66% 0.06 60);
@@ -156,17 +140,25 @@
   --error:        oklch(68% 0.17 20);
   --error-soft:   oklch(28% 0.06 20);
 
-  --side-bg:  linear-gradient(180deg, oklch(20% 0.045 265) 0%, oklch(15% 0.04 265) 100%);
-  --side-ink: oklch(90% 0.01 250);
-  --side-ink-3: oklch(64% 0.02 255);
-  --side-line: oklch(100% 0 0 / .07);
-  --side-active: var(--brand-gradient);
-  --side-hover: oklch(100% 0 0 / .05);
+  --side-bg: var(--surface);
+  --side-ink: var(--ink-2);
+  --side-ink-3: var(--ink-3);
+  --side-line: var(--line);
+  --side-active: var(--brand-soft);
+  --side-hover: var(--surface-2);
 
-  --brand-gradient: linear-gradient(135deg, #6365E7 0%, #4540C7 100%);
-  --brand-gradient-hover: linear-gradient(135deg, #6554D8 0%, #3F3BBF 100%);
+  --brand-gradient: var(--brand);
+  --brand-gradient-hover: var(--brand-strong);
 
   --shadow-sm: 0 1px 2px oklch(0% 0 0 / .3), 0 1px 3px oklch(0% 0 0 / .25);
   --shadow-md: 0 6px 16px oklch(0% 0 0 / .4);
   --shadow-lg: 0 18px 40px oklch(0% 0 0 / .5);
+}
+
+@media(max-width: 1210px) {
+  :root { --bar-height: 66px; --gutter: 20px; --gap: 16px; }
+}
+@media(max-width: 1140px) { :root { --bar-height: 62px; } }
+@media(max-width: 680px) {
+  :root { --bar-height: 58px; --gutter: 14px; --gap: 14px; --r-md: 14px; --fs-h1: 23px; }
 }

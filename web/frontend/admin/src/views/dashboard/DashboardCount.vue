@@ -36,7 +36,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <b class="dashboard-count"><span aria-hidden="true">{{ displayed }}</span><span class="sr-only">{{ value }}</span></b>
+  <b class="dashboard-count"><span aria-hidden="true">{{ displayed.toLocaleString() }}</span><span class="sr-only">{{ value }}</span></b>
 </template>
 
 <style scoped>

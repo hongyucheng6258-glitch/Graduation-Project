@@ -1,50 +1,56 @@
 <template>
-  <WtPageHeader title="AI 配置" subtitle="服务地址、密钥、模型参数与提示词模板。" />
+  <WtPageHeader title="AI 配置" >
+    <el-button @click="$router.push('/ai/logs')">调用日志</el-button>
+  </WtPageHeader>
 
-  <div class="ai-config">
-    <section class="config-panel" aria-labelledby="model-config-title">
-    <header class="config-panel-head"><h2 id="model-config-title">模型服务配置</h2><p>服务地址、访问凭据与调用参数</p></header>
-    <el-form v-if="admin.permissions !== null" v-loading="loading" :disabled="!canEditConfig" class="model-form" label-position="top">
-      <el-form-item label="服务地址">
-        <el-input v-model="configs.base_url" placeholder="https://api.deepseek.com" />
-      </el-form-item>
-      <el-form-item label="API 密钥">
-        <el-input v-model="newApiKey" type="password" autocomplete="new-password"
-                  :disabled="loading || saving"
-                  :placeholder="apiKeyConfigured ? '********' : '未配置'" />
-        <small v-if="canEditConfig" class="api-key-hint">输入新密钥后保存，留空则保留当前配置。</small>
-      </el-form-item>
-      <el-form-item label="模型名称">
-        <el-input v-model="configs.model_name" placeholder="deepseek-chat" />
-      </el-form-item>
-      <el-form-item label="温度 Temperature">
-        <el-input-number v-model="temperatureNum" :min="0" :max="2" :step="0.1" />
-      </el-form-item>
-      <el-form-item label="最大输出 Token">
-        <el-input-number v-model="maxTokensNum" :min="256" :max="8192" :step="256" />
-      </el-form-item>
-      <el-form-item label="超时时间（ms）">
-        <el-input-number v-model="timeoutNum" :min="5000" :max="300000" :step="5000" />
-      </el-form-item>
-      <el-form-item label="失败重试次数">
-        <el-input-number v-model="retryNum" :min="0" :max="5" />
-      </el-form-item>
-      <el-form-item label="每用户每日限流">
-        <el-input-number v-model="rateLimitNum" :min="1" :max="1000" />
-      </el-form-item>
-    </el-form>
-    <p v-else role="status">正在读取管理员权限…</p>
-    <div v-if="canEditConfig" class="config-actions">
-      <el-button type="primary" :disabled="loading || !configReady" :loading="saving" @click="save">保存配置</el-button>
-    </div>
+  <div class="ai-config wt-sheet">
+    <nav class="wt-tabs" aria-label="AI 配置分组">
+      <button v-for="(label,index) in (agentEnabled ? ['模型服务','提示词模板','智能体与知识库'] : ['模型服务','提示词模板'])"
+        :key="label" :class="{active:panel === index}" @click="panel = index">{{ label }}</button>
+    </nav>
+    <section v-show="panel === 0" class="config-panel" aria-labelledby="model-config-title">
+      <header class="config-panel-head"><h2 id="model-config-title">模型服务配置</h2><p>服务地址、访问凭据与调用参数</p></header>
+      <el-form v-if="admin.permissions !== null" v-loading="loading" :disabled="!canEditConfig" class="model-form" label-position="top">
+        <el-form-item label="服务地址">
+          <el-input v-model="configs.base_url" placeholder="https://api.deepseek.com" />
+        </el-form-item>
+        <el-form-item label="API 密钥">
+          <el-input v-model="newApiKey" type="password" autocomplete="new-password"
+                    :disabled="loading || saving"
+                    :placeholder="apiKeyConfigured ? '********' : '未配置'" />
+          <small v-if="canEditConfig" class="api-key-hint">输入新密钥后保存，留空则保留当前配置。</small>
+        </el-form-item>
+        <el-form-item label="模型名称">
+          <el-input v-model="configs.model_name" placeholder="deepseek-chat" />
+        </el-form-item>
+        <el-form-item label="温度 Temperature">
+          <el-input-number v-model="temperatureNum" :min="0" :max="2" :step="0.1" />
+        </el-form-item>
+        <el-form-item label="最大输出 Token">
+          <el-input-number v-model="maxTokensNum" :min="256" :max="8192" :step="256" />
+        </el-form-item>
+        <el-form-item label="超时时间（ms）">
+          <el-input-number v-model="timeoutNum" :min="5000" :max="300000" :step="5000" />
+        </el-form-item>
+        <el-form-item label="失败重试次数">
+          <el-input-number v-model="retryNum" :min="0" :max="5" />
+        </el-form-item>
+        <el-form-item label="每用户每日限流">
+          <el-input-number v-model="rateLimitNum" :min="1" :max="1000" />
+        </el-form-item>
+      </el-form>
+      <p v-else role="status">正在读取管理员权限…</p>
+      <div v-if="canEditConfig" class="config-actions">
+        <el-button type="primary" :disabled="loading || !configReady" :loading="saving" @click="save">保存配置</el-button>
+      </div>
     </section>
 
-    <el-card class="prompt-panel" shadow="never">
+    <el-card v-show="panel === 1" class="prompt-panel" shadow="never">
       <div class="head">
         <h2>提示词模板</h2>
         <el-button v-if="canEditPrompt" size="small" @click="openEdit()">新建模板</el-button>
       </div>
-      <el-table class="admin-list-table" :data="prompts">
+      <RecordTable class="admin-list-table" :data="prompts">
         <el-table-column prop="scene" label="场景" width="110">
           <template #default="{ row }"><el-tag size="small">{{ row.scene }}</el-tag></template>
         </el-table-column>
@@ -62,7 +68,7 @@
             <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
           </template>
         </el-table-column>
-      </el-table>
+      </RecordTable>
     </el-card>
 
     <el-dialog v-if="canEditPrompt" v-model="editVisible" :title="editForm.id ? '编辑模板' : '新建模板'" class="admin-ai-dialog" width="min(560px, calc(100vw - 32px))">
@@ -90,11 +96,12 @@
         <el-button type="primary" @click="savePrompt">保存</el-button>
       </template>
     </el-dialog>
-    <AgentWorkspace v-if="agentEnabled" :rag-enabled="ragEnabled" :faq-enabled="faqEnabled" />
+    <AgentWorkspace v-if="agentEnabled" v-show="panel === 2" :rag-enabled="ragEnabled" :faq-enabled="faqEnabled" />
   </div>
 </template>
 
 <script setup>
+import RecordTable from '../../components/wt/RecordTable.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import AgentWorkspace from './AgentWorkspace.vue'
@@ -102,6 +109,7 @@ import request from '../../api/request'
 import { useAdminStore } from '../../store/admin'
 import { getAiConfig, updateAiConfig, listPrompts, createPrompt, updatePrompt } from '../../api/aiConfig'
 
+const panel = ref(0)
 const admin = useAdminStore()
 const canEditConfig = computed(() => admin.can('ai:config:edit'))
 const canEditPrompt = computed(() => admin.can('ai:prompt:edit'))
@@ -193,6 +201,8 @@ async function savePrompt() {
 
 <style scoped>
 .ai-config { min-width: 0; }
+.ai-config :is(.config-panel,.prompt-panel,.agent-workspace) { border:none; margin:0; box-shadow:none; }
+@media(min-width:1180px) { .ai-config .model-form { grid-template-columns:repeat(3,minmax(0,1fr)); max-width:none; } }
 .config-panel { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
 .config-panel-head { margin: 0 0 18px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
 .config-panel-head h2 { margin: 0; color: var(--ink); font-size: var(--fs-h3); font-weight: 650; }

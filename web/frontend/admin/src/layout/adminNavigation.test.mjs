@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { adminBreadcrumbs, adminMenu, pendingQueues, pendingTotal } from './adminNavigation.mjs'
+import { adminBreadcrumbs, adminMenu, auditCount, auditTypes, pendingQueues, pendingTotal } from './adminNavigation.mjs'
 
 const notice = { name: 'NoticeManage', meta: { title: '系统公告', menu: { group: '系统管理' } } }
 const system = { name: 'SystemConfig', meta: { title: '系统配置', menu: { group: '系统管理' }, superOnly: true } }
@@ -50,4 +50,24 @@ test('pending entries open filtered queues and do not count AI risk twice', () =
     { name: 'AiContentAudit' }
   ])
   assert.equal(pendingTotal({ activity: 2, report: 1, ai: 2 }), 3)
+})
+
+test('one sidebar entry keeps each review queue and sums only the five content types', () => {
+  const reviews = auditTypes.map((countKey, i) => ({
+    name: ['ActivityAudit', 'IdleAudit', 'LostFoundAudit', 'PostAudit', 'PartnerAudit'][i],
+    meta: { title: countKey, menu: { group: '内容运营', countKey, secondary: i > 0 } }
+  }))
+  assert.deepEqual(adminMenu(reviews, false)[0].items, [reviews[0]])
+  assert.deepEqual(pendingQueues(reviews).map(q => q.key), ['activity', 'idle', 'lostfound', 'post', 'partner'])
+  assert.equal(auditCount({ activity: '2', idle: 1, post: 3, lostfound: 2, partner: 1, ai: 4, report: 2 }), 9)
+  assert.equal(auditCount(null), 0)
+})
+
+test('permission-specific menus follow the current session grants', () => {
+  const recovery = { name: 'PasswordRecovery', meta: { permission: 'user:password:reset', menu: { group: '用户与权限' } } }
+  const accounts = { name: 'AdminList', meta: { superOnly: true, menu: { group: '用户与权限' } } }
+  const links = [accounts, recovery]
+  assert.deepEqual(adminMenu(links, false), [])
+  assert.deepEqual(adminMenu(links, false, key => key === recovery.meta.permission)[0].items, [recovery])
+  assert.deepEqual(adminMenu(links, true, () => true)[0].items, [recovery, accounts])
 })

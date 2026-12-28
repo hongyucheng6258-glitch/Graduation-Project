@@ -1,5 +1,7 @@
 <template>
-  <WtPageHeader :title="id || draftId ? '编辑公告' : '新建公告'" subtitle="撰写内容、预览排版并发布到学生端。" />
+  <WtPageHeader :title="id || draftId ? '编辑公告' : '新建公告'">
+    <el-button @click="router.push(listLocation)"><CampusIcon name="left" :size="16" />公告列表</el-button>
+  </WtPageHeader>
 
   <el-card v-if="loadError" class="notice-editor">
     <el-result icon="warning" :title="loadTitle" :sub-title="loadError">
@@ -10,42 +12,52 @@
     </el-result>
   </el-card>
 
-  <el-card v-else v-loading="loading" class="notice-editor">
-    <template #header>{{ id ? '编辑公告' : '新建公告' }}（Markdown）</template>
-    <el-alert v-if="draftId" :title="draftMessage" :closable="false" type="info" show-icon />
-    <a v-if="savedNoticeId" :href="router.resolve({ name: 'NoticeEdit', params: { id: savedNoticeId } }).href">打开已保存公告</a>
-    <el-form v-if="!draftId || draftReady" label-position="top">
-      <el-form-item label="标题" required>
-        <el-input v-model="form.title" maxlength="64" show-word-limit style="max-width: 560px" />
-      </el-form-item>
-      <el-form-item v-if="!draftId" label="封面URL">
-        <el-input v-model="form.cover" placeholder="可空，先经学生端/任意上传接口获取URL" style="max-width: 560px" />
-      </el-form-item>
-      <el-form-item label="内容" required>
-        <!-- 左侧 Markdown 编辑，右侧实时预览 -->
-        <div class="editor-row">
+  <div v-else v-loading="loading" class="editor-row">
+    <el-card shadow="never" class="notice-editor">
+      <el-alert v-if="draftId" :title="draftMessage" :closable="false" type="info" show-icon />
+      <a v-if="savedNoticeId" :href="router.resolve({ name: 'NoticeEdit', params: { id: savedNoticeId } }).href">打开已保存公告</a>
+      <el-form v-if="!draftId || draftReady" label-position="top">
+        <el-form-item label="标题" required>
+          <el-input v-model="form.title" maxlength="64" show-word-limit placeholder="用一句话说明公告内容" />
+        </el-form-item>
+        <el-form-item v-if="!draftId" label="封面图片地址（选填）">
+          <el-input v-model="form.cover" clearable placeholder="粘贴已上传图片的 URL" />
+        </el-form-item>
+        <el-form-item label="内容" required>
           <section class="editor-pane" aria-label="Markdown 编辑">
-            <div class="pane-label">Markdown 编辑</div>
-            <el-input v-model="form.content" type="textarea" :rows="18" class="md-editor" aria-label="公告 Markdown 内容"
-                      placeholder="支持 Markdown 语法：# 标题、**加粗**、- 列表、```代码块```" />
+            <div class="format">
+              <button v-for="tool in tools" :key="tool.icon" type="button" :aria-label="tool.label" :title="tool.label" @click="format(tool)">
+                <CampusIcon :name="tool.icon" :size="16" />
+              </button>
+              <small>支持 Markdown</small>
+            </div>
+            <el-input ref="editor" v-model="form.content" type="textarea" :rows="14" class="md-editor" aria-label="公告 Markdown 内容"
+                      placeholder="支持 Markdown 语法，使用 # 标题、**加粗**、- 列表" />
           </section>
-          <section class="editor-pane preview-pane" aria-label="公告实时预览">
-            <div class="pane-label preview-label">实时预览</div>
-            <div class="md-preview" v-html="preview" />
-          </section>
-        </div>
-      </el-form-item>
-      <el-form-item class="editor-actions">
-        <el-button type="primary" :loading="saving" @click="save(false)">保存草稿</el-button>
-        <el-button v-if="!draftId" type="success" :loading="saving" @click="save(true)">保存并发布</el-button>
-        <el-button @click="router.push(listLocation)">返回</el-button>
-      </el-form-item>
-    </el-form>
-  </el-card>
+        </el-form-item>
+        <el-form-item class="editor-actions">
+          <el-button :loading="saving" @click="save(false)"><CampusIcon name="save" :size="16" />保存草稿</el-button>
+          <el-button v-if="!draftId" type="primary" :loading="saving" @click="save(true)"><CampusIcon name="send" :size="16" />保存并发布</el-button>
+        </el-form-item>
+      </el-form>
+    </el-card>
+    <aside v-if="!draftId || draftReady" aria-label="公告实时预览">
+      <b>学生端预览</b>
+      <article class="phone">
+        <header><CampusIcon name="left" :size="16" />校园公告<CampusIcon name="more" :size="16" /></header>
+        <h2>{{ form.title || '公告标题' }}</h2>
+        <img v-if="cover && !coverError" :src="cover" alt="公告封面" referrerpolicy="no-referrer" @error="coverError = true" />
+        <p v-if="coverError" class="cover-error">封面无法显示，请检查地址</p>
+        <div class="md-preview" v-html="preview" />
+      </article>
+    </aside>
+  </div>
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref, watch, nextTick } from 'vue'
+import CampusIcon from '../../components/wt/CampusIcon.vue'
+import { resolveAssetUrl } from '../../utils/image'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { useRoute, useRouter } from 'vue-router'
 import { noticeListLocation } from '../../layout/adminNavigation.mjs'
@@ -69,6 +81,26 @@ const saving = ref(false)
 const draftReady = ref(false)
 const savedNoticeId = ref(null)
 const draftMessage = ref('正在加载公告草稿…')
+
+const editor = ref()
+const coverError = ref(false)
+const cover = computed(() => /^(https?:\/\/|\/)/i.test(form.cover?.trim()) ? resolveAssetUrl(form.cover.trim()) : '')
+watch(cover, () => { coverError.value = false })
+const tools = [
+  { icon:'heading', label:'小标题', prefix:'## ' }, { icon:'bold', label:'加粗', prefix:'**', suffix:'**' },
+  { icon:'list', label:'列表', prefix:'- ' }, { icon:'quote', label:'引用', prefix:'> ' }
+]
+async function format({ label, prefix, suffix = '' }) {
+  const field = editor.value.textarea
+  const { selectionStart:start, selectionEnd:end, value } = field
+  const selected = value.slice(start,end) || label
+  const line = !suffix && start && value[start-1] !== '\n' ? '\n' : ''
+  form.content = value.slice(0,start) + line + prefix + selected + suffix + value.slice(end)
+  await nextTick()
+  const cursor = start + line.length + prefix.length
+  field.focus()
+  field.setSelectionRange(cursor, cursor + selected.length)
+}
 
 const preview = computed(() => md.render(form.content || ''))
 
@@ -157,17 +189,21 @@ async function save(andPublish) {
 .notice-editor > :deep(.el-card__body > a) { display: inline-flex; min-height: var(--control-hit-size); align-items: center; color: var(--brand-strong); text-decoration: underline; margin-bottom: 12px; }
 .notice-editor :deep(.el-form-item__label) { color: var(--ink); font-size: var(--fs-sm); line-height: 1.5; font-weight: 600; }
 .notice-editor :deep(.el-input__wrapper) { min-height: var(--control-hit-size); }
-.editor-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; width: 100%; min-width: 0; }
-.editor-pane { display: flex; flex-direction: column; min-width: 0; gap: 8px; }
-.pane-label { font-size: var(--fs-xs); font-weight: 650; line-height: 1.6; color: var(--ink-3); }
-.preview-label { color: var(--brand-strong); }
-.md-editor { min-width: 0; }
-.md-editor :deep(.el-textarea__inner) { min-height: 440px; padding: 14px; border-radius: var(--r-sm); font-family: var(--font-mono); font-size: var(--fs-sm); line-height: 1.65; color: var(--ink); background: var(--surface); resize: vertical; overflow: auto; }
-.md-preview {
-  flex: 1; min-width: 0; min-height: 440px; max-height: 540px; overflow: auto; overflow-wrap: anywhere;
-  border: 1px solid var(--line); border-radius: var(--r-sm); padding: 16px;
-  color: var(--ink-2); background: var(--surface-2); line-height: 1.8; font-size: var(--fs-body);
-}
+.editor-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(335px,35%); gap:var(--gap); }
+.editor-pane { width:100%; min-width:0; }
+.format,header { display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:10px 10px 0 0; background:var(--surface-2); border:1px solid var(--line); border-bottom:0; }
+.format button { display:grid; place-items:center; height:31px; width:32px; color:var(--ink-2); background:none; border:0; cursor:pointer; border-radius:7px; }
+.format button:hover { color:var(--brand); background:var(--brand-soft); }
+.format small { color:var(--ink-3); margin-left:auto; font-size:12px; }
+.md-editor :deep(.el-textarea__inner) { line-height:1.8; padding:14px; border-radius:0 0 10px 10px; }
+aside { background:radial-gradient(circle,var(--brand-line) 1px,transparent 1px) 0 0 / 14px 14px,var(--brand-soft); border-radius:var(--r-md); padding:22px; text-align:center; min-width:0; }
+.phone { margin:14px auto 0; max-width:348px; border-radius:25px; padding:0 18px 20px; text-align:left; height:560px; overflow:auto; background:var(--surface); box-shadow:var(--shadow-md); overflow-wrap:anywhere; }
+header { justify-content:space-between; padding:15px 0; border:0; border-bottom:1px solid var(--line); background:none; font-size:13px; font-weight:600; }
+.phone h2 { font-size:20px; margin:17px 0 14px; }
+.phone > img { width:100%; border-radius:11px; max-height:190px; object-fit:cover; }
+.cover-error { color:var(--error); }
+.md-preview { color:var(--ink-2); line-height:1.8; font-size:14px; margin-top:15px; }
+.md-preview :deep(strong) { color:var(--brand); }
 .md-preview:empty::before { content: '公告内容将显示在此处'; color: var(--ink-3); }
 .md-preview :deep(h1), .md-preview :deep(h2), .md-preview :deep(h3) { margin: 1em 0 .45em; color: var(--ink); line-height: 1.45; }
 .md-preview :deep(h1) { font-size: 1.55em; }
@@ -186,17 +222,17 @@ async function save(andPublish) {
 .md-preview :deep(th), .md-preview :deep(td) { padding: 8px 10px; border: 1px solid var(--line-strong); }
 .md-preview :deep(> :first-child) { margin-top: 0; }
 .editor-actions { margin-top: 24px; margin-bottom: 0; padding-top: 16px; border-top: 1px solid var(--line); }
-.editor-actions :deep(.el-form-item__content) { display: flex; flex-wrap: wrap; gap: 8px; }
+.editor-actions :deep(.el-form-item__content) { display: flex; justify-content:flex-end; flex-wrap: wrap; gap: 8px; }
 .editor-actions :deep(.el-button) { min-height: var(--control-hit-size); }
 .editor-actions :deep(.el-button + .el-button) { margin-left: 0; }
 @media (max-width: 900px) {
   .editor-row { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .md-editor :deep(.el-textarea__inner) { min-height: 300px; }
-  .md-preview { min-height: 180px; max-height: 440px; }
+  .phone { height:auto; min-height:320px; max-height:600px; }
 }
 @media (max-width: 480px) {
   .notice-editor :deep(.el-card__header) { padding: 14px; font-size: var(--fs-body); }
-  .md-editor :deep(.el-textarea__inner), .md-preview { padding: 12px; }
+  aside { padding:14px; }
   .editor-actions :deep(.el-button) { flex: 1 1 auto; padding-inline: 12px; }
 }
 </style>

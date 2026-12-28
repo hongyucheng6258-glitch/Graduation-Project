@@ -1,4 +1,5 @@
 <template>
+  <WtPageHeader title="管理助手" subtitle="查询待办、查阅内部规则或起草公告。" />
   <el-alert v-if="available === false" title="管理智能助手尚未启用" type="info" :closable="false" />
   <AssistantShell v-else ref="assistantShell" v-model:mode="workspace" v-model:question="question" class="admin-assistant"
     title="管理智能助手" subtitle="查看实时待办，从结果直接打开处理页面。" :tabs="workspaceTabs"
@@ -94,6 +95,7 @@
 </template>
 
 <script setup>
+import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { useAdminPendingStore } from '../../store/adminPending'
 import { computed, onMounted, ref } from 'vue'
 import AssistantShell from '../../../../shared/assistant/AssistantShell.vue'
@@ -299,9 +301,28 @@ async function send(text) {
 </script>
 
 <style scoped>
+.admin-assistant.ai-layout { height:clamp(490px,calc(100dvh - 224px),900px); }
+.admin-assistant :deep(.ai-side) { background:var(--surface); }
+.admin-assistant :deep(.ai-top__meta) { display:none; }
+.admin-assistant :deep(.ai-top .ai-top__tools) { margin:0; gap:24px; border-bottom:0; padding:0; }
+.admin-assistant :deep(.ai-top .wt-tab) { border-radius:0; padding:0; background:transparent; font-size:14px; min-height:46px; }
+.admin-assistant :deep(.new-btn) { text-align:center; border:0; }
+.admin-assistant :deep(.ai-welcome .ai-orb) { background:var(--brand-soft); color:var(--brand); border-radius:45% 54% 44% 42%; transform:rotate(-8deg); }
+.admin-assistant :deep(.quick-prompts) { display:grid; width:min(100%,510px); grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.admin-assistant :deep(.quick-prompts .quick-prompt) { display:flex; align-items:center; justify-content:space-between; text-align:left; gap:8px; padding:12px 14px; background:var(--surface-2); color:var(--ink); border:0; }
+.admin-assistant :deep(.quick-prompts .quick-prompt:hover) { color:var(--brand); background:var(--brand-soft); }
+.admin-assistant :deep(.quick-prompt)::after { content:'→'; font-size:16px; }
+.admin-assistant :deep(.ai-workspace--welcome .ai-chat) { margin-block:auto; }
+.admin-assistant :deep(.ai-workspace--welcome) { justify-content:flex-end; }
+@media(max-width:760px) {
+  .admin-assistant :deep(.ai-top .ai-top__tools) { gap:14px; }
+  .admin-assistant :deep(.quick-prompts .quick-prompt) { font-size:13px; padding:9px; }
+  .admin-assistant :deep(.ai-top .wt-tab) { font-size:13px; }
+}
+
 .admin-assistant { min-width: 0; border-radius: var(--r-md); box-shadow: var(--shadow-sm); }
 .admin-assistant :deep(.ai-side) { padding: 16px 12px 12px; }
-.admin-assistant :deep(.ai-top) { background: var(--surface); padding: 12px 16px; }
+.admin-assistant :deep(.ai-top) { background: var(--surface); padding: 3px 18px 0; }
 .admin-assistant :deep(.ai-top__meta h1) { font-size: var(--fs-h3); font-weight: 650; }
 .admin-assistant :deep(.ai-top__meta p) { font-size: var(--fs-xs); }
 .admin-assistant :deep(.new-btn), .admin-assistant :deep(.session-select), .admin-assistant :deep(.wt-tab), .admin-assistant :deep(.quick-prompt) { min-height: var(--control-hit-size); }

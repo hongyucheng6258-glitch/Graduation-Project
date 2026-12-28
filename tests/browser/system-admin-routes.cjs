@@ -162,11 +162,51 @@ function responseFor(pathname, method) {
     assert(mutations.some(item => item.includes('/api/admin/audit/idle/101/pass')));
     assert(mutations.some(item => item.includes('/api/admin/audit/idle/101/reject')));
 
+    // 两条独立待审记录，模拟提交后从原队列移除。
+    let waiting = [{ ...auditRow, id: 201, title: '社团招新' }, { ...auditRow, id: 202, title: '读书会' }];
+    const decisions = [];
+    const reviewRequests = async route => {
+      const request = route.request();
+      const { pathname, searchParams } = new URL(request.url());
+      if (pathname === '/api/admin/audit/pending' && searchParams.get('type') === 'activity') {
+        return route.fulfill({ json: { code: 200, data: paged(waiting) } });
+      }
+      const match = pathname.match(/^\/api\/admin\/audit\/activity\/(\d+)\/(pass|reject)$/);
+      if (!match) return route.fallback();
+      const id = Number(match[1]);
+      decisions.push([request.method(), id, match[2], searchParams.get('pendingOnly'), request.postDataJSON()?.reason]);
+      waiting = waiting.filter(item => item.id !== id);
+      return route.fulfill({ json: { code: 200, data: null } });
+    };
+    await page.route('**/api/admin/audit/**', reviewRequests);
+    await page.goto(`${ADMIN_WEB}/admin/audit/activity`);
+    await page.getByRole('button', { name: '连续审核' }).click();
+    const detail = page.locator('.audit-detail');
+    const drawer = page.locator('.el-drawer').filter({ has: detail });
+    await detail.getByText('社团招新').waitFor();
+    await drawer.getByRole('button', { name: '通过', exact: true }).click();
+    await detail.getByText('读书会').waitFor();
+    await drawer.getByRole('button', { name: '驳回', exact: true }).click();
+    await page.getByPlaceholder('必填，将随消息通知作者').fill('请补充活动地点');
+    await page.getByRole('button', { name: '确认驳回' }).click();
+    await detail.waitFor({ state: 'hidden' });
+    await page.getByText('暂无内容', { exact: true }).waitFor();
+    assert.deepEqual(decisions, [
+      ['PUT', 201, 'pass', 'true', undefined],
+      ['PUT', 202, 'reject', 'true', '请补充活动地点']
+    ]);
+    await page.unroute('**/api/admin/audit/**', reviewRequests);
+
     // Markdown 编辑与实时预览。
     await page.goto(`${ADMIN_WEB}/admin/notice/edit`);
     await page.getByLabel('标题', { exact: true }).fill('测试公告');
     await page.getByPlaceholder(/支持 Markdown 语法/).fill('# 校园公告\n\n正文内容');
     await page.locator('.md-preview h1').getByText('校园公告').waitFor();
+    await page.getByPlaceholder(/支持 Markdown 语法/).evaluate(field => {
+      field.setSelectionRange(field.value.indexOf('正文'), field.value.length);
+    });
+    await page.getByRole('button', { name: '加粗' }).click();
+    await page.locator('.md-preview strong').getByText('正文内容').waitFor();
 
     // 移动端首页、抽屉导航及页面级溢出。
     await page.goto(`${ADMIN_WEB}/admin/dashboard`);
@@ -179,8 +219,24 @@ function responseFor(pathname, method) {
     const mobileOverflow = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     assert.equal(mobileOverflow, false, '移动端首页出现页面级横向溢出');
 
+    // 减少权限后应同步收起受限菜单和密码找回待办。
+    await page.setViewportSize({ width: 1280, height: 860 });
+    const nav = page.locator('.side-nav');
+    await nav.getByRole('link', { name: '管理员账号' }).waitFor();
+    await nav.getByRole('link', { name: '密码找回' }).waitFor();
+    await page.route('**/api/admin/auth/me', route => route.fulfill({
+      json: { code: 200, data: { ...adminProfile, role: 'audit', permissions: [] } }
+    }));
+    await page.reload();
+    await page.getByText('审核员', { exact: true }).waitFor();
+    await nav.getByRole('link', { name: '内容审核' }).waitFor();
+    for (const item of ['管理员账号', '密码找回', '系统配置', '操作日志']) {
+      assert.equal(await nav.getByRole('link', { name: item }).count(), 0, item);
+    }
+    assert.equal(await page.getByRole('button', { name: '密码找回' }).count(), 0);
+
     assert.deepEqual(errors, [], `浏览器运行错误：${errors.join('; ')}`);
-    const report = { passed: ['login and captcha', 'remember account', 'all admin routes', 'desktop overflow', 'theme', 'sidebar', 'global search', 'audit pass and reject', 'markdown preview', 'mobile navigation'], visited, mutations, errors };
+    const report = { passed: ['login and captcha', 'remember account', 'all admin routes', 'desktop overflow', 'theme', 'sidebar', 'global search', 'audit pass and reject', 'continuous review', 'markdown toolbar and preview', 'mobile navigation', 'role menus'], visited, mutations, errors };
     fs.writeFileSync(path.join(outputDir, 'report.json'), JSON.stringify(report, null, 2));
     console.log(JSON.stringify(report));
   } finally {

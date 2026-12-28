@@ -3,9 +3,11 @@
    在 tokens.css 之后引入。
    ============================================================ */
 *, *::before, *::after { box-sizing: border-box; }
-html { font-size: 16px; }
+html { scroll-padding-top: calc(var(--bar-height) + 14px); font-size: 16px; }
 body {
   margin: 0;
+  font-size: var(--fs-body);
+  font-variant-numeric: tabular-nums;
   font-family: var(--font-sans);
   background: var(--paper);
   color: var(--ink);
@@ -39,4 +41,27 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+.wt-rays {
+  display:inline-block; width:.8em; height:.8em; margin:.02em 0 0 .12em; vertical-align:top;
+  background:#ffa914; clip-path:polygon(4% 54%,12% 0,30% 8%,15% 58%,26% 62%,70% 12%,85% 27%,34% 73%,41% 81%,93% 65%,96% 85%,41% 92%);
+}
+.wt-card { background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); box-shadow:var(--shadow-sm); min-width:0; }
+.wt-tabs { display:flex; gap:24px; align-items:center; padding:0 22px; border-bottom:1px solid var(--line); overflow:auto; scrollbar-width:none; }
+.wt-tabs > :is(a,button) {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; position:relative; flex:none;
+  min-height:54px; color:var(--ink-3); font:inherit; font-weight:540; background:transparent; border:0; cursor:pointer;
+}
+.wt-tabs > :is(a,button):is(:hover,.active,[aria-selected=true]) { color:var(--brand); }
+.wt-tabs > :is(.active,[aria-selected=true]) { font-weight:650; }
+.wt-tabs > :is(.active,[aria-selected=true])::after { content:""; height:3px; background:currentColor; position:absolute; inset:auto 0 0; border-radius:5px 5px 0 0; }
+.wt-tabs small { font-size:12px; background:var(--surface-2); border-radius:6px; padding:1px 6px; }
+.wt-tabs .active small { background:var(--brand-soft); }
+.wt-link { display:inline-flex; align-items:center; gap:6px; background:none; border:0; color:var(--brand); cursor:pointer; font-size:13px; font-weight:560; }
+.wt-link:hover { color:var(--brand-strong); text-decoration:underline; }
+.wt-initial { display:inline-grid; place-items:center; width:34px; height:34px; flex:none; background:var(--brand-soft); color:var(--brand); font-weight:640; border-radius:50%; }
+@media(max-width:680px) {
+  .wt-tabs { gap:18px; padding:0 15px; }
+  .wt-tabs > :is(a,button) { min-height:48px; }
 }

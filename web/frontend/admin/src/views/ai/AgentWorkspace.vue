@@ -11,7 +11,7 @@
         <el-upload accept=".pdf" :show-file-list="false" :http-request="upload">
           <el-button type="primary" :loading="busy">上传并发布 PDF</el-button>
         </el-upload>
-        <el-table :data="documents" empty-text="暂无公共资料">
+        <RecordTable :data="documents" empty-text="暂无公共资料">
           <el-table-column prop="fileName" label="资料名称" min-width="180">
             <template #default="{ row }">
               <button type="button" class="knowledge-file" @click="openPreview(row)">{{ row.fileName }}</button>
@@ -29,7 +29,7 @@
               </div>
             </template>
           </el-table-column>
-        </el-table>
+        </RecordTable>
       </el-tab-pane>
       <el-tab-pane v-if="faqEnabled" name="faq" label="FAQ 管理" lazy>
         <FaqManager />
@@ -45,7 +45,7 @@
         <el-input v-model="draft" type="textarea" :rows="4" maxlength="4000" show-word-limit
           placeholder="填写这个场景的术语、风格或回答偏好" />
         <el-button :disabled="!draft.trim()" :loading="busy" class="agent-action" @click="create">保存草稿</el-button>
-        <el-table :data="versions" empty-text="当前使用内置版本">
+        <RecordTable :data="versions" empty-text="当前使用内置版本">
           <el-table-column prop="id" label="版本" width="90" />
           <el-table-column prop="content" label="内容" min-width="180" show-overflow-tooltip />
           <el-table-column label="发布" width="110">
@@ -54,17 +54,17 @@
               <el-button v-else text type="primary" @click="publish(row.id)">启用此版本</el-button>
             </template>
           </el-table-column>
-        </el-table>
+        </RecordTable>
       </el-tab-pane>
       <el-tab-pane name="runs" label="运行记录">
-        <el-table :data="runs" empty-text="暂无运行记录">
+        <RecordTable :data="runs" empty-text="暂无运行记录">
           <el-table-column prop="created_at" label="时间" min-width="155" />
           <el-table-column prop="model_name" label="模型" min-width="120" />
           <el-table-column prop="prompt_version" label="版本" width="90" />
           <el-table-column prop="tools" label="执行工具" min-width="150" show-overflow-tooltip />
           <el-table-column prop="elapsed_ms" label="耗时（毫秒）" width="115" />
           <el-table-column prop="status" label="结果" width="85" />
-        </el-table>
+        </RecordTable>
       </el-tab-pane>
     </el-tabs>
     <el-dialog v-model="previewVisible" :title="previewDocument?.fileName || '预览 PDF'"
@@ -85,6 +85,7 @@
 </template>
 
 <script setup>
+import RecordTable from '../../components/wt/RecordTable.vue'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import request from '../../api/request'
 import { publicKnowledgeFile } from '../../api/assistant'

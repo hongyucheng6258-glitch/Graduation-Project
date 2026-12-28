@@ -58,6 +58,10 @@ function adminBaseRedirectPlugin() {
   }
 }
 
+// Match the student development proxy to keep local form submissions same-origin.
+const backend = process.env.CAMPUS_BACKEND_URL || 'http://localhost:8080'
+const changeOrigin = !['localhost', '127.0.0.1', '[::1]'].includes(new URL(backend).hostname)
+
 export default defineConfig({
   resolve: { dedupe: ['vue'] },
   base: '/admin/',
@@ -91,8 +95,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': {
-        target: process.env.CAMPUS_BACKEND_URL || 'http://localhost:8080',
-        changeOrigin: true
+        target: backend,
+        changeOrigin
       }
     }
   }

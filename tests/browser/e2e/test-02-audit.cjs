@@ -107,19 +107,19 @@ async function run(browser, request, ctx) {
     }
   }
 
-  // 4. UI 截图：管理端审核列表
+  // Verify the rendered record, not just a successful HTTP navigation.
   const page = await browser.newPage();
-  await page.goto(`${h.ADMIN_WEB}/`);
-  await page.waitForTimeout(2000);
-  // 管理端需要登录 - 注入 token
-  await page.evaluate(([t]) => {
-    localStorage.setItem('admin-token', t);
-    localStorage.setItem('adminToken', t);
-  }, [adminToken]);
-  await page.goto(`${h.ADMIN_WEB}/`);
-  await page.waitForTimeout(2000);
+  page.setDefaultTimeout(15000);
+  await h.adminLoginPage(page, '/audit/idle');
+  await page.getByRole('tab', { name: '全部内容' }).click();
+  await page.getByRole('textbox', { name: '搜索内容' }).fill(h.PREFIX + '修改后闲置');
+  await page.getByRole('button', { name: '查询', exact: true }).click();
+  const record = page.locator('.review-card').filter({ hasText: '#' + idle2Id });
+  await record.getByText('已通过', { exact: true }).waitFor();
+  await record.getByRole('button', { name: '详情' }).click();
+  await page.locator('.audit-detail').getByRole('heading', { name: h.PREFIX + '修改后闲置' }).waitFor();
   const shot = await h.screenshot(page, '02-audit', 'admin-audit-page');
-  h.record(C, '管理端审核页面截图', 'PASS', '', shot);
+  h.record(C, '管理端登录、搜索审核记录与详情', 'PASS', '', shot);
   await page.close();
 
   ctx.audit = { idleId, idle2Id };

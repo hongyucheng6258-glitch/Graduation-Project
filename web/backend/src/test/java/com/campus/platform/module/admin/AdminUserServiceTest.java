@@ -7,6 +7,8 @@ import com.campus.platform.module.auth.service.impl.AuthServiceImpl;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.Constants;
 import com.campus.platform.common.ResultCode;
+import com.campus.platform.module.admin.dto.AdminSaveDTO;
+import com.campus.platform.module.admin.entity.Admin;
 import com.campus.platform.module.admin.mapper.AdminMapper;
 import com.campus.platform.module.admin.service.IAdminUserService;
 import com.campus.platform.module.auth.service.IAuthService;
@@ -159,17 +161,51 @@ class AdminUserServiceTest {
         }
     }
 
+    @Test
+    @DisplayName("新建管理员必须提供初始密码")
+    void createAdmin_requiresInitialPassword() {
+        AdminSaveDTO dto = new AdminSaveDTO();
+        dto.setUsername("reviewer");
+        dto.setRole("audit");
+        dto.setPassword("  ");
+
+        assertThatThrownBy(() -> adminUserService.createAdmin(dto))
+                .isInstanceOf(BizException.class)
+                .hasMessage("初始密码不能为空");
+        verify(adminMapper, never()).insert(any(Admin.class));
+    }
+
     @Nested
     @DisplayName("子管理员删除/降权后登录态清理")
     class AdminTokenRevocation {
 
-        private com.campus.platform.module.admin.entity.Admin existingAdmin(long id, String role) {
-            com.campus.platform.module.admin.entity.Admin a = new com.campus.platform.module.admin.entity.Admin();
+        private Admin existingAdmin(long id, String role) {
+            Admin a = new Admin();
             a.setId(id);
             a.setUsername("admin" + id);
             a.setRole(role);
             a.setStatus(0);
             return a;
+        }
+
+        @Test
+        @DisplayName("只改昵称时保留原密码")
+        void updateAdmin_blankPasswordKeepsPreviousValue() {
+            var existing = existingAdmin(7L, "audit");
+            existing.setPassword("existing-value");
+            when(adminMapper.selectById(7L)).thenReturn(existing);
+            AdminSaveDTO dto = new AdminSaveDTO();
+            dto.setUsername(existing.getUsername());
+            dto.setRole(existing.getRole());
+            dto.setPassword("");
+            dto.setNickname("审核员");
+
+            var updated = adminUserService.updateAdmin(7L, dto);
+
+            assertThat(updated.getNickname()).isEqualTo("审核员");
+            assertThat(updated.getPassword()).isEqualTo("existing-value");
+            verify(adminMapper).updateById(updated);
+            verifyNoInteractions(authService);
         }
 
         @Test
@@ -189,7 +225,7 @@ class AdminUserServiceTest {
         void updateAdmin_roleChanged_shouldKickout() {
             when(adminMapper.selectById(7L)).thenReturn(existingAdmin(7L, "super"));
 
-            com.campus.platform.module.admin.dto.AdminSaveDTO dto = new com.campus.platform.module.admin.dto.AdminSaveDTO();
+            AdminSaveDTO dto = new AdminSaveDTO();
             dto.setUsername("admin7");
             dto.setPassword("newpass");
             dto.setRole("audit");
@@ -203,7 +239,7 @@ class AdminUserServiceTest {
         void updateAdmin_roleUnchanged_shouldNotKickout() {
             when(adminMapper.selectById(7L)).thenReturn(existingAdmin(7L, "audit"));
 
-            com.campus.platform.module.admin.dto.AdminSaveDTO dto = new com.campus.platform.module.admin.dto.AdminSaveDTO();
+            AdminSaveDTO dto = new AdminSaveDTO();
             dto.setUsername("admin7");
             dto.setPassword("newpass");
             dto.setRole("audit");

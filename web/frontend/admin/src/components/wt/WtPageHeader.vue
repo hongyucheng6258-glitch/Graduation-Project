@@ -14,7 +14,7 @@ defineProps({
   <header class="wt-page-header">
     <div class="wt-ph-text">
       <span v-if="eyebrow" class="wt-ph-eyebrow">{{ eyebrow }}</span>
-      <h1 class="wt-ph-title">{{ title }}</h1>
+      <h1 class="wt-ph-title">{{ title }}<span class="wt-rays" aria-hidden="true"></span></h1>
       <p v-if="subtitle" class="wt-ph-sub">{{ subtitle }}</p>
     </div>
     <div class="wt-ph-actions">
@@ -24,18 +24,17 @@ defineProps({
 </template>
 
 <style scoped>
-.wt-page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: var(--s-4); margin-bottom: var(--s-4); border-bottom: 1px solid var(--line); min-width: 0; }
-.wt-ph-text { min-width: 0; }
-.wt-ph-eyebrow { display: inline-block; font-size: var(--fs-xs); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; color: var(--brand-strong); margin-bottom: 4px; }
-.wt-ph-title { font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 650; color: var(--ink); margin: 0; line-height: 1.25; overflow-wrap: anywhere; }
-.wt-ph-sub { margin: 6px 0 0; color: var(--ink-3); font-size: var(--fs-sm); line-height: 1.65; overflow-wrap: anywhere; }
-.wt-ph-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.wt-ph-actions:empty { display: none; }
-.wt-ph-actions :deep(.el-button) { min-height: var(--control-compact-size); margin-left: 0; }
-@media (max-width: 640px) {
-  .wt-page-header { flex-direction: column; align-items: flex-start; gap: 10px; padding-bottom: 12px; }
-  .wt-ph-title { font-size: clamp(24px, 6.5vw, 28px); }
-  .wt-ph-actions { width: 100%; }
-  .wt-ph-actions :deep(.el-button) { min-height: var(--control-hit-size); }
+.wt-page-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:3px 0 22px; }
+.wt-ph-text { min-width:0; }
+.wt-ph-eyebrow { color:var(--brand); font-size:12px; font-weight:600; }
+.wt-ph-title { font-size:var(--fs-h1); font-weight:680; line-height:1.35; letter-spacing:-.6px; overflow-wrap:anywhere; }
+.wt-ph-sub { margin-top:6px; color:var(--ink-3); font-size:14px; line-height:1.6; }
+.wt-ph-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.wt-ph-actions:empty { display:none; }
+.wt-ph-actions :deep(.el-button) { min-height:var(--control-compact-size); margin-left:0; }
+@media(max-width:680px) {
+  .wt-page-header { margin-bottom:15px; }
+  .wt-ph-sub { font-size:13px; }
+  .wt-ph-actions { gap:6px; }
 }
 </style>

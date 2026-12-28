@@ -1,61 +1,65 @@
 <template>
-  <WtPageHeader title="操作日志" />
-  <form class="admin-list-toolbar log-filter" aria-label="筛选操作日志" @submit.prevent="search">
-    <el-input v-model="filters.username" aria-label="操作账号" placeholder="操作账号" clearable maxlength="64" />
-    <el-select v-model="filters.module" aria-label="业务模块" placeholder="全部模块" clearable>
-      <el-option v-for="(label, key) in modules" :key="key" :label="label" :value="key" />
-    </el-select>
-    <el-input v-model="filters.targetId" aria-label="记录 ID" placeholder="记录 ID" clearable maxlength="19" />
-    <el-select v-model="filters.succeeded" aria-label="执行结果" placeholder="全部结果" clearable>
-      <el-option label="成功" value="true" />
-      <el-option label="失败" value="false" />
-    </el-select>
-    <el-date-picker v-model="filters.period" type="datetimerange" start-placeholder="开始时间"
-      end-placeholder="结束时间" value-format="YYYY-MM-DDTHH:mm:ss"
-      :aria-label="['开始时间', '结束时间']" />
-    <el-button type="primary" native-type="submit">查询</el-button>
-    <el-button @click="reset">重置</el-button>
+  <WtPageHeader title="操作日志">
     <el-button :disabled="loading" @click="load">刷新</el-button>
-  </form>
-  <el-alert v-if="loadError" :title="loadError" type="error" :closable="false" show-icon class="load-error" />
-  <p class="table-scroll-hint">横向滚动表格可查看全部字段。</p>
-  <el-table class="admin-list-table operation-log-table" :scrollbar-tabindex="0" :data="rows" v-loading="loading"
-    :empty-text="loadError ? '日志加载失败' : '暂无操作日志'">
-    <el-table-column label="时间" width="170">
-      <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
-    </el-table-column>
-    <el-table-column prop="adminUsername" label="操作账号" min-width="115" show-overflow-tooltip />
-    <el-table-column label="模块" width="100">
-      <template #default="{ row }">{{ modules[row.module] || row.module }}</template>
-    </el-table-column>
-    <el-table-column label="操作" min-width="135">
-      <template #default="{ row }">{{ actions[row.action] || row.action }}</template>
-    </el-table-column>
-    <el-table-column label="记录" min-width="135">
-      <template #default="{ row }">
-        {{ row.targetId ? [types[row.targetType], row.targetId].filter(Boolean).join(' · ') : '—' }}
-      </template>
-    </el-table-column>
-    <el-table-column label="来源" width="100">
-      <template #default="{ row }">{{ row.source === 'assistant' ? '管理助手' : '管理端' }}</template>
-    </el-table-column>
-    <el-table-column label="结果" width="108">
-      <template #default="{ row }">
-        <el-tag size="small" :type="row.succeeded ? 'success' : 'danger'">
-          {{ row.succeeded ? '成功' : `失败 (${row.resultCode})` }}
-        </el-tag>
-      </template>
-    </el-table-column>
-    <el-table-column label="耗时" width="92">
-      <template #default="{ row }">{{ row.durationMs }} ms</template>
-    </el-table-column>
-  </el-table>
-  <el-pagination v-if="total > pageSize" class="admin-list-pagination" v-model:current-page="page"
-    :total="total" :page-size="pageSize" :pager-count="5" layout="total, prev, pager, next"
-    @current-change="load" />
+  </WtPageHeader>
+  <section class="wt-sheet">
+    <form class="admin-list-toolbar log-filter" aria-label="筛选操作日志" @submit.prevent="search">
+      <el-input v-model="filters.username" aria-label="操作账号" placeholder="操作账号" clearable maxlength="64" />
+      <el-select v-model="filters.module" aria-label="业务模块" placeholder="全部模块" clearable>
+        <el-option v-for="(label, key) in modules" :key="key" :label="label" :value="key" />
+      </el-select>
+      <el-input v-model="filters.targetId" aria-label="记录 ID" placeholder="记录 ID" clearable maxlength="19" />
+      <el-select v-model="filters.succeeded" aria-label="执行结果" placeholder="全部结果" clearable>
+        <el-option label="成功" value="true" />
+        <el-option label="失败" value="false" />
+      </el-select>
+      <el-date-picker v-model="filters.period" type="datetimerange" start-placeholder="开始时间"
+        end-placeholder="结束时间" value-format="YYYY-MM-DDTHH:mm:ss"
+        :aria-label="['开始时间', '结束时间']" />
+      <el-button type="primary" native-type="submit">查询</el-button>
+      <el-button @click="reset">重置</el-button>
+    </form>
+    <el-alert v-if="loadError" :title="loadError" type="error" :closable="false" show-icon class="load-error" />
+    <RecordTable class="admin-list-table operation-log-table" :scrollbar-tabindex="0" :data="rows" v-loading="loading"
+      :empty-text="loadError ? '日志加载失败' : '暂无操作日志'">
+      <el-table-column label="时间" width="124">
+        <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+      </el-table-column>
+      <el-table-column prop="adminUsername" label="操作账号" min-width="115" show-overflow-tooltip />
+      <el-table-column label="模块" width="100">
+        <template #default="{ row }">{{ modules[row.module] || row.module }}</template>
+      </el-table-column>
+      <el-table-column label="操作" min-width="135">
+        <template #default="{ row }">{{ actions[row.action] || row.action }}</template>
+      </el-table-column>
+      <el-table-column label="记录" min-width="135">
+        <template #default="{ row }">
+          {{ row.targetId ? [types[row.targetType], row.targetId].filter(Boolean).join(' · ') : '—' }}
+        </template>
+      </el-table-column>
+      <el-table-column label="来源" width="88">
+        <template #default="{ row }">{{ row.source === 'assistant' ? '管理助手' : '管理端' }}</template>
+      </el-table-column>
+      <el-table-column label="结果" width="86">
+        <template #default="{ row }">
+          <el-tag size="small" :type="row.succeeded ? 'success' : 'danger'">
+            {{ row.succeeded ? '成功' : `失败 (${row.resultCode})` }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="耗时" width="92">
+        <template #default="{ row }">{{ row.durationMs }} ms</template>
+      </el-table-column>
+    </RecordTable>
+    <el-pagination v-if="total > pageSize" class="admin-list-pagination" v-model:current-page="page"
+      :total="total" :page-size="pageSize" :pager-count="5" layout="total, prev, pager, next"
+      @current-change="load" />
+  </section>
+
 </template>
 
 <script setup>
+import RecordTable from '../../components/wt/RecordTable.vue'
 import { onMounted, reactive, ref } from 'vue'
 import request from '../../api/request'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
@@ -130,15 +134,13 @@ onMounted(load)
 
 <style scoped>
 .log-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.log-filter > .el-input, .log-filter > .el-select { flex: 1 1 148px; width: 148px; max-width: 220px; min-width: 0; }
-.log-filter > :deep(.el-date-editor) { flex: 2 1 340px; min-width: 0; max-width: 420px; min-height: var(--control-hit-size); }
-.log-filter :deep(.el-input__wrapper), .log-filter :deep(.el-select__wrapper), .log-filter :deep(.el-button) { min-height: var(--control-hit-size); }
+.log-filter > .el-input, .log-filter > .el-select { flex: 1 1 125px; width: 125px; max-width: 220px; min-width: 0; }
+.log-filter > :deep(.el-date-editor) { flex: 2 1 335px; min-width: 0; max-width: 420px; min-height: var(--control-compact-size); }
+.log-filter :deep(.el-input__wrapper), .log-filter :deep(.el-select__wrapper), .log-filter :deep(.el-button) { min-height: var(--control-compact-size); }
 .log-filter :deep(.el-button + .el-button) { margin-left: 0; }
 .load-error { margin-bottom: 12px; }
 .operation-log-table :deep(.el-table__body td:nth-child(1) .cell), .operation-log-table :deep(.el-table__body td:last-child .cell) { font-variant-numeric: tabular-nums; }
 .operation-log-table :deep(.el-table__body td:nth-child(2) .cell) { color: var(--ink); font-weight: 650; }
-.table-scroll-hint { display: none; color: var(--ink-3); font-size: var(--fs-xs); margin-bottom: 8px; }
-@media (max-width: 980px) { .table-scroll-hint { display: block; } }
 @media (max-width: 600px) {
   .log-filter > .el-input, .log-filter > .el-select { flex: 1 1 calc(50% - 10px); width: auto; max-width: none; }
   .log-filter > :deep(.el-date-editor) { flex-basis: 100%; max-width: none; width: 100%; }

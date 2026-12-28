@@ -73,6 +73,24 @@ async function studentLogin(page, studentNo, password) {
   await page.waitForTimeout(2000);
 }
 
+// Exercise the actual redirect, login form and admin session in the isolated E2E stack.
+async function adminLoginPage(page, destination = '/dashboard', account = ADMIN) {
+  if (!account.password || process.env.E2E_ISOLATED !== '1') {
+    throw new Error('Use the isolated E2E account and stack for admin browser tests.');
+  }
+  const captcha = page.waitForResponse(r => new URL(r.url()).pathname === '/api/auth/captcha');
+  await page.goto(ADMIN_WEB + '/admin' + destination);
+  assertApi(await (await captcha).json());
+  await page.getByLabel('管理员账号', { exact: true }).fill(account.username);
+  await page.getByLabel('管理员密码', { exact: true }).fill(account.password);
+  await page.locator('.captcha-row input').fill('e2e');
+  const login = page.waitForResponse(r => new URL(r.url()).pathname === '/api/admin/auth/login');
+  await page.getByRole('button', { name: '登 录' }).click();
+  assertApi(await (await login).json());
+  await page.waitForURL(ADMIN_WEB + '/admin' + destination);
+  await page.locator('.admin-shell').waitFor();
+}
+
 /** 学生端退出 */
 async function studentLogout(page) {
   await page.evaluate(() => { localStorage.removeItem('token'); localStorage.removeItem('userInfo'); });
@@ -169,7 +187,7 @@ function assertApi(body, expectCode = 200, msg = '') {
 }
 
 module.exports = {
-  chromium, launchBrowser, studentLogin, studentLogout,
+  chromium, launchBrowser, studentLogin, studentLogout, adminLoginPage,
   apiLoginStudent, apiRegisterStudent, apiLoginAdmin, apiWithToken,
   screenshot, injectStudentAuth, assertApi,
   testAssetPath: resolveTestAssetPath,

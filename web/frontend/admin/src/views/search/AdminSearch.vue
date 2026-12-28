@@ -1,16 +1,19 @@
 <template>
   <div class="search-page">
     <WtPageHeader title="全局搜索" subtitle="查找学生账号、校园内容或举报工单。" />
-    <form class="search-form" role="search" aria-label="搜索管理数据" @submit.prevent="submit">
-      <input id="admin-search-keyword" ref="searchInput" v-model="input" type="search" maxlength="80"
-        aria-label="搜索关键词" placeholder="输入学号、昵称、内容关键词或工单 ID" />
-      <button class="btn btn-primary" type="submit">搜索</button>
-    </form>
+    <div class="wt-card">
+      <form class="search-form" role="search" aria-label="搜索管理数据" @submit.prevent="submit">
+        <CampusIcon name="search" :size="20" />
+        <input id="admin-search-keyword" ref="searchInput" v-model="input" type="search" maxlength="80"
+          aria-label="搜索关键词" placeholder="输入学号、昵称、内容关键词或工单 ID" />
+        <button class="btn btn-primary" type="submit">搜索</button>
+      </form>
 
-    <nav class="search-scopes" aria-label="搜索范围">
-      <RouterLink v-for="item in scopes" :key="item.key" :to="searchRoute(keyword, item.key)"
-        :aria-current="scope === item.key ? 'true' : undefined">{{ item.label }}</RouterLink>
-    </nav>
+      <nav class="wt-tabs" aria-label="搜索范围">
+        <RouterLink v-for="item in scopes" :key="item.key" :to="searchRoute(keyword, item.key)"
+          :class="{active:scope === item.key}" :aria-current="scope === item.key ? 'true' : undefined">{{ item.label }}</RouterLink>
+      </nav>
+    </div>
 
     <p v-if="!keyword" class="search-state">输入关键词开始搜索。举报工单支持输入编号或 #编号。</p>
     <p v-else-if="scope === 'report' && !ticketId" class="search-state">请输入有效的举报工单编号，例如 #123。</p>
@@ -36,7 +39,7 @@
                 <strong>{{ rowTitle(group, row) }}</strong>
                 <small v-if="rowSummary(group, row)">{{ rowSummary(group, row) }}</small>
               </div>
-              <span class="result-arrow" aria-hidden="true">→</span>
+              <CampusIcon class="result-arrow" name="chev" :size="17" />
             </RouterLink>
           </li>
         </ul>
@@ -51,6 +54,7 @@
 </template>
 
 <script setup>
+import CampusIcon from '../../components/wt/CampusIcon.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
@@ -193,15 +197,14 @@ onMounted(() => {
 
 <style scoped>
 .search-page { max-width: 1040px; margin-inline: auto; min-width: 0; }
-.search-form { display: flex; gap: 8px; padding: 10px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-sm); }
-.search-form input { flex: 1; min-width: 0; height: var(--control-hit-size); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); background: var(--surface-2); color: var(--ink); font: var(--fs-sm)/1.5 var(--font-sans); }
+.search-form { display:flex; gap:10px; align-items:center; padding:18px 21px 4px; color:var(--ink-3); }
+.search-form input { flex:1; min-width:0; height:40px; border:0; padding:0 6px; background:var(--surface); color:var(--ink); font:15px var(--font-sans); }
+.wt-card { margin-bottom:18px; }
+.wt-tabs { border:0; }
 .search-form input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; background: var(--surface); }
 .search-form input::placeholder { color: var(--ink-3); }
 .search-form .btn { display: inline-flex; flex: none; align-items: center; justify-content: center; min-height: var(--control-hit-size); min-width: 72px; padding: 0 14px; border: 1px solid var(--brand); border-radius: var(--r-sm); background: var(--brand); color: var(--brand-ink); font: 650 var(--fs-sm)/1.5 var(--font-sans); cursor: pointer; }
 .search-form .btn:hover { background: var(--brand-strong); }
-.search-scopes { display: flex; flex-wrap: wrap; gap: 8px; }
-.search-scopes a { display: inline-flex; align-items: center; justify-content: center; min-height: var(--control-compact-size); padding: 5px 12px; border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink-2); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
-.search-scopes a:hover, .search-scopes a[aria-current] { border-color: var(--brand-line); background: var(--brand-soft); color: var(--brand-strong); }
 .search-state, .result-status, .group-state { color: var(--ink-3); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .search-state { margin: 16px 0; padding: 20px 16px; text-align: center; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); }
 .result-status { margin: 16px 0 10px; }
@@ -217,7 +220,7 @@ onMounted(() => {
 .result-row div { min-width: 0; }
 .result-row strong { display: block; font-size: var(--fs-body); line-height: 1.45; overflow-wrap: anywhere; }
 .result-row small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; margin-top: 4px; color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.55; }
-.result-arrow { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--r-sm); background: var(--brand-soft); color: var(--brand-strong); font-weight: 600; }
+.result-arrow { color:var(--brand); }
 .group-state, .result-pager { margin: 0; padding: 10px 16px; }
 .result-pager { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); }
 .result-pager button, .group-state button { min-height: var(--control-compact-size); padding: 4px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--brand-strong); font-weight: 600; cursor: pointer; }

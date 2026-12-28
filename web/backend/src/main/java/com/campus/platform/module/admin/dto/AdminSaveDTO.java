@@ -13,7 +13,7 @@ public class AdminSaveDTO {
     @NotBlank(message = "用户名不能为空")
     private String username;
 
-    @NotBlank(message = "密码不能为空")
+    // 创建时由 createAdmin 校验初始密码，编辑时留空表示保留原密码。
     private String password;
 
     private String nickname;

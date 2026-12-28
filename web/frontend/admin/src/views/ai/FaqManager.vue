@@ -16,8 +16,8 @@
       </div>
     </div>
 
-    <div class="faq-table-scroll" tabindex="0" role="region" aria-label="FAQ 数据表，可横向滚动">
-    <el-table v-loading="loading" :data="rows" empty-text="暂无 FAQ，先新增一条标准问答">
+    <div class="faq-table-scroll" tabindex="0" role="region" aria-label="FAQ 数据表">
+    <RecordTable v-loading="loading" :data="rows" empty-text="暂无 FAQ，先新增一条标准问答">
       <el-table-column label="标准问题" min-width="220">
         <template #default="{ row }">
           <div class="faq-question">{{ row.question }}</div>
@@ -52,7 +52,7 @@
           <el-button link type="danger" @click="remove(row)">删除</el-button>
         </template>
       </el-table-column>
-    </el-table>
+    </RecordTable>
     </div>
 
     <el-pagination v-if="total > query.size" class="faq-pager" background layout="total, prev, pager, next"
@@ -88,6 +88,7 @@
 </template>
 
 <script setup>
+import RecordTable from '../../components/wt/RecordTable.vue'
 import { onMounted, reactive, ref } from 'vue'
 import {
   listFaqs, createFaq, updateFaq, deleteFaq, setFaqEnabled, reindexFaq, reindexAllFaqs
@@ -230,7 +231,7 @@ onMounted(load)
 .faq-toolbar-right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
 .faq-toolbar-right :deep(.el-button) { margin-left: 0; }
 .faq-table-scroll { min-width: 0; width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: var(--r-sm); }
-.faq-manager .faq-table-scroll :deep(.el-table) { min-width: 950px; max-width: none; margin-top: 0; border: 0; box-shadow: none; }
+.faq-manager .faq-table-scroll :deep(.el-table) { min-width: 0; max-width: 100%; margin-top: 0; border: 0; box-shadow: none; }
 .faq-table-scroll :deep(.el-button) { min-height: 40px; }
 .faq-question { font-weight: 650; color: var(--ink); overflow-wrap: anywhere; }
 .faq-similar { margin-top: 5px; color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.55; overflow-wrap: anywhere; }

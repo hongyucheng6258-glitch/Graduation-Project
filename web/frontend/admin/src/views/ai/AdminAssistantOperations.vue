@@ -206,11 +206,11 @@ onMounted(() => run(refresh))
 .state-pill.failed { background: var(--error-soft); color: var(--error); }
 .panel-empty { margin: 0; padding: 14px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-sm); }
 .rule-answer { margin: 0 0 16px; }
-.diagnostic-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0; }
-.diagnostic-metrics > div { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
-.diagnostic-metrics > div:nth-child(2) { background: var(--error-soft); }
+.diagnostic-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; margin: 0; background:var(--surface); border:1px solid var(--line); border-radius:var(--r-md); }
+.diagnostic-metrics > div { min-width:0; padding:16px; }
+.diagnostic-metrics > div + div { border-left:1px solid var(--line); }
 .diagnostic-metrics dt, .tool-counts { color: var(--ink-2); font-size: var(--fs-xs); }
-.diagnostic-metrics dd { margin: 4px 0 0; color: var(--ink); font-size: var(--fs-display); line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+.diagnostic-metrics dd { margin: 4px 0 0; color: var(--ink); font-size:clamp(19px,2vw,27px); line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
 .ops-note { margin-top: 10px; }
 .ops-link { margin-top: 12px; }
 .ops-error { padding: 10px 12px; border-radius: var(--r-sm); background: var(--error-soft); color: var(--error); }
@@ -224,7 +224,7 @@ onMounted(() => run(refresh))
  .ops-form .el-button { width: 100%; }
  .ops-heading, .ops-row { padding-inline: 10px; }
  .diagnostic-metrics { gap: 6px; }
- .diagnostic-metrics > div { padding: 9px; }
+ .diagnostic-metrics > div { min-width:0; padding:16px; }
  .diagnostic-metrics dd { font-size: var(--fs-h2); }
 }
 </style>

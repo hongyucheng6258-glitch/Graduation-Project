@@ -1,75 +1,80 @@
 <template>
-  <WtPageHeader title="举报处理" subtitle="查看举报详情，处理内容及用户相关举报。" />
+  <WtPageHeader title="举报处理" />
 
-  <div class="admin-list-toolbar report-filter-toolbar">
-    <RouterLink v-if="focusedId" :to="route.query.searchQ ? '/report' : '/report?view=pending'">
-      {{ route.query.searchQ ? '查看全部举报' : '返回待处理举报' }}
-    </RouterLink>
-    <el-select v-else :model-value="status" aria-label="举报状态" placeholder="全部状态" style="width: 140px" @change="changeStatus">
-      <el-option label="全部状态" value="" />
-      <el-option label="待处理" :value="0" />
-      <el-option label="已处理" :value="1" />
-    </el-select>
-    <el-button v-if="!focusedId" @click="changeStatus('')">重置</el-button>
-    <el-button :disabled="loading" @click="load">刷新</el-button>
-  </div>
-  <p v-if="!focusedId" class="report-scroll-hint">表格可左右滚动查看完整举报证据、状态及操作。</p>
-  <div v-if="focusedId" v-loading="loading">
-    <AdminRecordCard v-if="list[0]" :id="focusedId" :title="reasonName(list[0].reasonType) === '—' ? '举报工单' : `${reasonName(list[0].reasonType)}举报`"
-      :status="list[0].status === 0 ? '待处理' : '已处理'" :tone="list[0].status === 0 ? 'warning' : 'success'"
-      :fields="[['举报对象', [typeName(list[0].targetType), list[0].targetTitle || `#${list[0].targetId}`].join(' · ')], ['举报人', list[0].reporterName || list[0].reporterId || '—'],
-        ['举报时间', formatTime(list[0].createTime) || '—'], ...(list[0].handleResult ? [['处置结果', list[0].handleResult]] : [])]"
-      :description="list[0].reason || ''">
-      <template v-if="list[0].status === 0" #actions>
-        <el-button type="primary" @click="openHandle(list[0])">处置</el-button>
-      </template>
-    </AdminRecordCard>
-    <p v-else-if="!loading" role="status">{{ loadError || '没有找到该举报。' }}</p>
-  </div>
-  <el-table v-else class="admin-list-table report-table" aria-label="举报处理列表" :data="list" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无举报'">
-    <el-table-column prop="id" label="ID" width="60" />
-    <el-table-column label="举报人" width="120" show-overflow-tooltip>
-      <template #default="{ row }">{{ row.reporterName || row.reporterId || '—' }}</template>
-    </el-table-column>
-    <el-table-column label="被举报对象" min-width="200" class-name="report-target-cell" show-overflow-tooltip>
-      <template #default="{ row }">
-        <span v-if="row.targetTitle">{{ row.targetTitle }}</span>
-        <span v-else class="muted">#{{ row.targetId }}</span>
-      </template>
-    </el-table-column>
-    <el-table-column label="对象类型" width="100">
-      <template #default="{ row }">
-        <el-tag size="small" round type="info">{{ typeName(row.targetType) }}</el-tag>
-      </template>
-    </el-table-column>
-    <el-table-column label="举报类型" width="110">
-      <template #default="{ row }">{{ reasonName(row.reasonType) }}</template>
-    </el-table-column>
-    <el-table-column prop="reason" label="举报原因" min-width="200" class-name="report-reason-cell" show-overflow-tooltip />
-    <el-table-column label="状态" width="90">
-      <template #default="{ row }">
-        <el-tag size="small" round :type="row.status === 0 ? 'warning' : 'success'">
-          {{ row.status === 0 ? '待处理' : '已处理' }}
-        </el-tag>
-      </template>
-    </el-table-column>
-    <el-table-column label="举报时间" width="164">
-      <template #default="{ row }">{{ formatTime(row.createTime) || '—' }}</template>
-    </el-table-column>
-    <el-table-column label="处置结果" min-width="160" class-name="report-result-cell" show-overflow-tooltip>
-      <template #default="{ row }">{{ row.handleResult || '—' }}</template>
-    </el-table-column>
-    <el-table-column label="操作" width="88" class-name="report-operation-cell">
-      <template #default="{ row }">
-        <el-button v-if="row.status === 0" link type="primary" @click="openHandle(row)">处置</el-button>
-      </template>
-    </el-table-column>
-  </el-table>
-  <el-pagination v-if="!focusedId && total > 0" class="admin-list-pagination" :current-page="pageNum" :total="total" :page-size="10"
-                 :pager-count="5" layout="total, prev, pager, next" @update:current-page="changePage" />
-
+  <section class="wt-sheet">
+    <nav v-if="!focusedId" class="wt-tabs" aria-label="状态筛选">
+      <button v-for="(label,idx) in ['全部','待处理','已处理']" :key="label" :class="{ active: status === (idx ? idx - 1 : '') }"
+        :aria-pressed="status === (idx ? idx - 1 : '')" type="button" @click="changeStatus(idx ? idx - 1 : '')">{{ label }}</button>
+    </nav>
+    <div class="admin-list-toolbar report-filter-toolbar">
+      <RouterLink v-if="focusedId" :to="{ name:'ReportList', query:{ view:route.query.view, page:route.query.page } }">
+        {{ status === 0 ? '返回待处理举报' : status === 1 ? '返回已处理举报' : '查看全部举报' }}
+      </RouterLink>
+      <el-input v-if="!focusedId" v-model="filter" placeholder="本页对象 / 举报人" aria-label="筛选本页举报" style="width:260px" clearable />
+      <el-button v-if="!focusedId" @click="filter = ''; changeStatus('')">重置</el-button>
+      <el-button :disabled="loading" @click="load">刷新</el-button>
+    </div>
+    <div v-if="focusedId" v-loading="loading">
+      <AdminRecordCard v-if="list[0]" :id="focusedId" :title="reasonName(list[0].reasonType) === '—' ? '举报工单' : `${reasonName(list[0].reasonType)}举报`"
+        :status="list[0].status === 0 ? '待处理' : '已处理'" :tone="list[0].status === 0 ? 'warning' : 'success'"
+        :fields="[['举报对象', [typeName(list[0].targetType), list[0].targetTitle || `#${list[0].targetId}`].join(' · ')], ['举报人', list[0].reporterName || list[0].reporterId || '—'],
+          ['举报时间', formatTime(list[0].createTime) || '—'], ...(list[0].handleResult ? [['处置结果', list[0].handleResult]] : [])]"
+        :description="list[0].reason || ''">
+        <template v-if="list[0].status === 0" #actions>
+          <el-button type="primary" @click="openHandle(list[0])">处置</el-button>
+        </template>
+      </AdminRecordCard>
+      <p v-else-if="!loading" role="status">{{ loadError || '没有找到该举报。' }}</p>
+    </div>
+    <RecordTable v-else class="admin-list-table report-table" aria-label="举报处理列表" :data="visible" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无举报'">
+      <el-table-column prop="id" label="ID" width="70" />
+      <el-table-column label="举报人" width="94" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.reporterName || row.reporterId || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="被举报对象" min-width="155" class-name="report-target-cell">
+        <template #default="{ row }">
+          <RouterLink class="wt-link" :to="{ name:'ReportList', query:{ ...route.query, record:String(row.id) } }">
+            {{ row.targetTitle || '#' + row.targetId }}
+          </RouterLink>
+          <small class="muted">{{ typeName(row.targetType) }}</small>
+        </template>
+      </el-table-column>
+      <el-table-column label="举报原因" min-width="143" class-name="report-reason-cell">
+        <template #default="{ row }">
+          {{ reasonName(row.reasonType) }}
+          <small v-if="row.reason" class="muted">{{ row.reason }}</small>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="90">
+        <template #default="{ row }">
+          <el-tag size="small" round :type="row.status === 0 ? 'warning' : 'success'">
+            {{ row.status === 0 ? '待处理' : '已处理' }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="举报时间" width="126">
+        <template #default="{ row }">{{ formatTime(row.createTime) || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="处置结果" min-width="108" class-name="report-result-cell" show-overflow-tooltip>
+        <template #default="{ row }">{{ row.handleResult || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="操作" fixed="right" width="80" class-name="report-operation-cell">
+        <template #default="{ row }">
+          <el-button v-if="row.status === 0" link type="primary" @click="openHandle(row)">处置</el-button>
+          <RouterLink v-else class="wt-link" :to="{ name:'ReportList', query:{ ...route.query, record:String(row.id) } }">详情</RouterLink>
+        </template>
+      </el-table-column>
+    </RecordTable>
+    <el-pagination v-if="!focusedId && total > 0" class="admin-list-pagination" :current-page="pageNum" :total="total" :page-size="10"
+                   :pager-count="5" layout="total, prev, pager, next" @update:current-page="changePage" />
+  </section>
   <!-- 处置弹窗 -->
-  <el-dialog class="report-handle-dialog" v-model="handleVisible" title="举报处置" width="min(460px, calc(100vw - 32px))">
+  <el-drawer class="report-handle-dialog" v-model="handleVisible" title="举报处置" size="min(510px,100vw)">
+    <section v-if="currentRow" class="report-summary">
+      <small>举报单 #{{ currentRow.id }} · {{ reasonName(currentRow.reasonType) }}</small>
+      <h2>{{ currentRow.targetTitle || typeName(currentRow.targetType) }}</h2>
+      <p>{{ currentRow.reason }}</p>
+    </section>
     <div v-if="currentRow?.targetType === 'chat_message'" v-loading="evidenceLoading" class="chat-evidence">
       <template v-if="evidence">
         <strong>被举报消息 · 发送人 #{{ evidence.senderId }}</strong>
@@ -103,10 +108,11 @@
       <el-button @click="handleVisible = false">取消</el-button>
       <el-button type="primary" :loading="acting" @click="doHandle">确认处置</el-button>
     </template>
-  </el-dialog>
+  </el-drawer>
 </template>
 
 <script setup>
+import RecordTable from '../../components/wt/RecordTable.vue'
 import { listPage } from '../../layout/adminNavigation.mjs'
 import { useAdminPendingStore } from '../../store/adminPending'
 import { computed, reactive, ref, watch } from 'vue'
@@ -153,7 +159,7 @@ watch(currentRow, async (row, _, onCleanup) => {
 })
 const handleForm = reactive({ action: 'offline', handleResult: '' })
 
-const typeName = (t) => ({ idle: '闲置', activity: '活动', lostfound: '失物', post: '动态', comment: '评论', chat_message: '聊天消息', user: '用户' }[t] || t)
+const typeName = (t) => ({ idle: '闲置', activity: '活动', lostfound: '失物', post: '动态', partner: '找搭子', comment: '评论', chat_message: '聊天消息', user: '用户' }[t] || t)
 
 // 举报类型来源不统一：种子数据用英文代码（other），学生端用中文（违规/欺诈/广告）或代码（abuse/illegal）。
 // 显示层统一翻译，未知值原样显示，避免把后端枚举直接暴露给运营人员。
@@ -162,6 +168,8 @@ const REASON_LABEL = {
   privacy: '侵犯隐私', illegal: '违规内容', harass: '骚扰冒充', other: '其他',
   欺诈: '虚假欺诈', 违规: '违规内容', 广告: '广告骚扰', 聊天消息违规: '聊天消息违规'
 }
+const filter = ref('')
+const visible = computed(() => list.value.filter(row => [row.targetTitle,row.targetId,row.reporterName,row.reporterId,row.id,row.reason].join(' ').includes(filter.value.trim())))
 const reasonName = (value) => REASON_LABEL[value] || value || '—'
 
 function changeStatus(value) {
@@ -227,6 +235,7 @@ async function doHandle() {
 }
 
 watch([status, focusedId, pageNum], () => {
+  filter.value = ''
   handleVisible.value = false
   currentRow.value = null
   handleForm.handleResult = ''
@@ -235,13 +244,16 @@ watch([status, focusedId, pageNum], () => {
 </script>
 
 <style scoped>
-.muted { color: var(--ink-3); font-size: var(--fs-xs); }
+.report-summary { padding:18px; margin-bottom:22px; border-radius:12px; background:var(--surface-2); overflow-wrap:anywhere; }
+.report-summary h2 { font-size:19px; margin:8px 0; }
+.report-summary small { color:var(--ink-3); }
+
+.muted { display:block; margin-top:3px; color: var(--ink-3); font-size: var(--fs-xs); }
 .report-filter-toolbar > a { color: var(--brand-strong); display: inline-flex; align-items: center; min-height: var(--control-hit-size, 44px); }
 .report-table { min-width: 0; max-width: 100%; }
 .report-table :deep(.report-target-cell .cell), .report-table :deep(.report-reason-cell .cell), .report-table :deep(.report-result-cell .cell) { white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
 .report-table :deep(.report-target-cell .cell) { color: var(--ink); font-weight: 550; }
 .report-table :deep(.report-operation-cell .el-button) { min-height: 36px; font-size: var(--fs-sm); }
-.report-scroll-hint { display: none; margin: -6px 0 8px; color: var(--ink-3); font-size: var(--fs-xs); }
 .chat-evidence {
   min-height: 40px; margin-bottom: 16px; padding: 12px;
   border: 1px solid var(--brand-line); border-radius: var(--r-sm); background: var(--surface-2);
@@ -256,12 +268,11 @@ watch([status, focusedId, pageNum], () => {
 }
 .report-handle-form :deep(.el-radio.is-checked) { background: var(--brand-soft); border-color: var(--brand-line); }
 .report-handle-form :deep(.el-radio__label) { line-height: 1.4; white-space: normal; overflow-wrap: anywhere; }
-:global(.report-handle-dialog .el-dialog__footer) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-:global(.report-handle-dialog .el-dialog__footer .el-button) { min-height: 44px; margin: 0; }
+:global(.report-handle-dialog .el-drawer__footer) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+:global(.report-handle-dialog .el-drawer__footer .el-button) { min-height: 44px; margin: 0; }
 @media (max-width: 760px) {
   .report-filter-toolbar .el-select { flex: 1 1 100%; width: 100% !important; }
   .report-filter-toolbar > .el-button { flex: 1 1 0; margin: 0; min-height: var(--control-hit-size, 44px); }
-  .report-scroll-hint { display: block; }
   .report-table :deep(.report-operation-cell .el-button) { min-height: var(--control-hit-size, 44px); }
 }
 @media (max-width: 540px) {

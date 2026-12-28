@@ -4,31 +4,31 @@
 // 主题切换后由 Dashboard 重建图表，不需要重新请求数据。
 
 const LIGHT = {
-  brand: '#514ED7',
-  accent: '#F3AA50',
-  success: '#149C91',
+  brand: '#08784C',
+  accent: '#E5A22B',
+  success: '#65B98B',
   warning: '#E27241',
   error: '#C0453C',
-  info: '#7581A8',
-  ink: '#18233E',
-  ink2: '#5B6680',
-  line: '#E6EAF4',
+  info: '#4184B1',
+  ink: '#1B2924',
+  ink2: '#65756C',
+  line: '#E4E9E5',
   tooltipBg: 'rgba(255,255,255,0.96)',
-  tooltipBorder: '#E6EAF4',
+  tooltipBorder: '#E4E9E5',
 }
 
 const DARK = {
-  brand: '#9B85FF',
+  brand: '#72DAA0',
   accent: '#EEB154',
   success: '#4AB074',
   warning: '#C9892F',
   error: '#EF656B',
   info: '#7A9FDD',
   ink: '#E7ECF0',
-  ink2: '#9AA3AF',
-  line: '#303B4A',
+  ink2: '#A3B8AB',
+  line: '#304339',
   tooltipBg: 'rgba(27,34,48,0.96)',
-  tooltipBorder: '#3A4658',
+  tooltipBorder: '#465D50',
 }
 
 // 与 --font-display 的字体栈一致（该字体只在本机装了才生效，否则逐级回退）

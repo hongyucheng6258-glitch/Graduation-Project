@@ -8,13 +8,13 @@
       <button v-if="drawerOpen" ref="closeButton" type="button" class="icon-btn drawer-close"
         aria-label="关闭管理导航" @click="closeDrawer()">×</button>
       <RouterLink to="/dashboard" class="brand" @click="closeDrawer()" aria-label="梧桐校园 · 后台">
-        <CampusMark class="brand-mark" />
-        <span class="brand-name"><b>梧桐校园</b><small>校园管理后台</small></span>
+        <img class="brand-mark" :src="base + 'favicon.svg'" alt="" />
+        <span class="brand-name">梧桐校园</span>
       </RouterLink>
 
       <nav class="side-nav" aria-label="管理导航">
         <div v-for="group in visibleGroups" :key="group.label" class="nav-group">
-          <h2 class="nav-group-label">{{ group.label }}</h2>
+          <h2 v-if="group.label !== '概览'" class="nav-group-label">{{ group.label }}</h2>
           <RouterLink
             v-for="item in group.items"
             :key="item.name"
@@ -23,23 +23,21 @@
             @click="closeDrawer()"
             :class="{ active: isActive(item.name) }"
             :aria-current="isActive(item.name) ? 'page' : undefined"
-            :aria-label="item.meta.title"
-            :title="item.meta.title"
+            :aria-label="item.meta.menu.label || item.meta.title"
+            :title="item.meta.menu.label || item.meta.title"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              aria-hidden="true" focusable="false" v-html="ICONS[item.meta.menu.icon]"></svg>
-            <span>{{ item.meta.title }}</span>
-            <em v-if="item.meta.menu.countKey && pending.counts?.[item.meta.menu.countKey] > 0" class="nav-count">{{ pending.counts?.[item.meta.menu.countKey] }}</em>
+            <CampusIcon :name="item.meta.menu.icon" />
+            <span>{{ item.meta.menu.label || item.meta.title }}</span>
+            <em v-if="countFor(item)" class="nav-count" :class="{ hot: item.name === 'ReportList' }">{{ countFor(item) }}</em>
           </RouterLink>
         </div>
       </nav>
 
       <div class="sidebar-foot">
-        <span class="side-avatar" aria-hidden="true">{{ adminStore.isSuper ? '管' : roleText.charAt(0) }}</span>
-        <div class="side-user-meta">
-          <b>{{ roleText }}</b>
-          <span v-if="adminAccount">{{ adminAccount }}</span>
-        </div>
+        <button class="nav-item" title="切换主题" aria-label="切换主题" @click="toggleTheme">
+          <CampusIcon :name="dark ? 'sun' : 'moon'" />
+          <span>{{ dark ? '浅色模式' : '深色模式' }}</span>
+        </button>
       </div>
     </aside>
 
@@ -48,29 +46,24 @@
       <header class="topbar">
         <button ref="toggleButton" type="button" class="icon-btn" aria-label="切换管理导航"
           aria-controls="admin-sidebar" :aria-expanded="narrow ? drawerOpen : !collapsed" @click="toggleSidebar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
+          <CampusIcon :name="narrow ? 'menu' : 'collapse'" :size="20" />
         </button>
         <AdminBreadcrumb :breadcrumbs="breadcrumbs" />
         <form class="topbar-search" role="search" aria-label="顶部全局搜索" @submit.prevent="onGlobalSearch">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+          <button aria-label="搜索" type="submit"><CampusIcon name="search" :size="17" /></button>
           <input ref="searchRef" v-model="keyword" type="search" maxlength="80" aria-label="搜索用户、内容或工单 ID"
-            placeholder="用户、内容或工单 ID" title="Ctrl / ⌘ + K" />
-          <button type="submit">搜索</button>
+            placeholder="搜索用户、内容、编号" title="Ctrl / ⌘ + K" />
+          <kbd v-if="!keyword">{{ shortcut }} K</kbd>
         </form>
         <div class="top-actions">
           <RouterLink :to="{ name: 'AdminSearch' }" class="icon-btn mobile-search" aria-label="全局搜索" title="全局搜索">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+            <CampusIcon name="search" :size="20" />
           </RouterLink>
-          <button class="icon-btn" title="切换主题" aria-label="切换主题" @click="toggleTheme">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-          </button>
           <el-dropdown trigger="click" placement="bottom-end" @command="openPendingQueue">
             <button type="button" class="icon-btn" aria-label="待办通知">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 0 4.6 0"/></svg>
+              <CampusIcon name="bell" :size="21" />
               <span v-if="pending.failed" class="badge-dot retry" aria-label="待办数更新失败">!</span>
-              <span v-else-if="pending.total !== null" class="badge-dot">{{ pending.total }}</span>
+              <span v-else-if="pending.total" class="badge-dot">{{ pending.total }}</span>
             </button>
             <template #dropdown>
               <el-dropdown-menu>
@@ -84,30 +77,45 @@
               </el-dropdown-menu>
             </template>
           </el-dropdown>
-          <button class="icon-btn" title="退出" aria-label="退出" @click="logout">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
-          </button>
+          <el-dropdown trigger="click" placement="bottom-end" @command="accountAction">
+            <button class="bar-profile" type="button" :aria-label="adminAccount + '的账户菜单'">
+              <img :src="base + 'images/admin-avatar.svg'" width="36" height="36" alt="" />
+              <span><b>{{ adminStore.adminInfo?.nickname || adminAccount || '管理员' }}</b><small>{{ roleText }}</small></span>
+              <CampusIcon name="down" :size="15" />
+            </button>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item disabled>{{ adminAccount }} · {{ roleText }}</el-dropdown-item>
+                <el-dropdown-item v-if="adminStore.isSuper" command="admins">管理员账号</el-dropdown-item>
+                <el-dropdown-item command="theme">切换主题</el-dropdown-item>
+                <el-dropdown-item divided command="logout">退出登录</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
       </header>
 
-      <div class="content">
+      <main class="content">
         <router-view />
-      </div>
+      </main>
     </div>
   </div>
 </template>
 
 <script setup>
-import CampusMark from '../../../shared/CampusMark.vue'
+import CampusIcon from '../components/wt/CampusIcon.vue'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAdminStore } from '../store/admin'
 import { useAdminPendingStore } from '../store/adminPending'
 import { adminRoutes } from '../router'
 import AdminBreadcrumb from './AdminBreadcrumb.vue'
-import { adminBreadcrumbs, adminMenu, pendingQueues } from './adminNavigation.mjs'
+import { adminBreadcrumbs, adminMenu, auditCount, auditTypes, pendingQueues } from './adminNavigation.mjs'
 import { searchKeyword } from '../utils/searchQuery.mjs'
 
+const base = import.meta.env.BASE_URL
+const dark = ref(document.documentElement.dataset.theme === 'dark')
+const shortcut = /Mac/.test(navigator.platform) ? '⌘' : 'Ctrl'
 const router = useRouter()
 const route = useRoute()
 const adminStore = useAdminStore()
@@ -116,7 +124,7 @@ const searchRef = ref()
 const pending = useAdminPendingStore()
 const queues = pendingQueues(adminRoutes)
 let countTimer = null
-const media = window.matchMedia('(max-width: 780px)')
+const media = window.matchMedia('(max-width: 1140px)')
 const narrow = ref(media.matches)
 const collapsed = ref(false)
 const drawerOpen = ref(false)
@@ -149,16 +157,14 @@ watch(() => route.query.q, q => {
   if (route.name === 'AdminSearch') keyword.value = searchKeyword(q)
 }, { immediate: true })
 
-const ICONS = {
-  dashboard: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
-  audit: '<path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/>',
-  spark: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>',
-  users: '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3.87-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
-  warn: '<path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/>',
-  bell: '<path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
-  admin: '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M4 21a8 8 0 0 1 16 0"/>',
-  gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
-  log: '<path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h5"/>'
+function countFor(item) {
+  return item.name === 'ActivityAudit' ? auditCount(pending.counts) : pending.counts?.[item.meta.menu.countKey]
+}
+
+function accountAction(action) {
+  if (action === 'logout') logout()
+  if (action === 'theme') toggleTheme()
+  if (action === 'admins') router.push({ name: 'AdminList' })
 }
 
 const visibleGroups = computed(() => adminMenu(adminRoutes, adminStore.isSuper, adminStore.can))
@@ -173,6 +179,7 @@ const roleText = computed(() => {
 })
 
 function isActive(name) {
+  if (name === 'ActivityAudit' && auditTypes.includes(route.meta.menu?.countKey)) return true
   return name === (route.meta.activeMenu || route.name)
 }
 
@@ -184,6 +191,7 @@ function onGlobalSearch() {
 function toggleTheme() {
   const root = document.documentElement
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark'
+  dark.value = next === 'dark'
   root.dataset.theme = next
   localStorage.setItem('admin_theme', next)
 }
@@ -241,209 +249,74 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.admin-shell {
-  display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
-  min-height: 100vh;
+.admin-shell { --sidebar:225px; display:grid; grid-template-columns:var(--sidebar) minmax(0,1fr); min-height:100dvh; }
+.sidebar { position:sticky; top:0; height:100dvh; z-index:30; display:flex; flex-direction:column; background:var(--surface); border-right:1px solid var(--line); }
+.brand { flex:none; display:flex; align-items:center; gap:9px; min-height:var(--bar-height); padding:0 26px; font-size:22px; letter-spacing:-.6px; font-weight:780; white-space:nowrap; }
+.brand-mark { width:39px; height:39px; transform:rotate(-11deg); transition:transform .2s; }
+.brand:hover .brand-mark { transform:rotate(6deg); }
+.side-nav { flex:1; overflow:auto; padding:12px 15px; }
+.nav-group-label { font-size:12px; color:var(--ink-3); font-weight:500; margin:20px 14px 8px; letter-spacing:.4px; }
+.nav-item { background:none; border:0; display:flex; gap:13px; align-items:center; width:100%; padding:0 14px; min-height:42px; color:var(--ink-2); white-space:nowrap; border-radius:10px; font-size:14px; font-weight:510; margin-bottom:3px; cursor:pointer; }
+.nav-item:hover { background:var(--surface-2); }
+.nav-item.active { color:var(--brand); background:var(--brand-soft); font-weight:660; }
+.nav-count { margin-left:auto; font:600 12px/20px var(--font-sans); background:var(--surface-3); border-radius:6px; color:var(--ink-3); min-width:23px; padding-inline:6px; text-align:center; }
+.nav-count.hot { background:var(--warning-soft); color:var(--warning); }
+.active .nav-count { background:var(--surface); color:var(--brand); }
+.sidebar-foot { padding-top:10px; border-top:1px solid var(--line); margin:4px 16px 15px; }
+.main { min-width:0; }
+.content { max-width:1640px; margin:auto; padding:26px var(--gutter) 44px; min-width:0; }
+.topbar { position:sticky; top:0; background:var(--surface); box-shadow:inset 0 -1px var(--line); z-index:22; height:var(--bar-height); display:flex; align-items:center; gap:17px; padding:0 var(--gutter); }
+.topbar-search,.top-actions,.bar-profile,.icon-btn,.topbar-search button { display:flex; align-items:center; gap:10px; border:0; background:none; color:inherit; }
+.icon-btn,.topbar-search button { justify-content:center; cursor:pointer; position:relative; width:36px; height:36px; flex:none; color:var(--ink-2); border-radius:10px; }
+.topbar>.icon-btn { margin-left:-8px; }
+.icon-btn:hover { background:var(--surface-2); color:var(--brand); }
+.topbar-search { gap:3px; margin-left:auto; background:var(--surface-2); border-radius:11px; padding:0 9px 0 3px; width:clamp(220px,19vw,320px); height:38px; }
+.topbar-search:focus-within { box-shadow:inset 0 0 0 1px var(--brand); }
+.topbar-search input { flex:1; min-width:0; font:inherit; font-size:13px; color:var(--ink); border:0; background:none; outline:none; }
+.topbar-search input::placeholder { color:var(--ink-3); }
+kbd { background:var(--surface); border:1px solid var(--line); padding:1px 6px; white-space:nowrap; font:500 12px/1.6 var(--font-sans); color:var(--ink-3); border-radius:5px; }
+.top-actions { gap:17px; }
+.badge-dot { position:absolute; right:5px; top:4px; width:9px; height:9px; font-size:0; border:1px solid var(--surface); background:#ed704c; border-radius:50%; }
+.badge-dot.retry { width:15px; height:15px; color:white; font:600 11px/13px var(--font-sans); }
+.pending-menu-label { min-width:110px; }
+.pending-menu-count { margin-left:auto; font-weight:620; color:var(--brand); }
+.bar-profile { padding-left:20px; border-left:1px solid var(--line); cursor:pointer; color:var(--ink); text-align:left; font:14px/1.45 var(--font-sans); }
+.bar-profile img { border-radius:50%; }
+.bar-profile small,.bar-profile b { display:block; max-width:9em; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bar-profile small { font-size:11px; color:var(--ink-3); }
+.mobile-search { display:none; }
+@media(max-height:924px) {
+  .nav-item { min-height:38px; margin-bottom:2px; }
+  .nav-group-label { margin-top:14px; }
+  .sidebar-foot { margin-bottom:8px; }
 }
-
-/* —— 浅色运营导航 —— */
-.sidebar {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100dvh;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  background: var(--side-bg);
-  color: var(--side-ink);
-  border-right: 1px solid var(--side-line);
+@media(max-width:1210px) {
+  .admin-shell { --sidebar:199px; }
+  .side-nav { padding-inline:11px; }
+  .brand { padding-inline:20px; }
 }
-.brand {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 11px;
-  min-height: 72px;
-  padding: 0 21px;
-  border-bottom: 1px solid var(--side-line);
+@media(min-width:1141px) {
+  .sidebar-collapsed { --sidebar:76px; }
+  .sidebar-collapsed .side-nav { padding-inline:11px; }
+  .sidebar-collapsed :is(.brand,.nav-item) { padding:0; justify-content:center; }
+  .sidebar-collapsed :is(.brand-name,.nav-item span,.nav-count) { display:none; }
+  .sidebar-collapsed .nav-group-label { font-size:0; border-top:1px solid var(--line); margin:14px 8px; }
 }
-.brand-mark { width: 40px; height: 40px; }
-.brand-name { color: var(--ink); font-size: 17px; letter-spacing: .02em; white-space: nowrap; }
-.brand-name b, .brand-name small { display: block; }
-.brand-name b { font-weight: 700; }
-.brand-name small { margin-top: 1px; color: var(--side-ink-3); font-size: 11px; letter-spacing: .12em; }
-.side-nav { flex: 1; min-height: 0; overflow: auto; padding: 10px 13px 16px; }
-.nav-group { margin: 15px 0 7px; }
-.nav-group-label {
-  margin-bottom: 7px;
-  padding: 0 11px;
-  color: var(--side-ink-3);
-  font-size: var(--fs-cap);
-  font-weight: 500;
-  letter-spacing: .08em;
+@media(max-width:1140px) {
+  .admin-shell { display:block; }
+  .sidebar { position:fixed; inset:0 auto 0 0; transform:translateX(-100%); visibility:hidden; width:min(82vw,260px); transition:visibility .2s,transform .2s; }
+  .drawer-open { visibility:visible; transform:none; }
+  .drawer-close { position:absolute; right:9px; top:14px; font-size:23px; }
+  .sidebar-backdrop { position:fixed; inset:0; background:#12291f59; backdrop-filter:blur(2px); z-index:29; }
+  .content { padding-top:20px; }
+  .topbar { gap:12px; }
 }
-.nav-item {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  margin: 3px 0;
-  min-height: var(--control-hit-size);
-  padding: 9px 12px;
-  border-radius: 11px;
-  color: var(--side-ink);
-  font-size: var(--fs-sm);
-  white-space: nowrap;
-  transition: color .18s, background .18s, box-shadow .18s;
-}
-.nav-item svg { width: 17px; height: 17px; flex: none; stroke-width: 1.8; }
-.nav-item:hover { background: var(--side-hover); color: var(--brand-strong); }
-.nav-item.active {
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  font-weight: 600;
-}
-.sidebar a:focus-visible { outline-color: var(--brand); outline-offset: 2px; }
-.nav-count {
-  margin-left: auto;
-  min-width: 20px;
-  padding: 1px 6px;
-  border-radius: var(--r-pill);
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  font-size: var(--fs-cap);
-  font-style: normal;
-  text-align: center;
-}
-.nav-item.active .nav-count { background: var(--brand); color: var(--brand-ink); }
-.sidebar-foot {
-  display: flex;
-  flex: none;
-  gap: 10px;
-  align-items: center;
-  padding: 16px 22px;
-  border-top: 1px solid var(--side-line);
-}
-.side-avatar {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand-strong);
-  font-weight: 700;
-}
-.side-user-meta { min-width: 0; }
-.side-user-meta b, .side-user-meta span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side-user-meta b { color: var(--ink); font-size: .8125rem; }
-.side-user-meta span { color: var(--side-ink-3); font-size: .6875rem; }
-
-/* —— 主区 —— */
-.main { display: flex; flex-direction: column; min-width: 0; }
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 72px;
-  padding: 10px 30px;
-  background: color-mix(in srgb, var(--surface) 90%, transparent);
-  backdrop-filter: blur(20px);
-  border-bottom: 1px solid var(--line);
-}
-.topbar-search {
-  display: flex;
-  flex: 1;
-  max-width: 360px;
-  min-width: 0;
-  margin-left: auto;
-  position: relative;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-2);
-  transition: border-color .2s, box-shadow .2s, background .2s;
-}
-.topbar-search:focus-within { border-color: var(--brand); background: var(--surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 22%, transparent); }
-.topbar-search svg {
-  position: absolute; left: 14px; top: 50%; width: 16px; height: 16px;
-  transform: translateY(-50%); color: var(--ink-3); pointer-events: none;
-}
-.topbar-search input {
-  flex: 1; min-width: 0; height: 38px; padding: 0 8px 0 34px;
-  border: 0; border-radius: 8px; outline: 0;
-  background: transparent; color: var(--ink); font-size: var(--fs-sm);
-}
-.topbar-search button {
-  flex: none; border: 0; border-radius: 8px; min-height: 38px; padding-inline: 13px;
-  background: var(--brand-soft); color: var(--brand-strong); font-size: var(--fs-xs); font-weight: 600; cursor: pointer;
-  transition: background .18s, color .18s;
-}
-.topbar-search button:hover { background: var(--brand); color: var(--brand-ink); }
-.top-actions { display: flex; flex: none; align-items: center; gap: 9px; margin-left: auto; }
-.topbar-search + .top-actions { margin-left: 0; }
-.top-actions .mobile-search { display: none; }
-.icon-btn {
-  position: relative;
-  width: var(--control-hit-size);
-  height: var(--control-hit-size);
-  flex-shrink: 0;
-  border-radius: 11px;
-  display: grid;
-  place-items: center;
-  color: var(--ink-2);
-  border: 1px solid transparent;
-  background: transparent;
-  cursor: pointer;
-  transition: background .18s, color .18s, border-color .18s, transform .18s;
-}
-.icon-btn:hover { background: var(--brand-soft); color: var(--brand-strong); border-color: var(--brand-line); transform: translateY(-1px); }
-.icon-btn svg { width: 19px; height: 19px; stroke-width: 1.8; }
-.badge-dot {
-  position: absolute; top: -4px; right: -4px;
-  min-width: 17px; height: 17px; padding: 0 4px;
-  border: 2px solid var(--surface); border-radius: var(--r-pill); background: var(--error); color: #fff;
-  font-size: 11px; font-weight: 700; display: grid; place-items: center;
-}
-.badge-dot.retry { cursor: pointer; min-width: 18px; }
-.content { padding: 28px 30px 42px; max-width: 1600px; width: 100%; margin: 0 auto; }
-
-/* —— 响应式 —— */
-.pending-menu-label { min-width: 7em; }
-.pending-menu-count { margin-inline-start: auto; padding-inline-start: 14px; font-variant-numeric: tabular-nums; }
-.sidebar-backdrop { position: fixed; inset: 0; z-index: 29; background: rgb(0 0 0 / 45%); }
-.drawer-close { align-self: flex-end; margin: 8px 12px 0; }
-@media (min-width: 1700px) {
-  .content { padding: 32px 36px 46px; }
-}
-@media (min-width: 781px) {
-  .sidebar-collapsed { grid-template-columns: 76px minmax(0, 1fr); }
-  .sidebar-collapsed .side-nav { padding: 4px 8px; }
-  .sidebar-collapsed :is(.brand-name, .nav-group-label, .nav-item span, .nav-count, .side-user-meta) { display: none; }
-  .sidebar-collapsed .nav-group { margin: 5px 0; }
-  .sidebar-collapsed .nav-item { justify-content: center; padding: 10px 0; }
-  .sidebar-collapsed :is(.brand, .sidebar-foot) { justify-content: center; padding: 12px 0; }
-}
-@media (max-width: 780px) {
-  .admin-shell { grid-template-columns: minmax(0, 1fr); }
-  .sidebar { display: none; position: fixed; inset: 0 auto 0 0; width: min(280px, 90vw); }
-  .sidebar.drawer-open { display: flex; }
-  .content { padding: var(--s-4); }
-  .topbar { padding-inline: var(--s-4); }
-  .topbar-search { display: none; }
-  .topbar-search + .top-actions { margin-left: auto; }
-  .top-actions .mobile-search { display: grid; }
-}
-@media (max-width: 480px) {
-  .topbar { display: grid; grid-template-columns: var(--control-hit-size) minmax(0, 1fr) auto; gap: 5px; padding: 8px; min-height: 62px; }
-  .top-actions { gap: 4px; }
-}
-@media (max-width: 360px) {
-  .top-actions { gap: 0; }
+@media(max-width:740px) {
+  .topbar-search,.bar-profile span,.bar-profile .campus-icon { display:none; }
+  .top-actions { gap:7px; margin-left:auto; }
+  .mobile-search { display:flex; }
+  .bar-profile { border:0; padding-left:6px; }
+  .topbar { gap:8px; }
+  .content { padding-top:16px; }
 }
 </style>

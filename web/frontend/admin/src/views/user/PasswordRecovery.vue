@@ -1,49 +1,53 @@
 <template>
   <WtPageHeader title="密码找回审核" subtitle="核实学生身份，处理密码找回申请。" />
 
-  <div class="admin-list-toolbar recovery-toolbar">
-    <el-button :disabled="loading" @click="load(currentCursor)">刷新</el-button>
-    <span class="recovery-guidance">请通过校方可信渠道核实身份，申请人填写的联系方式仅供联系。</span>
-  </div>
-  <p v-if="loadError" class="recovery-error" role="alert">{{ loadError }}</p>
+  <section class="wt-sheet">
+    <nav class="wt-tabs" aria-label="本页申请状态">
+      <button v-for="(name,key) in {all:'全部', ...statusLabel}" :key="key" :class="{active:filter === key}" @click="filter = key">{{ name }}</button>
+    </nav>
+    <div class="admin-list-toolbar recovery-toolbar">
+      <el-button :disabled="loading" @click="load(currentCursor)">刷新</el-button>
+      <span class="recovery-guidance">请通过校方可信渠道核实身份，申请人填写的联系方式仅供联系。</span>
+    </div>
+    <p v-if="loadError" class="recovery-error" role="alert">{{ loadError }}</p>
 
-  <el-table class="admin-list-table recovery-table" aria-label="密码找回申请列表" v-loading="loading" :data="rows"
-    :scrollbar-tabindex="0" :empty-text="loadError ? '申请加载失败' : '暂无找回申请'">
-    <el-table-column prop="studentNo" label="学号" min-width="112" show-overflow-tooltip />
-    <el-table-column prop="name" label="姓名" min-width="100" show-overflow-tooltip />
-    <el-table-column prop="contact" label="联系方式" min-width="150" class-name="recovery-contact-cell" show-overflow-tooltip />
-    <el-table-column label="状态" width="92">
-      <template #default="{ row }">
-        <el-tag size="small" round :type="statusTone[row.status]">{{ statusLabel[row.status] || row.status }}</el-tag>
-      </template>
-    </el-table-column>
-    <el-table-column label="申请时间" width="165">
-      <template #default="{ row }">{{ formatTime(row.createdAt) || '—' }}</template>
-    </el-table-column>
-    <el-table-column label="操作" width="116" class-name="recovery-operation-cell">
-      <template #default="{ row }">
-        <el-button link type="primary" @click="openDetails(row)">{{ row.status === 'PENDING' ? '审核' : '查看详情' }}</el-button>
-      </template>
-    </el-table-column>
-  </el-table>
+    <el-table class="admin-list-table recovery-table" aria-label="密码找回申请列表" v-loading="loading" :data="filtered"
+      :scrollbar-tabindex="0" :empty-text="loadError ? '申请加载失败' : '本页暂无符合条件的申请'">
+      <el-table-column prop="studentNo" label="学号" min-width="112" show-overflow-tooltip />
+      <el-table-column prop="name" label="姓名" min-width="100" show-overflow-tooltip />
+      <el-table-column prop="contact" label="联系方式" min-width="150" class-name="recovery-contact-cell" show-overflow-tooltip />
+      <el-table-column label="状态" width="92">
+        <template #default="{ row }">
+          <el-tag size="small" round :type="statusTone[row.status]">{{ statusLabel[row.status] || row.status }}</el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="申请时间" width="165">
+        <template #default="{ row }">{{ formatTime(row.createdAt) || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="操作" width="116" class-name="recovery-operation-cell">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openDetails(row)">{{ row.status === 'PENDING' ? '审核' : '查看详情' }}</el-button>
+        </template>
+      </el-table-column>
+    </el-table>
 
-  <div class="recovery-mobile" v-loading="loading">
-    <AdminRecordCard v-for="row in rows" :key="row.id" :id="row.id" :title="row.name"
-      :status="statusLabel[row.status] || row.status" :tone="statusTone[row.status]"
-      :fields="[['学号', row.studentNo], ['申请时间', formatTime(row.createdAt) || '—']]">
-      <template #actions>
-        <el-button size="small" type="primary" plain @click="openDetails(row)">{{ row.status === 'PENDING' ? '审核' : '查看详情' }}</el-button>
-      </template>
-    </AdminRecordCard>
-    <p v-if="!loading && !loadError && !rows.length" role="status">暂无找回申请</p>
-  </div>
+    <div class="recovery-mobile" v-loading="loading">
+      <AdminRecordCard v-for="row in filtered" :key="row.id" :id="row.id" :title="row.name"
+        :status="statusLabel[row.status] || row.status" :tone="statusTone[row.status]"
+        :fields="[['学号', row.studentNo], ['申请时间', formatTime(row.createdAt) || '—']]">
+        <template #actions>
+          <el-button size="small" type="primary" plain @click="openDetails(row)">{{ row.status === 'PENDING' ? '审核' : '查看详情' }}</el-button>
+        </template>
+      </AdminRecordCard>
+      <p v-if="!loading && !loadError && !filtered.length" role="status">本页暂无符合条件的申请</p>
+    </div>
 
-  <div v-if="previousCursors.length || rows.length === 30" class="admin-list-pagination recovery-pages">
-    <el-button v-if="previousCursors.length" :disabled="loading" @click="previousPage">上一页</el-button>
-    <el-button v-if="rows.length === 30" :disabled="loading" @click="nextPage">更早的申请</el-button>
-  </div>
-
-  <el-dialog class="recovery-detail-dialog" v-model="detailVisible" title="找回申请详情" width="min(560px, calc(100vw - 32px))" destroy-on-close>
+    <div v-if="previousCursors.length || rows.length === 30" class="admin-list-pagination recovery-pages">
+      <el-button v-if="previousCursors.length" :disabled="loading" @click="previousPage">上一页</el-button>
+      <el-button v-if="rows.length === 30" :disabled="loading" @click="nextPage">更早的申请</el-button>
+    </div>
+  </section>
+  <el-drawer class="recovery-detail-dialog" v-model="detailVisible" title="找回申请详情" size="min(510px,100vw)" destroy-on-close>
     <AdminRecordCard v-if="selected" :id="selected.id" :title="selected.name"
       :status="statusLabel[selected.status] || selected.status" :tone="statusTone[selected.status]"
       :fields="[['学号', selected.studentNo], ['联系方式', selected.contact], ['申请时间', formatTime(selected.createdAt) || '—'],
@@ -55,17 +59,21 @@
         <el-button type="primary" :loading="reviewing" @click="review(selected, true)">通过审核</el-button>
       </template>
     </template>
-  </el-dialog>
+  </el-drawer>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import AdminRecordCard from '../../components/AdminRecordCard.vue'
 import { formatTime } from '../../utils/date'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import request from '../../api/request'
+import { useRoute } from 'vue-router'
+const route = useRoute()
 
 const rows = ref([])
+const filter = ref('all')
+const filtered = computed(() => filter.value === 'all' ? rows.value : rows.value.filter(r => r.status === filter.value))
 const loading = ref(false)
 const loadError = ref('')
 const currentCursor = ref()
@@ -125,7 +133,12 @@ async function review(row, approve) {
     reviewing.value = false
   }
 }
-onMounted(() => load())
+onMounted(async () => {
+  if (!await load() || !route.query.record) return
+  const row = rows.value.find(r => String(r.id) === route.query.record)
+  if (row) openDetails(row)
+  else ElMessage.info('该申请已更新，请在申请列表中查看')
+})
 </script>
 
 <style scoped>
@@ -142,8 +155,8 @@ onMounted(() => load())
 .recovery-mobile { display: none; }
 .recovery-pages { display: flex; flex-wrap: wrap; gap: 8px; }
 .recovery-pages :deep(.el-button + .el-button) { margin-left: 0; }
-:global(.recovery-detail-dialog .el-dialog__footer) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-:global(.recovery-detail-dialog .el-dialog__footer .el-button) { min-height: 44px; margin: 0; }
+:global(.recovery-detail-dialog .el-drawer__footer) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+:global(.recovery-detail-dialog .el-drawer__footer .el-button) { min-height: 44px; margin: 0; }
 @media (max-width: 760px) {
   .recovery-table { display: none; }
   .recovery-mobile { display: grid; gap: 10px; }

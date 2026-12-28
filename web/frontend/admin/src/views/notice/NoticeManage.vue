@@ -1,49 +1,58 @@
 <template>
-  <WtPageHeader title="系统公告" subtitle="公告的新建、编辑、发布、下线与删除。">
-    <el-button type="primary" @click="openEditor()">新建公告</el-button>
+  <WtPageHeader title="系统公告">
+    <el-button type="primary" @click="openEditor()"><CampusIcon name="plus" :size="16" />新建公告</el-button>
   </WtPageHeader>
 
-  <div class="admin-list-toolbar notice-toolbar">
-    <el-select :model-value="status" aria-label="公告状态" style="width: 140px" @change="changeStatus">
-      <el-option label="全部状态" value="" />
-      <el-option label="草稿" value="0" />
-      <el-option label="已发布" value="1" />
-      <el-option label="已下线" value="2" />
-    </el-select>
-    <el-button @click="changeStatus('')">重置</el-button>
-    <el-button :disabled="loading" @click="load">刷新</el-button>
-  </div>
-  <p class="table-scroll-hint">横向滚动表格可查看全部字段与操作。</p>
-  <el-table class="admin-list-table notice-table" :data="list" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无公告'">
-    <el-table-column prop="id" label="ID" width="60" />
-    <el-table-column prop="title" label="标题" min-width="220" show-overflow-tooltip />
-    <el-table-column label="状态" width="100">
-      <template #default="{ row }">
-        <el-tag size="small" round :type="['warning', 'success', 'info'][row.status]">
-          {{ ['草稿','已发布','已下线'][row.status] }}
-        </el-tag>
-      </template>
-    </el-table-column>
-    <el-table-column label="发布时间" width="170">
-      <template #default="{ row }">{{ formatTime(row.publishTime) || '—' }}</template>
-    </el-table-column>
-    <el-table-column label="创建时间" width="170">
-      <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
-    </el-table-column>
-    <el-table-column label="操作" width="188">
-      <template #default="{ row }">
-        <el-button link type="primary" @click="openEditor(row.id)">编辑</el-button>
-        <el-button v-if="row.status !== 1" link type="primary" @click="publish(row)">发布</el-button>
-        <el-button v-else link type="warning" @click="offline(row)">下线</el-button>
-        <el-button link type="danger" @click="remove(row)">删除</el-button>
-      </template>
-    </el-table-column>
-  </el-table>
-  <el-pagination v-if="total > 0" class="admin-list-pagination" :current-page="pageNum" :total="total" :page-size="pageSize"
-                 :pager-count="5" layout="total, prev, pager, next" @update:current-page="changePage" />
+  <section class="wt-sheet">
+    <nav class="wt-tabs" aria-label="状态筛选">
+      <button v-for="(label,idx) in ['全部','已发布','草稿','已下线']" :key="label" :class="{ active: status === states[idx] }"
+        :aria-pressed="status === states[idx]" type="button" @click="changeStatus(states[idx])">{{ label }}</button>
+    </nav>
+    <div class="admin-list-toolbar notice-toolbar">
+      <el-input v-model="query" clearable aria-label="筛选本页公告" placeholder="筛选本页公告标题" style="width:260px" />
+      <el-button @click="query = ''; changeStatus('')">重置</el-button>
+      <el-button :disabled="loading" @click="load">刷新</el-button>
+    </div>
+    <RecordTable class="admin-list-table notice-table" :data="visible" :scrollbar-tabindex="0" v-loading="loading" :empty-text="loadError || '暂无公告'">
+      <el-table-column label="公告标题" min-width="255">
+        <template #default="{ row }">
+          <button class="notice-name" @click="openEditor(row.id)">
+            <el-image v-if="row.cover" :src="resolveAssetUrl(row.cover)" fit="cover" alt="" />
+            <i v-else><CampusIcon name="file" :size="20" /></i>
+            <span>{{ row.title }}<small>公告 #{{ row.id }}</small></span>
+          </button>
+        </template>
+      </el-table-column>
+      <el-table-column label="状态" width="100">
+        <template #default="{ row }">
+          <el-tag size="small" round :type="['warning', 'success', 'info'][row.status]">
+            {{ ['草稿','已发布','已下线'][row.status] }}
+          </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="发布时间" width="170">
+        <template #default="{ row }">{{ formatTime(row.publishTime) || '—' }}</template>
+      </el-table-column>
+      <el-table-column label="创建时间" width="170">
+        <template #default="{ row }">{{ formatTime(row.createTime) }}</template>
+      </el-table-column>
+      <el-table-column label="操作" fixed="right" width="188">
+        <template #default="{ row }">
+          <el-button link type="primary" @click="openEditor(row.id)">编辑</el-button>
+          <el-button v-if="row.status !== 1" link type="primary" @click="publish(row)">发布</el-button>
+          <el-button v-else link type="warning" @click="offline(row)">下线</el-button>
+          <el-button link type="danger" @click="remove(row)">删除</el-button>
+        </template>
+      </el-table-column>
+    </RecordTable>
+    <el-pagination v-if="total > 0" class="admin-list-pagination" :current-page="pageNum" :total="total" :page-size="pageSize"
+                   :pager-count="5" layout="total, prev, pager, next" @update:current-page="changePage" />
+  </section>
+
 </template>
 
 <script setup>
+import RecordTable from '../../components/wt/RecordTable.vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { listPage, noticeListLocation } from '../../layout/adminNavigation.mjs'
@@ -51,6 +60,11 @@ import { formatTime } from '../../utils/date'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
 import { noticeList, publishNotice, offlineNotice, deleteNotice } from '../../api/notice'
 
+import CampusIcon from '../../components/wt/CampusIcon.vue'
+import { resolveAssetUrl } from '../../utils/image'
+const states = ['', '1', '0', '2']
+const query = ref('')
+const visible = computed(() => list.value.filter(item => item.title?.includes(query.value.trim()) || !query.value.trim()))
 const route = useRoute()
 const router = useRouter()
 const list = ref([])
@@ -76,6 +90,7 @@ function changePage(value) {
 }
 
 async function load() {
+  query.value = ''
   const version = ++requestVersion
   const requestedPage = pageNum.value
   loading.value = true
@@ -124,6 +139,12 @@ watch([pageNum, status], load, { immediate: true })
 </script>
 
 <style scoped>
+.notice-name { display:flex; text-align:left; align-items:center; gap:12px; font-size:14px; font-weight:600; color:var(--ink); border:0; background:none; cursor:pointer; overflow-wrap:anywhere; }
+.notice-name:hover { color:var(--brand); }
+.notice-name span { min-width:0; }
+.notice-name small { display:block; margin-top:4px; font-size:12px; font-weight:400; color:var(--ink-3); }
+.notice-name i,.notice-name .el-image { flex:none; display:grid; place-items:center; width:66px; height:46px; background:var(--brand-soft); color:var(--brand); border-radius:8px; }
+
 .notice-toolbar { gap: 10px; }
 .notice-toolbar :deep(.el-select__wrapper), .notice-toolbar :deep(.el-button) { min-height: var(--control-hit-size); }
 .notice-table :deep(.el-table__body .cell) { color: var(--ink-2); }
@@ -134,8 +155,6 @@ watch([pageNum, status], load, { immediate: true })
 .notice-table :deep(.el-button--primary.is-link:hover) { background: var(--brand-soft); }
 .notice-table :deep(.el-button--danger.is-link:hover) { background: var(--error-soft); color: var(--error); }
 .notice-table :deep(.el-button--warning.is-link:hover) { background: var(--warning-soft); color: var(--warning); }
-.table-scroll-hint { display: none; color: var(--ink-3); font-size: var(--fs-xs); margin-bottom: 8px; }
-@media (max-width: 980px) { .table-scroll-hint { display: block; } }
 @media (max-width: 480px) {
   .notice-toolbar :deep(.el-select) { flex: 1 1 100%; width: 100% !important; }
   .notice-toolbar :deep(.el-button) { flex: 1; margin-left: 0; }
