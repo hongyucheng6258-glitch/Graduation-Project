@@ -10,6 +10,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
+import org.springframework.web.cors.CorsUtils;
 import org.springframework.web.servlet.HandlerInterceptor;
 
 /**
@@ -27,6 +28,10 @@ public class AdminInterceptor implements HandlerInterceptor {
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) {
+        // 浏览器预检不携带管理员凭据，来源和方法交由 Spring MVC 的 CORS 配置校验。
+        if (CorsUtils.isPreFlightRequest(request)) {
+            return true;
+        }
         String token = resolveToken(request);
         Long adminId = tokenService.adminId(token);
         if (adminId == null) {
