@@ -67,11 +67,10 @@ async function main() {
     await host.getByText(message, { exact: true }).waitFor()
 
     await host.goto(base + '/campus-3d')
-    await host.getByRole('button', { name: /开始探索/ }).click({ timeout: 35000 })
-    await host.locator('.scene-canvas canvas').waitFor()
-    await host.getByRole('button', { name: '校园导览', exact: true }).click({ timeout: 35000 })
-    await host.locator('.map-zone').first().waitFor()
-    console.log('PASS game lobby, two-player live room, synchronized drawing and chat, 390px layout and 3D campus guide')
+    await host.locator('main[data-state="walking"] canvas').waitFor({ timeout: 45000 })
+    await host.getByRole('button', { name: '暂停漫游' }).click()
+    await host.getByRole('button', { name: '继续漫游' }).click()
+    console.log('PASS game lobby, two-player live room, synchronized drawing and chat, 390px layout and campus walk')
   } finally {
     await browser.close()
   }

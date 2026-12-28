@@ -26,3 +26,10 @@ web.zip
 ui-design-runs/
 web/ai-service/tests/build/
 *.blend[0-9]*
+
+# Only the tree kit and its atlas are shared with the previous campus.
+web/frontend/student/public/models/campus/*
+!web/frontend/student/public/models/campus/tree-camphor.glb
+!web/frontend/student/public/models/campus/camphor.webp
+!web/frontend/student/public/models/campus/grove.webp
+!web/frontend/student/public/models/campus/CREDITS.txt

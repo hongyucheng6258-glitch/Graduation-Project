@@ -78,3 +78,4 @@ ui-design-runs/
 /web/ai-service/tests/build/
 /design-assets/campus-blender/*.blend
 *.blend[0-9]*
+/design-assets/xmut/*.blend

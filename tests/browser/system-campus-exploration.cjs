@@ -1,111 +1,53 @@
-const assert = require('node:assert/strict')
-const { readFile } = require('node:fs/promises')
 const { launchBrowser, STUDENT_WEB } = require('./system-support.cjs')
+const assert = require('node:assert/strict')
 
-async function run() {
-  const browser = await launchBrowser()
-  try {
-    const page = await browser.newPage({ hasTouch: true, viewport: { width: 1280, height: 780 } })
-    const button = (name) => page.getByRole('button', { name, exact: true })
-    const errors = []
-    const lookups = []
-    page.on('pageerror', (error) => errors.push(error.message))
-    page.on('console', (message) => {
-      if (/GL_INVALID|Shader Error/.test(message.text())) errors.push(message.text())
-    })
-    await page.addInitScript(() => {
-      localStorage.setItem('wutong-campus-comfort', 'true')
-      localStorage.setItem('campus-quality', 'balanced')
-    })
-    await page.route('**/api/ai/guide/ask', async (route) => {
-      lookups.push(route.request().url())
-      await route.abort()
-    })
-    await page.goto(STUDENT_WEB + '/campus-3d')
-    await button('开始探索').click()
-    await button('校园向导').click()
-    await page.getByLabel('向校园向导提问').fill('我想找人一起学习 Java')
-    await button('发送问题').click()
-    assert.match(await page.locator('dialog .destination').innerText(), /学习搭子/)
-    assert.deepEqual(lookups, [])
-    await button('带我过去').click()
-    await page.locator('.room-prompt').waitFor()
-    await button('座位牌').click()
-    assert.match(await page.locator('.focus-station').innerText(), /座位牌/)
-    await page.keyboard.press('Escape')
-    assert.equal(await page.locator('.focus-station').count(), 0)
-    await button('回到门口').click()
-    await button('广场').click()
-
-    await page.keyboard.press('v')
-    await page.waitForSelector('[aria-label="第三人称"][aria-pressed=true]')
-    await page.keyboard.press('b')
-    await page.waitForSelector('[aria-label="骑行"][aria-pressed=true]')
-    await page.keyboard.press('Escape')
-    await page.waitForSelector('[aria-label="骑行"][aria-pressed=false]')
-    await page.keyboard.press('p')
-    await button('放大取景').click()
-    await button('构图网格').click()
-    const [download] = await Promise.all([page.waitForEvent('download'), button('保存照片').click()])
-    const png = await readFile(await download.path())
-    assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a')
-    assert.ok(png.length > 50000)
-    await button('退出拍照').click()
-
-    await button('校园导览').click()
-    await button('跟随路标').click()
-    await page.locator('.map-room-route').filter({ hasText: '代码纠错' }).click()
-    await page.locator('.mini polyline').waitFor()
-    await button('对准路线').click()
-    await page.locator('.route-bearing').filter({ hasText: '向前' }).waitFor()
-    await button('自动走').click()
-    await button('自己走').waitFor()
-    await page.keyboard.down('w')
-    await button('自动走').waitFor()
-    await page.keyboard.up('w')
-    await button('直接到达').click()
-    await button('代码屏').click()
-    assert.match(await page.locator('.focus-station').innerText(), /代码屏/)
-    await button('回到门口').click()
-    await button('广场').click()
-    await page.setViewportSize({ width: 390, height: 844 })
-    await button('第三人称').tap()
-    await page.waitForSelector('[aria-label="第三人称"][aria-pressed=false]')
-    // Touching the figure should open the dialog once, without the follow-up click closing it.
-    const label = await button('校园向导').boundingBox()
-    await page.touchscreen.tap(label.x + label.width / 2, label.y + label.height + 76)
-    await button('结束对话').tap()
-    await button('场景设置').click()
-    await button('夜晚').click()
-    await page.getByRole('combobox', { name: '场景画质' }).selectOption('auto')
-    await page.getByRole('switch', { name: /性能监测/ }).click()
-    await button('关闭设置').click()
-    await page.locator('[data-time=night] .render-info').waitFor()
-    await button('鸟瞰').click()
-    await page.waitForFunction(() => document.querySelectorAll('.place-pin:not([hidden])').length === 8)
-    await button('校园全景').tap()
-    await page.waitForSelector('[aria-label="校园全景"][aria-pressed=true]')
-    await page.waitForFunction(() => !document.querySelector('.place-pin:not([hidden])'))
-    await button('复位鸟瞰').tap()
-    await page.waitForFunction(() => document.querySelectorAll('.place-pin:not([hidden])').length === 8)
-    await button('放大').click()
-    await button('复位鸟瞰').click()
-    await button('鸟瞰').click()
-    await button('AI 向导').click()
-    await page.getByLabel('向校园向导提问').fill('周末有什么活动？')
-    await button('发送问题').click()
-    await page.getByText('登录后可以让 AI 查询最新校园信息。').waitFor()
-    await button('结束对话').click()
-    assert.deepEqual(lookups, [])
-    assert.deepEqual(errors, [])
-    console.log(
-      'PASS: guide, facilities, avatar, bicycle, PNG capture, route takeover, settings, mobile, offline answers',
-    )
-  } finally {
-    await browser.close()
-  }
+async function check(browser) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } })
+  const errors = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext
+    window.noGraphics = true
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (window.noGraphics && type.includes('webgl')) return null
+      return get.call(this, type, ...args)
+    }
+  })
+  await page.goto(STUDENT_WEB + '/campus-3d')
+  const error = page.getByRole('alert')
+  const retry = page.getByRole('button', { name: '重新加载' })
+  const loaded = page.locator('main[data-state="walking"]')
+  await error.filter({ hasText: 'WebGL 2' }).waitFor()
+  await page.evaluate(() => {
+    window.noGraphics = false
+  })
+  await page.route('**/models/xmut/Gate.glb', (r) => r.abort(), { times: 1 })
+  await retry.click()
+  await error.filter({ hasText: '校园资源加载失败' }).waitFor()
+  await retry.click()
+  await loaded.waitFor({ timeout: 60000 })
+  await loaded.locator('canvas').evaluate((canvas) => {
+    canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext()
+  })
+  await error.filter({ hasText: '图形设备暂时中断' }).waitFor()
+  await retry.click()
+  await loaded.waitFor({ timeout: 60000 })
+  assert.equal(await page.locator('canvas').count(), 1)
+  await page.getByRole('link', { name: '返回首页' }).click()
+  await page.locator('a.hero-3d').waitFor()
+  assert.deepEqual(errors, [])
+  console.log('PASS WebGL 不可用、校门资源失败、图形上下文丢失、原地重试与退出')
 }
-run().catch((error) => {
-  console.error(error)
-  process.exitCode = 1
-})
+
+launchBrowser()
+  .then(async (browser) => {
+    try {
+      await check(browser)
+    } finally {
+      await browser.close()
+    }
+  })
+  .catch((e) => {
+    console.error(e)
+    process.exitCode = 1
+  })

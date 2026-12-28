@@ -113,11 +113,10 @@ function campusFallback(browser) {
       }
     })
     await page.goto(student + '/campus-3d')
-    await page.getByRole('button', { name: '从导览打开校园服务' }).click()
-    await page.locator('.map-zone').getByRole('button', { name: /校园活动/ }).click()
-    await page.waitForURL('**/activity')
-    await page.getByRole('heading', { name: /校园活动/ }).first().waitFor()
-    console.log('PASS WebGL 不可用时可从导览进入校园活动')
+    await page.getByRole('alert').filter({hasText:'WebGL 2'}).waitFor()
+    await page.getByRole('link', {name:'返回首页'}).click()
+    await page.locator('a.hero-3d').waitFor()
+    console.log('PASS WebGL 不可用时显示兼容性提示并可返回首页')
   })
 }
 
