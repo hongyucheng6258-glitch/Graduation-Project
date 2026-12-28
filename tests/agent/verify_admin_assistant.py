@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 import pymysql
 
-from verify_live import ROOT, call, local_config, ok, token
+from verify_live import ROOT, add_admin, add_student, call, local_config, ok, token
 
 
 def verify(base, cfg, db, browser, evidence):
@@ -20,15 +20,14 @@ def verify(base, cfg, db, browser, evidence):
     with db.cursor() as cur:
         try:
             for role in ("audit", "super"):
-                cur.execute("INSERT INTO admin(username,password,role) VALUES(%s,'unused',%s)",
-                            (f"assistant-{role}-{marker}", role))
+                add_admin(cur, f'assistant-{role}-{marker}', role)
                 admins.append(cur.lastrowid)
             db.commit()
-            reader, other = [token(cfg["JWT_SECRET"], uid, "admin") for uid in admins]
+            reader, other = [token(base, uid, "admin") for uid in admins]
             if evidence:
                 risk_url = "/api/admin/audit/pending?type=idle&riskOnly=true&pageSize=1"
                 earlier_risk_count = ok(call(base, risk_url, bearer=reader, method="GET"))["total"]
-                cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,'助手验收学生')", (f"AA{marker}",))
+                add_student(cur, f'AA{marker}', '助手验收学生')
                 author = cur.lastrowid
                 cur.execute("INSERT INTO idle_item(user_id,title,description,audit_status,status,ai_risk_level,ai_audit_reason) VALUES(%s,%s,'现场描述',0,0,2,'验收风险提示')",
                             (author, f"AuditProof{marker} 键盘"))
@@ -72,7 +71,10 @@ def verify(base, cfg, db, browser, evidence):
                 assert [turn["records"][0]["status"] for turn in restored if turn["records"]] == [1, 1]
                 print("PASS live idle audit evidence, report source, read-only state and live history hydration", flush=True)
                 return
-            student = token(cfg["JWT_SECRET"], admins[0])
+            add_student(cur, f"AA{marker}", "权限验收学生")
+            author = cur.lastrowid
+            db.commit()
+            student = token(base, author)
             counts = ok(call(base, "/api/admin/stats/pending-counts", bearer=reader, method="GET"))
             question = "目前有多少待处理举报？请查询实时待办。"
             if browser:
@@ -80,7 +82,7 @@ def verify(base, cfg, db, browser, evidence):
                 subprocess.run(["node", str(ROOT / "tests/agent/verify_admin_assistant.cjs")],
                                env={**os.environ, "CAMPUS_ADMIN_ASSISTANT_FIXTURE": json.dumps(fixture)}, timeout=100, check=True)
                 return
-            assert call(base, route + "/sessions", bearer=student, method="GET")["code"] == 403
+            assert call(base, route + "/sessions", bearer=student, method="GET")["code"] == 401
             result = ok(call(base, route + "/ask", {"question": question}, reader))
             assert result["turn"]["tool"] == "get_pending_tasks"
             assert [(task["key"], task["count"]) for task in result["turn"]["tasks"]] == [("report", counts["report"])]

@@ -9,7 +9,23 @@ export function buildLibraryFront(art, box, p, facade, wood, detailBox) {
   const light = art.mat(0xffdf9b, { emissive: 0xffba55, emissiveIntensity: 2.4 })
   const glass = art.glass(0.39, 0.87),
     upper = art.glass(0.81, 0.93)
-  const books = [0x764b38, 0x425153, 0xa48b62, 0x66584b, 0x544435]
+  // The inset shelves sit behind several layers of glass. Bake the spines
+  // into a shelf atlas instead of submitting thousands of nearly invisible boxes.
+  const bookMap = art.paint(512, 256, (ctx, w, h) => {
+    const colours = ['#865942', '#425153', '#bf995d', '#655a49', '#574637', '#53635e']
+    for (let row = 0; row < 4; row++) {
+      const edge = ((row + 1) * h) / 4
+      for (let i = 0; i < 31; i++) {
+        const x = (i * w) / 31
+        const height = 32 + ((i * 23 + row * 13) % 26)
+        ctx.fillStyle = colours[(i * 7 + row * 3) % colours.length]
+        ctx.fillRect(x, edge - height, 14, height)
+        ctx.fillStyle = '#e3cd9359'
+        ctx.fillRect(x + 2, edge - height + 6, 10, 3)
+      }
+    }
+  })
+  const shelf = art.mat(0xd2b287, { map: bookMap, alphaTest: 0.36 })
   box(inner, 0, h / 2, 6.03, w - 0.5, h - 0.28, 0.18)
   // Recess the two reading rooms behind the ground-floor posts and glazing.
   const reading = art.mat(0xffe3bf, { map: art.maps.library }, true)
@@ -46,7 +62,7 @@ export function buildLibraryFront(art, box, p, facade, wood, detailBox) {
     box(frame, 0, bottom + 0.07, 7.68, w - 0.8, 0.15, 0.19, 0, false)
     for (let i = -10; i < 10; i++) {
       const x = (i + 0.5) * bay
-      box(frame, x - bay / 2, y, 7.69, 0.088, height, 0.18, 0, false)
+      if (row || Math.abs(i) >= 2) box(frame, x - bay / 2, y, 7.69, 0.088, height, 0.18, 0, false)
       if (!row && Math.abs(x) < bay * 2) continue
       box(row ? upper : glass, x, y, 7.6, bay - 0.055, height - 0.12, 0.03, 0, false)
       box(frame, x, top - 0.99, 7.68, bay, 0.067, 0.11, 0, false)
@@ -60,20 +76,7 @@ export function buildLibraryFront(art, box, p, facade, wood, detailBox) {
       for (let j = 0; j < 5; j++) {
         const sy = bottom + 0.19 + j * 0.414
         box(wood, x, sy, 6.48, bay, 0.054, 0.49, 0, false)
-        for (let k = 0; k < 15; k++) {
-          const bh = 0.21 + ((k * 13 + i * 7 + row * 5 + j * 9 + 100) % 19) * 0.008
-          detailBox(
-            books[(k * 3 + i * 7 + j + row + 100) % books.length],
-            x - bay * 0.44 + k * 0.125,
-            sy + 0.026 + bh / 2,
-            6.59,
-            0.11,
-            bh,
-            0.17,
-            0,
-            false,
-          )
-        }
+        if (j === 0) detailBox(shelf, x, sy + 0.87, 6.65, bay - 0.1, 1.69, 0.11, 0, false)
       }
     }
   }
@@ -86,16 +89,9 @@ export function buildLibraryFront(art, box, p, facade, wood, detailBox) {
   box(art.label('图书馆 · 服务大厅', '#413b31', '#fff0ce'), 0, 2.54, 6.54, 3.87, 0.41, 0.065, 0, false)
   box(bronze, 0, 1.47, 6.78, 3.9, 0.93, 0.46, 0, false)
   box(facade, 0, 1.97, 6.78, 4.02, 0.07, 0.56, 0, false)
-  for (const side of [-1, 1]) {
-    const x = side * bay
-    for (const y of [1.04, 3.94, 4.96]) box(frame, x, y, 7.8, bay * 2, 0.11, 0.16)
-    for (const d of [-bay, 0, bay]) box(frame, x + d, 2.49, 7.8, 0.096, 3, 0.17)
-    box(art.glass(0.25), x, 2.98, 7.78, bay * 2 - 0.1, 3.94, 0.04, 0, false)
-    for (const d of [-0.14, 0.14]) box(facade, x + d, 2.29, 7.96, 0.046, 0.97, 0.09)
-  }
   box(frame, 0, 4.47, 8.56, 12.2, 0.72, 1.92)
   box(light, 0, 4.09, 8.77, 10.7, 0.035, 0.083, 0, false)
-  box(art.label('图 书 馆', '#222e32', '#fff0cf'), 0, 4.46, 9.54, 4.3, 0.63, 0.035, 0, false)
+  box(art.label('图 书 馆', '#222e32', '#fff0cf', 6.83), 0, 4.46, 9.54, 4.3, 0.63, 0.035, 0, false)
 
   // Pale limestone margins and continuous bent oak sun screens, with a glazed central atrium.
   const coping = art.tiled('stone', 7, 0.13, 0xfff6ea)

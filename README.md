@@ -173,6 +173,8 @@ docker compose @stack down
 ```powershell
 npm.cmd --prefix web/frontend/student ci
 npm.cmd --prefix web/frontend/admin ci
+npm.cmd --prefix tests/browser ci
+npm.cmd --prefix tests/browser exec -- playwright install chromium
 
 # 分别在两个终端运行
 npm.cmd --prefix web/frontend/student run dev
@@ -186,10 +188,11 @@ $runnerTests = rg --files -g '*.test.cjs' tests/browser/e2e
 node --test @frontendTests @runnerTests
 ```
 
-如未安装 Ripgrep，可用 `Get-ChildItem -Recurse -File` 收集相同测试文件。浏览器和业务验收在独立 Compose 环境运行，使用独立账号、端口和数据卷。
+如未安装 Ripgrep，可用 `Get-ChildItem -Recurse -File` 收集相同测试文件。浏览器测试默认使用 Playwright 配套的 Chromium，也可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` 指定本机浏览器。浏览器和业务验收在独立 Compose 环境运行，使用独立账号、端口和数据卷。
 
 | 测试入口 | 用途 |
 | --- | --- |
+| [ocr.cjs](./tests/browser/e2e/ocr.cjs) | 上传错题图片，在仅允许本地请求的浏览器中检查离线文字识别 |
 | [publication-pdf.cjs](./tests/browser/e2e/publication-pdf.cjs) | 隔离环境下验证四类图文发布、管理端预览、后台解析与失败重试 |
 | [home-regression.cjs](./tests/browser/e2e/home-regression.cjs) | 在隔离环境验证首页请求与收藏、今日复习、主页重试、审核刷新、举报摘要 |
 | [run-all.cjs](./tests/browser/e2e/run-all.cjs) | 登录、审核、活动、闲置、失物、社交、AI、3D 与并发等端到端回归 |

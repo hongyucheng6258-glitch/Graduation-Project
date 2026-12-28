@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 
 import pymysql
 
-from verify_live import ROOT, ask, call, cleanup_student, local_config, ok, token
+from verify_live import ROOT, add_student, ask, call, cleanup_student, local_config, ok, token
 
 
 def verify(base, cfg, db, browser):
@@ -20,15 +20,14 @@ def verify(base, cfg, db, browser):
     with db.cursor() as cur:
         try:
             for index in range(3):
-                cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,%s)",
-                            (f"{marker}{index}", f"Appointment QA {index}"))
+                add_student(cur, f'{marker}{index}', f'Appointment QA {index}')
                 users.append(cur.lastrowid)
             buyer, seller, other = users
             cur.execute("INSERT INTO idle_item(user_id,title,audit_status,status) VALUES(%s,%s,1,0)",
                         (seller, f"{marker} 键盘"))
             item_id = cur.lastrowid
             db.commit()
-            bearer, seller_token, other_token = [token(cfg["JWT_SECRET"], uid) for uid in users]
+            bearer, seller_token, other_token = [token(base, uid) for uid in users]
             question = f"找标题含 {marker} 的闲置键盘"
             if browser:
                 fixture = {"token": bearer, "question": question, "itemId": item_id, "title": f"{marker} 键盘"}

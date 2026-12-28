@@ -3,7 +3,7 @@
  * - Playwright 启动、API 封装、截图记录、结果收集
  * - 所有测试通过真实 HTTP 请求访问后端 localhost:8080，不使用 mock
  */
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const { chromium, launchBrowser } = require('../system-support.cjs');
 const path = require('path');
 const os = require('os');
 const fs = require('fs');
@@ -52,18 +52,6 @@ function unwrapList(body) {
 
 function messageMatches(messages, predicate) {
   return unwrapList({ data: messages }).find(predicate) || null;
-}
-
-/** 启动浏览器 */
-async function launchBrowser() {
-  const launchOptions = {
-    headless: true,
-    args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-web-security']
-  };
-  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) {
-    launchOptions.executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
-  }
-  return chromium.launch(launchOptions);
 }
 
 /** 学生端登录（通过 UI 操作） */

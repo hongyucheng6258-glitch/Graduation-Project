@@ -4,7 +4,7 @@ import { createWorker } from 'tesseract.js'
  * OCR 工具（第二阶段）：前端 tesseract.js 识别拍照/上传的题目图片。
  * - worker 懒加载，首次调用才初始化
  * - langPath / workerPath / corePath 全部指向本地 public/ocr/（chi_sim+eng 训练数据、
- *   worker.min.js、tesseract-core-*.wasm(.js) 均已内置），完全离线可用，无 CDN 依赖
+ *   worker.min.js 和内嵌 WASM 的 tesseract-core-*.wasm.js 均已内置），完全离线可用，无 CDN 依赖
  * - 识别失败由调用方降级为手动输入，不阻塞收录
  */
 

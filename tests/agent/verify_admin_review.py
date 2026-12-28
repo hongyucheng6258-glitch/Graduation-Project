@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import pymysql
 
-from verify_live import ROOT, call, local_config, ok, token
+from verify_live import ROOT, add_admin, add_student, call, local_config, ok, token
 
 
 def verify(base, db, cfg, browser, published_fixtures):
@@ -22,12 +22,12 @@ def verify(base, db, cfg, browser, published_fixtures):
     with db.cursor() as cur:
         try:
             for role in ("audit", "super"):
-                cur.execute("INSERT INTO admin(username,password,role) VALUES(%s,'unused',%s)", (f"{marker}{role}", role))
+                add_admin(cur, f'{marker}{role}', role)
                 admin_ids.append(cur.lastrowid)
-            cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,'审核验收学生')", (marker,))
+            add_student(cur, marker, '审核验收学生')
             student_id = cur.lastrowid
             db.commit()
-            student = token(cfg["JWT_SECRET"], student_id)
+            student = token(base, student_id)
             for suffix in ("keyboard", "mouse"):
                 if published_fixtures:
                     form = {"title": marker + suffix, "description": "成色九成新，校外领取方式待核对"}
@@ -39,7 +39,7 @@ def verify(base, db, cfg, browser, published_fixtures):
                                 (student_id, f"{marker}{suffix}"))
                     item_ids.append(cur.lastrowid)
             db.commit()
-            first, second = [token(cfg["JWT_SECRET"], uid, "admin") for uid in admin_ids]
+            first, second = [token(base, uid, "admin") for uid in admin_ids]
             item = item_ids[0]
             question = f"查找待审核闲置，标题关键词只用 {marker}keyboard。"
             if browser:
@@ -67,7 +67,7 @@ def verify(base, db, cfg, browser, published_fixtures):
             def confirm(card, bearer):
                 return call(base, f'{path}/reviews/{card["id"]}/confirm', bearer=bearer)
 
-            assert call(base, prepare_path, {"sessionId": a, "itemId": str(item), "decision": "PASS"}, student)["code"] == 403
+            assert call(base, prepare_path, {"sessionId": a, "itemId": str(item), "decision": "PASS"}, student)["code"] == 401
             assert call(base, prepare_path, {"sessionId": a, "itemId": str(item_ids[1]), "decision": "PASS"}, first)["code"] == 404
             assert call(base, prepare_path, {"sessionId": a, "itemId": str(item), "decision": "PASS"}, second)["code"] == 404
             stale = prepare(first, a)

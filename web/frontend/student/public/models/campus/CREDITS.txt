@@ -16,3 +16,43 @@ Casual Walker      https://tevy.dev/models/casual-walker
 许可  CC0 1.0 Universal
       https://creativecommons.org/publicdomain/zero/1.0/
 纹理转为 WebP，场景内调整了尺寸、材质、颜色和动作播放。
+远景树木图集 grove.webp 由上述两种树木模型在不同视角下渲染生成。
+
+梧桐广场 Blender 模型
+wutong.glb、tree-court.glb、library-hall.glb、study-kit.glb
+几何源文件与建模脚本位于 design-assets/campus-blender/。
+主树复用了上方 Plane Tree 的树皮与叶片纹理（CC0），人物配饰挂接在原有角色的骨骼上。
+
+校园建筑群 Blender 模型
+campus-union.glb、campus-study.glb、campus-life.glb、campus-office.glb
+campus-garden.glb、campus-style.glb
+四栋建筑、园林植被和人物配饰由本项目建模，源文件位于 design-assets/campus-blender/校园建筑群.blend。
+湖岸倒影贴图 shore.webp 通过 bake-shore.cjs 在本项目的校园场景中渲染生成，使用了上述树木模型。
+
+人物与林荫 Blender 模型
+people-student.glb、people-denim.glb、people-cream.glb
+分别改编自 vinish.dev 的 Man with Backpack、Woman in Denim Jacket、Woman in Oversized Sweater。
+来源  https://vinish.dev/free-3d-models/casual-people
+许可  CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+沿用原作的服装基础网格和骨架结构，重新制作面部、发型和双手，调整服饰褶皱、顶点颜色和蒙皮。
+
+tree-plane.glb、tree-camphor.glb、tree-ginkgo.glb
+树木几何由本项目制作，梧桐复用 tevy.dev 的 Plane Tree 树皮与叶片纹理（CC0）。
+camphor.webp 和 ginkgo.webp 由 leaf-atlas.cjs 绘制。工程位于 design-assets/campus-blender/人物与林荫.blend。
+
+校园人物与动作 Blender 模型
+cast-student.glb、cast-denim.glb、cast-cream.glb 和对应的 -mid.glb 中景版本
+分别改编自 vinish.dev 的 Man with Backpack、Woman in Denim Jacket、Woman in Oversized Sweater。
+来源  https://vinish.dev/free-3d-models/casual-people
+许可  CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+沿用原作服装基础网格和骨架结构，调整领口和蒙皮，重建五官和发束，增加手指骨骼、表情形态键、挥手动作和中景轻量模型。
+源文件位于 design-assets/campus-blender/校园人物与动作.blend。
+
+光影与服饰 Blender 模型
+atelier-student.glb、atelier-denim.glb、atelier-cream.glb 及对应的 -mid.glb
+分别改编自 vinish.dev 的 Man with Backpack、Woman in Denim Jacket、Woman in Oversized Sweater。
+来源  https://vinish.dev/free-3d-models/casual-people
+许可  CC BY 4.0  https://creativecommons.org/licenses/by/4.0/
+在第四期人物的基础上，每套骨架制作四种脸型、发型、衣物剪裁和褶皱，加入服饰细节、遮蔽和变形键。
+relief.ktx2 由本项目的 textile.py 烘焙，包含皮肤、针织、斜纹和细棉布的微表面信息。
+源文件位于 design-assets/campus-blender/光影与服饰.blend。

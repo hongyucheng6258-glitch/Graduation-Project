@@ -70,7 +70,7 @@ async function run(browser, request, ctx) {
     if (await fullscreenButton.count() === 0) throw new Error('未找到全屏按钮');
     await fullscreenButton.click();
     const fullscreenFrame = page.locator('.campus3d-frame.scene-expanded');
-    const exitButton = page.locator('.campus3d-frame .scene-bottomline').getByRole('button', { name: /退出全屏/ });
+    const exitButton = fullscreenFrame.getByRole('button', { name: '退出全屏', exact: true });
     await fullscreenFrame.waitFor({ state: 'visible', timeout: 10000 });
     await exitButton.click();
     await fullscreenFrame.waitFor({ state: 'hidden', timeout: 10000 });

@@ -65,7 +65,7 @@ Docker 使用 BAAI bge-small-zh-v1.5 的量化 ONNX 版本，输出 512 维向�
 | 5. 报名确认 | `actions` 阶段验证确认前无报名、过期和下架拒绝、账号隔离、并发确认幂等。 |
 | 6. 浏览器 | `browser` 阶段从页面完成确认、PDF 上传和引用打开，刷新检查卡片和引用，并检查另一账号及管理端运行记录。 |
 
-从项目根目录运行 API 或浏览器验收。Python 需要 `pymysql`，浏览器阶段还需要 Playwright 和 Chromium。脚本默认走本机开发端口。验证独立 Docker 环境时，通过 `--base`、`CAMPUS_STUDENT_URL` 和 `CAMPUS_ADMIN_URL` 指定该环境的回环地址，并让脚本连接同一环境的 MySQL 测试库。
+从项目根目录运行 API 或浏览器验收。Python 需要 `pymysql` 和 `bcrypt`，浏览器阶段还需要 Playwright 和 Chromium。请在关闭图形验证码的隔离环境中执行。脚本为临时账号生成随机密码，通过登录接口取得 Sa-Token 会话。脚本默认走本机开发端口。验证独立 Docker 环境时，通过 `--base`、`CAMPUS_STUDENT_URL` 和 `CAMPUS_ADMIN_URL` 指定该环境的回环地址，并让脚本连接同一环境的 MySQL 测试库。
 
 ```powershell
 python -X utf8 tests/agent/verify_live.py --stage tools --base http://127.0.0.1:8080

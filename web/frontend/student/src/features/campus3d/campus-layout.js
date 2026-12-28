@@ -67,6 +67,31 @@ export function offset(p, right, out) {
     s = Math.sin(p.angle)
   return { x: p.x + c * right + s * out, z: p.z - s * right + c * out }
 }
+// Lamps, planting meshes and collisions share the same courtyard centres.
+export const planters = [
+  [-12, 14],
+  [10.65, 13.68],
+  [-10.9, -11.6],
+  [13, -12],
+  [13, 24],
+  [-12, 25],
+  [14, 40],
+  [-15, -30],
+  [20, -24],
+]
+
+// Table, chair and actor locations use the same local coordinates as the Blender terrace.
+export const terrace = [
+  [10.97, 10.64],
+  [14.39, 10.37],
+].map(([x, z], table) => {
+  const p = placeFor('union')
+  const chairs = [0, 1, 2].map((index) => {
+    const a = (index * 2 * Math.PI) / 3 + table * 0.58
+    return { ...offset(p, x + Math.sin(a) * 0.919, z + Math.cos(a) * 0.919), yaw: -p.angle - a }
+  })
+  return { ...offset(p, x, z), chairs }
+})
 export function approach(p) {
   return offset(p, 0, p.width ? 13 : p.id === 'lake' ? 18 : p.id === 'field' ? 17 : 6)
 }
@@ -77,6 +102,24 @@ export function locationAt(point) {
   if (distance(point, placeFor('lake')) < 21) return placeFor('lake')
   if (point.x < -32 && point.z < -27) return placeFor('field')
   return places[0]
+}
+
+// Height of the seven entrance treads. Smooth the eye height between adjoining steps.
+export function groundHeight(x, z) {
+  // The wooden deck is 13.6 cm above the site datum. Blend at the outer lip.
+  const radiusSquared = (x + 34) ** 2 + (z - 34) ** 2
+  if (radiusSquared < 19.45 ** 2) return 0.086 * Math.min(1, (19.45 - Math.sqrt(radiusSquared)) / 0.48)
+  for (const b of buildings) {
+    const dx = x - b.x,
+      dz = z - b.z
+    if (Math.abs(dx) > 18 || Math.abs(dz) > 18) continue
+    const c = Math.cos(b.angle),
+      s = Math.sin(b.angle)
+    const front = dx * s + dz * c
+    if (front > 8 && front < 12.2 && Math.abs(dx * c - dz * s) < 8.4)
+      return Math.min(0.96, (12.2 - front) * (0.14 / 0.365))
+  }
+  return 0
 }
 
 export function createGround() {
@@ -92,7 +135,8 @@ export function createGround() {
         dz = z - b.z
       const across = Math.abs(dx * b.c - dz * b.s),
         front = dx * b.s + dz * b.c
-      if (across < b.width / 2 + 0.85 && front > -8.7 && front < (across < 8.7 ? 11.8 : 9)) return false
+      if (across < b.width / 2 + 0.85 && front > -8.7 && front < 9) return false
+      if (across >= 8.4 && across < 9.2 && front >= 9 && front < 12.1) return false
     }
     for (const o of disks) if ((x - o.x) ** 2 + (z - o.z) ** 2 < o.r * o.r) return false
     return true

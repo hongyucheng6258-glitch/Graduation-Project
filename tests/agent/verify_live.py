@@ -3,8 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import base64
-import hashlib
-import hmac
+import secrets
 import json
 import os
 import subprocess
@@ -16,6 +15,7 @@ from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 import uuid
 
+import bcrypt
 import pymysql
 
 
@@ -31,14 +31,30 @@ def local_config():
     return {**values, **os.environ}
 
 
-def token(secret, uid, role="student"):
-    def encode(data):
-        return base64.urlsafe_b64encode(data).rstrip(b"=")
+# Only accounts created in this process can be used for fixture logins.
+_accounts = {}
 
-    now = int(time.time())
-    claims = {"uid": uid, "role": role, "iat": now, "exp": now + 600, "iat_ms": now * 1000}
-    body = encode(b'{"alg":"HS256","typ":"JWT"}') + b"." + encode(json.dumps(claims).encode())
-    return (body + b"." + encode(hmac.digest(secret.encode(), body, hashlib.sha256))).decode()
+
+def add_student(cur, student_no, nickname):
+    password = secrets.token_hex(16)
+    cur.execute("INSERT INTO user(student_no,nickname,password) VALUES(%s,%s,%s)",
+                (student_no, nickname, bcrypt.hashpw(password.encode(), bcrypt.gensalt())))
+    _accounts["student", cur.lastrowid] = (student_no, password)
+
+
+def add_admin(cur, username, role):
+    password = secrets.token_hex(16)
+    cur.execute("INSERT INTO admin(username,password,role) VALUES(%s,%s,%s)",
+                (username, bcrypt.hashpw(password.encode(), bcrypt.gensalt()), role))
+    _accounts["admin", cur.lastrowid] = (username, password)
+
+
+def token(base, uid, role="student"):
+    name, password = _accounts[role, uid]
+    if role == "admin":
+        return ok(call(base, "/api/admin/auth/login", {"username": name, "password": password}))["token"]
+    return ok(call(base, "/api/auth/login", {"studentNo": name, "password": password,
+                                             "captchaId": "isolated-test", "captchaCode": "isolated-test"}))["token"]
 
 
 def call(base, path, body=None, bearer=None, method="POST", content_type="application/json"):
@@ -76,8 +92,7 @@ def verify_read_only(base, cfg, db):
     with db.cursor() as cur:
         try:
             for index in range(2):
-                cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,%s)",
-                            (f"AG{suffix}{index}", f"Agent Test {index}"))
+                add_student(cur, f'AG{suffix}{index}', f'Agent Test {index}')
                 users.append(cur.lastrowid)
             start = datetime.now() + timedelta(days=1)
             cur.execute(
@@ -91,7 +106,7 @@ def verify_read_only(base, cfg, db):
                         (activity, users[0]))
             db.commit()
 
-            bearer_a, bearer_b = [token(cfg["JWT_SECRET"], uid) for uid in users]
+            bearer_a, bearer_b = [token(base, uid) for uid in users]
             assert call(base, "/api/ai/agent/ask", {"question": "我报了什么？"})["code"] == 401
             print("PASS anonymous request rejected", flush=True)
             ask(base, bearer_a, "我报名了哪些活动？请保留活动的原始标题。", "get_my_signups", title)
@@ -164,11 +179,10 @@ def verify_rag(base, cfg, db):
     with db.cursor() as cur:
         try:
             for index in range(2):
-                cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,%s)",
-                            (f"AG{suffix}{index}", f"Agent RAG {index}"))
+                add_student(cur, f'AG{suffix}{index}', f'Agent RAG {index}')
                 users.append(cur.lastrowid)
             db.commit()
-            owner, visitor = [token(cfg["JWT_SECRET"], uid) for uid in users]
+            owner, visitor = [token(base, uid) for uid in users]
             boundary = "CampusRag" + suffix
             data = (
                 f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="rag-fixture.pdf"\r\n'
@@ -248,11 +262,11 @@ def verify_combined(base, cfg, db):
             cur.execute("SELECT version_id FROM agent_prompt_active WHERE scene='campus_agent'")
             row = cur.fetchone()
             current_prompt = row[0] if row else 0
-            cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,'Agent Combo')", ("AG" + suffix,))
+            add_student(cur, 'AG' + suffix, 'Agent Combo')
             student = cur.lastrowid
-            cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,'Agent Other')", ("AV" + suffix,))
+            add_student(cur, 'AV' + suffix, 'Agent Other')
             visitor = cur.lastrowid
-            cur.execute("INSERT INTO admin(username,password,role) VALUES(%s,'unused','super')", ("agent-" + suffix,))
+            add_admin(cur, 'agent-' + suffix, 'super')
             admin = cur.lastrowid
             start = datetime.now() + timedelta(days=1)
             cur.execute("""
@@ -261,8 +275,8 @@ def verify_combined(base, cfg, db):
                 """, (visitor, title, location, start, start + timedelta(hours=1)))
             activity = cur.lastrowid
             db.commit()
-            bearer = token(cfg["JWT_SECRET"], student)
-            admin_bearer = token(cfg["JWT_SECRET"], admin, "admin")
+            bearer = token(base, student)
+            admin_bearer = token(base, admin, "admin")
             boundary = "AgentPublic" + suffix
             data = (
                 f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="campus-handbook.pdf"\r\n'
@@ -298,7 +312,7 @@ def verify_combined(base, cfg, db):
             ask(base, bearer, "请重新查询刚才找到的那场活动，最新地点是什么？请原样回复地点。",
                 "get_activity_detail", updated_location, session)
             foreign = call(base, "/api/ai/agent/ask", {"question": "继续", "sessionId": session},
-                           token(cfg["JWT_SECRET"], visitor))
+                           token(base, visitor))
             assert foreign["code"] == 404
             print("PASS follow-up with persisted activity ID and private session", flush=True)
             ok(call(base, f"{prompt}/{current_prompt}", bearer=admin_bearer, method="PUT"))
@@ -329,9 +343,9 @@ def verify_actions(base, cfg, db):
     student = other = activity = None
     with db.cursor() as cur:
         try:
-            cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,'Signup Actor')", ("SA" + suffix,))
+            add_student(cur, 'SA' + suffix, 'Signup Actor')
             student = cur.lastrowid
-            cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,'Signup Owner')", ("SO" + suffix,))
+            add_student(cur, 'SO' + suffix, 'Signup Owner')
             other = cur.lastrowid
             start = datetime.now() + timedelta(days=1)
             cur.execute("""
@@ -340,7 +354,7 @@ def verify_actions(base, cfg, db):
                 """, (other, title, start, start + timedelta(hours=1)))
             activity = cur.lastrowid
             db.commit()
-            bearer = token(cfg["JWT_SECRET"], student)
+            bearer = token(base, student)
             result = ask(base, bearer, f"我要报名活动 ID {activity}，请生成报名确认卡。", "prepare_activity_signup")
             card = result["actions"][0]
             assert card["activityId"] == activity and card["activityTitle"] == title
@@ -349,7 +363,7 @@ def verify_actions(base, cfg, db):
             db.commit()
             print("PASS model prepared card without writing enrollment", flush=True)
             route = f'/api/ai/agent/actions/{card["id"]}/confirm'
-            assert call(base, route, bearer=token(cfg["JWT_SECRET"], other))["code"] == 404
+            assert call(base, route, bearer=token(base, other))["code"] == 404
             assert call(base, route)["code"] == 401
             cur.execute("UPDATE agent_action SET expires_at=DATE_SUB(NOW(),INTERVAL 1 MINUTE) WHERE id=%s", (card["id"],))
             db.commit()
@@ -403,12 +417,12 @@ def verify_browser(base, cfg, db, script):
     with db.cursor() as cur:
         try:
             for code, nickname in (("BS", "Browser Student"), ("BV", "Browser Visitor")):
-                cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,%s)", (code + suffix, nickname))
+                add_student(cur, code + suffix, nickname)
                 if code == "BS":
                     student = cur.lastrowid
                 else:
                     visitor = cur.lastrowid
-            cur.execute("INSERT INTO admin(username,password,role) VALUES(%s,'unused','super')", ("browser-" + suffix,))
+            add_admin(cur, 'browser-' + suffix, 'super')
             admin = cur.lastrowid
             cur.execute("""
                 INSERT INTO activity(user_id,title,location,start_time,end_time,audit_status,max_members)
@@ -430,7 +444,7 @@ def verify_browser(base, cfg, db, script):
                 cur.execute("INSERT INTO ai_call_log(user_id,scene,model,prompt_tokens,completion_tokens,cost_ms,status) "
                             "VALUES(%s,'chat',%s,32,16,200,0)", (student, model_name))
             if script == "verify_prototype_community.cjs":
-                cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,'备用同学')", ("BC" + suffix,))
+                add_student(cur, 'BC' + suffix, '备用同学')
                 spare = cur.lastrowid
                 cur.execute("INSERT INTO lost_found(user_id,type,title,location,audit_status) VALUES(%s,1,%s,'图书馆',1)",
                             (visitor, lost_title))
@@ -452,9 +466,9 @@ def verify_browser(base, cfg, db, script):
                 wrong = cur.lastrowid
             db.commit()
             fixture = {
-                "studentToken": token(cfg["JWT_SECRET"], student),
-                "visitorToken": token(cfg["JWT_SECRET"], visitor),
-                "adminToken": token(cfg["JWT_SECRET"], admin, "admin"),
+                "studentToken": token(base, student),
+                "visitorToken": token(base, visitor),
+                "adminToken": token(base, admin, "admin"),
                 "studentId": student, "studentNo": "BS" + suffix, "visitorId": visitor, "activityId": activity, "activityTitle": title, "identifier": identifier,
                 "pdf": base64.b64encode(pdf_bytes(identifier)).decode(),
             }
@@ -475,7 +489,7 @@ def verify_browser(base, cfg, db, script):
             if student:
                 cur.execute("SELECT id FROM kb_document WHERE owner_id=%s AND state NOT IN ('DELETED','PURGED')", (student,))
                 for (doc_id,) in cur.fetchall():
-                    call(base, f"/api/ai/knowledge/{doc_id}", bearer=token(cfg["JWT_SECRET"], student), method="DELETE")
+                    call(base, f"/api/ai/knowledge/{doc_id}", bearer=token(base, student), method="DELETE")
                 cur.execute("DELETE FROM pdf_document WHERE user_id=%s", (student,))
             if activity:
                 cur.execute("DELETE FROM activity_member WHERE activity_id=%s", (activity,))

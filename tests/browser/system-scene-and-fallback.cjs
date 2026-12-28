@@ -170,12 +170,13 @@ async function closeRoom(page) {
       }
       await page.locator('canvas.campus-canvas').waitFor();
       assert.equal(await canvasCount(), 1, `第 ${cycle} 次进入应只有 1 个 canvas`);
-      // 三档画质切换 + 视口缩放，均不得报错。
-      for (const quality of ['low', 'balanced', 'high']) {
+      await page.getByRole('button', { name: '场景设置' }).click();
+      for (const quality of ['low', 'balanced', 'high', 'ultra', 'auto']) {
         await page.getByRole('combobox', { name: '场景画质' }).selectOption(quality);
         await page.setViewportSize({ width: quality === 'low' ? 1280 : 1440, height: quality === 'low' ? 800 : 1000 });
         await page.waitForTimeout(120);
       }
+      await page.getByRole('button', { name: '关闭设置' }).click();
       // SPA 内退出（不刷新页面），触发 onBeforeUnmount 销毁。
       await page.getByRole('button', { name: '返回学生端' }).click();
       await page.waitForTimeout(300);
@@ -185,7 +186,7 @@ async function closeRoom(page) {
     const gl = await page.evaluate(() => window.__gl);
     assert.equal(gl.created, 3, `3 次进入应只创建 3 个 WebGL 上下文，实际 ${gl.created}`);
     assert.equal(gl.lost, 3, `3 次退出应释放 3 个 WebGL 上下文，实际 ${gl.lost}`);
-    passed.push('重复进出 3D 不累积 canvas/WebGL 上下文；三档画质与窗口缩放正常');
+    passed.push('重复进出 3D 不累积 canvas/WebGL 上下文；自动与四档画质、窗口缩放正常');
     assert.deepEqual(errors, []);
     await page.close();
   }

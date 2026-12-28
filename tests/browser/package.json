@@ -1,0 +1,11 @@
+{
+  "name": "campus-browser-tests",
+  "private": true,
+  "scripts": {
+    "test": "node --test e2e/*.test.cjs",
+    "test:e2e": "node e2e/run-all.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.1"
+  }
+}

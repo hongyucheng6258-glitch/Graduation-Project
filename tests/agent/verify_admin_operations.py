@@ -12,7 +12,7 @@ import uuid
 
 import pymysql
 
-from verify_live import ROOT, call, local_config, ok, pdf_bytes, token
+from verify_live import ROOT, add_admin, add_student, call, local_config, ok, pdf_bytes, token
 
 
 def verify(base, cfg, db, rag, browser):
@@ -24,13 +24,13 @@ def verify(base, cfg, db, rag, browser):
     with db.cursor() as cur:
         try:
             for role in ("super", "audit"):
-                cur.execute("INSERT INTO admin(username,password,role) VALUES(%s,'unused',%s)", (marker + role, role))
+                add_admin(cur, marker + role, role)
                 admins.append(cur.lastrowid)
-            cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,'管理端验收学生')", (marker,))
+            add_student(cur, marker, '管理端验收学生')
             student_id = cur.lastrowid
             db.commit()
-            manager, auditor = [token(cfg["JWT_SECRET"], uid, "admin") for uid in admins]
-            student = token(cfg["JWT_SECRET"], student_id)
+            manager, auditor = [token(base, uid, "admin") for uid in admins]
+            student = token(base, student_id)
             if browser:
                 cur.execute("INSERT INTO agent_run(user_id,prompt_version,model_name,tools,elapsed_ms,status) VALUES(%s,0,'qa',%s,42,'FAILED')",
                             (student_id, marker))
@@ -94,7 +94,7 @@ def verify(base, cfg, db, rag, browser):
             source = next(citation for citation in result["citations"] if citation["documentId"] == rule_id)
             assert source["page"] == 2 and source["version"]
             file_path = f'{rule}/{rule_id}/file?version={source["version"]}'
-            assert call(base, file_path, bearer=student, method="GET")["code"] == 403
+            assert call(base, file_path, bearer=student, method="GET")["code"] == 401
             with urlopen(Request(base + file_path, headers={"Authorization": "Bearer " + auditor}), timeout=10) as response:
                 content_type = response.headers["Content-Type"]
                 if not content_type.startswith("application/pdf"):

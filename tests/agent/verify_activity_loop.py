@@ -11,7 +11,7 @@ from urllib.parse import urlsplit
 
 import pymysql
 
-from verify_live import ROOT, ask, call, local_config, ok, token
+from verify_live import ROOT, add_admin, add_student, ask, call, local_config, ok, token
 
 
 def verify(base, cfg, db, review, browser):
@@ -19,10 +19,10 @@ def verify(base, cfg, db, review, browser):
     with db.cursor() as cur:
         students = []
         for suffix in ('Owner', 'Other'):
-            cur.execute('INSERT INTO user(student_no,nickname) VALUES(%s,%s)', (marker[-8:] + suffix, suffix))
+            add_student(cur, marker[-8:] + suffix, suffix)
             students.append(cur.lastrowid)
         db.commit()
-        student, other = [token(cfg['JWT_SECRET'], uid) for uid in students]
+        student, other = [token(base, uid) for uid in students]
         no_details = ok(call(base, '/api/ai/agent/ask', {'question': '帮我发布一个校园活动。'}, student))
         assert not no_details.get('activityDrafts'), 'A vague request created a draft'
         print('PASS incomplete request does not create an invented activity draft', flush=True)
@@ -40,9 +40,9 @@ def verify(base, cfg, db, review, browser):
             fixture = {**form, 'studentToken': student, 'question': question, 'originalTitle': form['title'],
                        'editedTitle': form['title'] + ' 浏览器核对'}
             if review:
-                cur.execute("INSERT INTO admin(username,password,role) VALUES(%s,'unused','audit')", (marker,))
-                fixture['adminToken'] = token(cfg['JWT_SECRET'], cur.lastrowid, 'admin')
+                add_admin(cur, marker, 'audit')
                 db.commit()
+                fixture['adminToken'] = token(base, cur.lastrowid, 'admin')
             subprocess.run(['node', str(ROOT / 'tests/agent/verify_activity_loop.cjs')],
                            env={**os.environ, 'CAMPUS_ACTIVITY_FIXTURE': json.dumps(fixture)}, check=True, timeout=130)
             cur.execute('SELECT id,title,audit_status FROM activity WHERE user_id=%s', (students[0],))
@@ -102,8 +102,9 @@ def verify(base, cfg, db, review, browser):
 
 def verify_review(base, cfg, db, marker, student_id, student, activity_id, activity_form, history_path):
     with db.cursor() as cur:
-        cur.execute("INSERT INTO admin(username,password,role) VALUES(%s,'unused','audit')", (marker,))
-        admin = token(cfg['JWT_SECRET'], cur.lastrowid, 'admin')
+        add_admin(cur, marker, 'audit')
+        db.commit()
+        admin = token(base, cur.lastrowid, 'admin')
         cur.execute('SELECT audit_status FROM activity WHERE id=%s', (activity_id,))
         assert cur.fetchone()[0] == 0, 'Use isolated database with default content rules'
         db.commit()

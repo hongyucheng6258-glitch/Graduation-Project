@@ -18,7 +18,7 @@ async function browserStudent(browser, token) {
   const page = await context.newPage()
   const capabilities = page.waitForResponse((response) => response.url().endsWith('/ai/agent/capabilities'))
   await page.goto(`${studentUrl}/ai/chat`)
-  assert.deepEqual(await jsonResponse(await capabilities), { enabled: true, ragEnabled: true })
+  assert.deepEqual(await jsonResponse(await capabilities), { enabled: true, ragEnabled: true, faqEnabled: true })
   return { context, page }
 }
 

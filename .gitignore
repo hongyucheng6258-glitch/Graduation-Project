@@ -72,3 +72,9 @@ overview.md
 
 # 本地 UI 设计回归产物（截图 / 生成的 JSON 与 HTML），不入库
 ui-design-runs/
+
+# Rebuildable local assets and archives
+/web.zip
+/web/ai-service/tests/build/
+/design-assets/campus-blender/*.blend
+*.blend[0-9]*

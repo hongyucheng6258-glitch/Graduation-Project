@@ -28,8 +28,11 @@ async function main() {
     await title.waitFor()
     assert.equal(await title.inputValue(), draft.title)
     await title.fill(fixture.title)
-    const upload = page.waitForResponse((res) => res.url().endsWith('/api/upload/image'))
-    await page.locator('input[type=file]').setInputFiles({
+    const upload = page.waitForResponse((res) => {
+      const url = new URL(res.url())
+      return url.pathname === '/api/upload/image' && url.searchParams.get('reference') === 'true'
+    })
+    await page.locator('.upload-img input[type=file]').setInputFiles({
       name: 'idle.png', mimeType: 'image/png',
       buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+X2ioAAAAASUVORK5CYII=', 'base64')
     })
@@ -50,4 +53,4 @@ async function main() {
   }
 }
 
-main().catch((error) => { console.error(error.message); process.exitCode = 1 })
+main().catch((error) => { console.error(error.stack); process.exitCode = 1 })

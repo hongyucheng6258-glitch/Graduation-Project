@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 import pymysql
 
-from verify_live import ROOT, ask, call, cleanup_student, local_config, ok, token
+from verify_live import ROOT, add_student, ask, call, cleanup_student, local_config, ok, token
 
 
 def verify(base, cfg, db, browser):
@@ -19,8 +19,7 @@ def verify(base, cfg, db, browser):
     with db.cursor() as cur:
         try:
             for index in range(2):
-                cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,%s)",
-                            (f"{marker}{index}", f"Campus Resource QA {index}"))
+                add_student(cur, f'{marker}{index}', f'Campus Resource QA {index}')
                 users.append(cur.lastrowid)
             reader, author = users
             fixture = []
@@ -38,7 +37,7 @@ def verify(base, cfg, db, browser):
                 if audit == 1:
                     fixture.append({"kind": "qa", "id": cur.lastrowid, "question": f"查校园互助问答里标题含 {marker} 的选课问题。", "path": f"/qa/detail/{cur.lastrowid}"})
             db.commit()
-            bearer = token(cfg["JWT_SECRET"], reader)
+            bearer = token(base, reader)
             if browser:
                 subprocess.run(["node", str(ROOT / "tests/agent/verify_campus_resources.cjs")],
                                env={**os.environ, "CAMPUS_RESOURCE_FIXTURE": json.dumps({"token": bearer, "rows": fixture})},

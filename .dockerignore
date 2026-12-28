@@ -22,3 +22,7 @@ database-backups/
 .local-browser
 *.log
 design-assets
+web.zip
+ui-design-runs/
+web/ai-service/tests/build/
+*.blend[0-9]*

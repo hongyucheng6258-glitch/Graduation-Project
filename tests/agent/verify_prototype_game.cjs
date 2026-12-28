@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict')
-const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright')
+const { launchBrowser } = require('../browser/system-support.cjs')
 
 const fixture = JSON.parse(process.env.CAMPUS_BROWSER_FIXTURE)
 const base = process.env.CAMPUS_STUDENT_URL || 'http://127.0.0.1:5173'
@@ -16,10 +16,7 @@ async function signIn(browser, id, token, width) {
 }
 
 async function main() {
-  const browser = await chromium.launch({
-    headless: true, executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,
-    args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  })
+  const browser = await launchBrowser()
   try {
     const host = await signIn(browser, fixture.studentId, fixture.studentToken, 1440)
     const guest = await signIn(browser, fixture.visitorId, fixture.visitorToken, 390)
@@ -70,8 +67,7 @@ async function main() {
     await host.getByText(message, { exact: true }).waitFor()
 
     await host.goto(base + '/campus-3d')
-    await host.getByRole('button', { name: /开始探索/ }).waitFor({ timeout: 35000 })
-    await host.getByRole('button', { name: /开始探索/ }).click()
+    await host.getByRole('button', { name: /开始探索/ }).click({ timeout: 35000 })
     await host.locator('.scene-canvas canvas').waitFor()
     await host.getByRole('button', { name: '校园导览', exact: true }).click({ timeout: 35000 })
     await host.locator('.map-zone').first().waitFor()

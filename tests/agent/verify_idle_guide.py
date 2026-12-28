@@ -9,7 +9,7 @@ from urllib.parse import urlsplit
 
 import pymysql
 
-from verify_live import ROOT, ask, call, cleanup_student, local_config, ok, token
+from verify_live import ROOT, add_student, ask, call, cleanup_student, local_config, ok, token
 
 
 def verify(base, cfg, db, browser):
@@ -19,8 +19,7 @@ def verify(base, cfg, db, browser):
     with db.cursor() as cur:
         try:
             for index in range(2):
-                cur.execute("INSERT INTO user(student_no,nickname) VALUES(%s,%s)",
-                            (f"IG{suffix}{index}", f"Guide Test {index}"))
+                add_student(cur, f'IG{suffix}{index}', f'Guide Test {index}')
                 users.append(cur.lastrowid)
             buyer, seller = users
             for variant, audit, status, exchange in (
@@ -38,7 +37,7 @@ def verify(base, cfg, db, browser):
                 items.append(cur.lastrowid)
             db.commit()
             first, second = items[1], items[0]
-            bearer = token(cfg["JWT_SECRET"], buyer)
+            bearer = token(base, buyer)
             question = f"请搜索标题关键词为 {marker}、期望换物包含编程书的校园闲置。按查询结果的顺序给我。"
             if browser:
                 fixture = {"token": bearer, "question": question, "itemId": first, "title": marker + "无线键盘"}
@@ -69,7 +68,7 @@ def verify(base, cfg, db, browser):
             print("PASS ordinal follow-up uses fresh detail and the original cards restore", flush=True)
             foreign = call(base, "/api/ai/agent/ask",
                            {"question": "请查看第二个", "sessionId": result["sessionId"]},
-                           token(cfg["JWT_SECRET"], seller))
+                           token(base, seller))
             assert foreign["code"] == 404
             print("PASS another account cannot reuse the search session", flush=True)
         finally:

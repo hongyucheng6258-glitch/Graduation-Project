@@ -1,3 +1,10 @@
+export const DAYPARTS = [
+  { id: 'dawn', name: '清晨', icon: 'dusk' },
+  { id: 'day', name: '白天', icon: 'sun' },
+  { id: 'dusk', name: '黄昏', icon: 'dusk' },
+  { id: 'night', name: '夜晚', icon: 'moon' },
+]
+
 export const GROUPS = [
  {id:'hub',name:'校园总览',color:'#2864ea',description:'一站连接你的校园生活'},
  {id:'service',name:'校园服务',color:'#2864ea',description:'生活中的小事，在这里解决'},
@@ -54,6 +61,16 @@ export const ROOM_PROFILES = {
 const DEFAULT_ROOM_PROFILE = { type: '校园服务空间', prompt: '点击服务台打开对应服务内容', facilities: ['服务台', '信息屏', '资料架'] };
 export function getRoomProfile(id) { return ROOM_PROFILES[id] || DEFAULT_ROOM_PROFILE; }
 const paths={
+camera:'<path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/>',
+bike:'<circle cx="5" cy="16" r="4"/><circle cx="19" cy="16" r="4"/><path d="m5 16 5-8 4 8H5m9 0 3-7m2 7-3-12h-3M7 7h5"/>',
+profile:'<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2"/>',
+walk:'<circle cx="13" cy="4" r="1.8"/><path d="m5 21 5-6 1-6-4 2-2 4m7-7 3 4 4 1m-8 1 5 3 1 5"/>',
+dusk:'<path d="M2 17h20M6 21h12M12 3v4M3 9l2 2m16-2-2 2M6 17a6 6 0 0 1 12 0"/>',
+tune:'<path d="M3 7h5m4 0h9M3 17h9m4 0h5"/><circle cx="10" cy="7" r="2.4"/><circle cx="14" cy="17" r="2.4"/>',
+reset:'<path d="M3 11a9 9 0 1 1 2 7M3 4v7h7"/>',
+minus:'<path d="M4 12h16"/>',
+trail:'<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h10a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h10"/>',
+
 home:'<path d="m3 10 9-7 9 7v11h-7v-7h-4v7H3Z"/>',
 calendar:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-13 4h2m4 0h2m-8 3h2"/>',
 bag:'<path d="M5 7h14l2 14H3L5 7Z"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/>',
