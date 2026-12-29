@@ -43,6 +43,13 @@
       rel="noopener noreferrer"
       >© OpenStreetMap 贡献者</a
     >
+    <FrameMeter
+      v-if="route.query.measure === '1' && (state === 'walking' || state === 'paused')"
+      v-show="state === 'walking'"
+      :paused="state !== 'walking'"
+      :quality="quality"
+      :area="area"
+    />
     <WalkDesk
       v-if="state === 'walking' || state === 'paused'"
       v-show="state === 'walking'"
@@ -103,10 +110,12 @@
         <small>厦门理工学院 · {{ area }}</small>
         <h2 class="campus-heading" id="pause-title">漫游已暂停</h2>
         <p class="desktop">
-          WASD 移动，按住 Shift 加速，拖动环视。<br />点击建筑查看介绍，按 M 打开地图。<br />P 摄影，H
-          隐藏界面，Esc 暂停或继续。<br />航拍时按 E 上升，Q 下降。
+          WASD 移动，Shift 加速，拖动环视。<br />V 切换人称，第三人称下滚轮调节远近，空格跳跃。<br />点击建筑查看介绍，按
+          M 打开地图。<br />P 摄影，H 隐藏界面，Esc 暂停或继续。<br />航拍时按 E 上升，Q 下降。
         </p>
-        <p class="mobile">用左侧摇杆移动，滑动右侧画面环视。<br />轻触建筑查看介绍，轻触小地图选择目的地。</p>
+        <p class="mobile">
+          用左侧摇杆移动，滑动右侧画面环视。<br />在“人物”中切换人称、造型与镜头距离。<br />轻触建筑查看介绍，轻触小地图选择目的地。
+        </p>
         <div class="options" role="group" aria-label="画质">
           <button
             v-for="q in choices"
@@ -141,11 +150,14 @@
   </main>
 </template>
 <script setup>
+import FrameMeter from './FrameMeter.vue'
+import { useRoute } from 'vue-router'
 import WalkDesk from './WalkDesk.vue'
 import { shallowRef, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import layoutUrl from '../../features/xmut/survey.json?url'
 import { startWalk } from '../../features/xmut/runtime.js'
 
+const route = useRoute()
 const root = ref(null),
   surface = ref(null),
   resume = ref(null)
@@ -175,6 +187,12 @@ function notice(text) {
   toast.value = text
   clearTimeout(toastTimer)
   toastTimer = setTimeout(() => (toast.value = ''), 2450)
+  const id = toastTimer
+  return () => {
+    if (id !== toastTimer) return
+    clearTimeout(id)
+    toast.value = ''
+  }
 }
 let walk,
   timer,
@@ -472,7 +490,7 @@ kbd {
   justify-content: center;
   color: var(--brand);
   font-weight: 650;
-  letter-spacing: .06em;
+  letter-spacing: 0.06em;
 }
 h1 {
   margin: 6px 0 22px;
@@ -489,7 +507,7 @@ h1 {
   background: var(--brand);
   height: 100%;
   border-radius: inherit;
-  transition: width .25s;
+  transition: width 0.25s;
 }
 .loading p {
   font-size: 13px;

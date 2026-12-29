@@ -1,3 +1,4 @@
+import { coverShader } from './shelter.js'
 import * as T from 'three'
 import { elevation, randomSequence, TAU } from './grounds.mjs'
 import { tunnel } from './tunnel.mjs'
@@ -105,38 +106,107 @@ function bulbs(group, u, lights) {
   )
 }
 
-function rainCloud(group, u) {
-  const rand = randomSequence(5436)
+// Use the same wrapped volume for either type of precipitation. Integrating
+// the wind prevents gust controls from teleporting every drop at once.
+function precipitation(group, u, snow) {
+  const rand = randomSequence(snow ? 2417 : 5436)
   const coords = []
-  for (let i = 0; i < 2100; i++) coords.push(rand() * 24, rand() * 15, rand() * 24, rand())
-  // World-space wrap keeps rain stationary relative to buildings even when
-  // running. Fade the boundary to conceal the seam on the camera's far side.
+  const count = snow ? 8400 : 5300
+  for (let i = 0; i < count; i++) coords.push(rand(), rand(), rand(), rand())
+  const vertex = `
+    ${coverShader}
+    uniform vec3 observer;
+    uniform vec4 walkerCanopy;
+    uniform sampler2D streetField;
+    varying float lampLight;
+    void main(){
+      float t=climateWind.x;
+      float breeze=climateWind.y;
+      float drift=climateWind.z*704.225;
+      float seed=anchor.w;
+      vec3 center=observer+vec3(0.,1.6,0.);
+      ${
+        snow
+          ? `
+      vec3 volume=vec3(27.,16.,27.);
+      float phase=seed*398.+t*(.85+.83*seed);
+      vec3 displacement=vec3(drift*1.94+.32*sin(phase)+.24*sin(t*.58+seed*107.),
+        -t*(.56+1.03*seed)+.21*cos(phase*.46),drift*.53+.43*cos(phase*.79));
+      `
+          : `
+      vec3 volume=vec3(24.,15.,24.);
+      vec3 velocity=vec3(2.42*breeze,-5.9-4.7*seed,.75*breeze);
+      vec3 displacement=vec3(2.42*drift,velocity.y*t,.75*drift);
+      `
+      }
+      vec3 delta=mod(anchor.xyz*volume+displacement-center,volume)-volume*.5;
+      vec3 p=center+delta;
+      float d=length(p-observer);
+      float radius=volume.x*.5;
+      float visibility=smoothstep(.32,1.29,d)*(1.-smoothstep(.58*radius,radius,d))*
+        (1.-smoothstep(.42,.5,abs(delta.y)/volume.y));
+      float roof=coverHeight(p.xz);
+      if (walkerCanopy.w > 0.) {
+        vec2 offset = p.xz - walkerCanopy.xz;
+        float radial = dot(offset,offset) / (walkerCanopy.w*walkerCanopy.w);
+        if(radial < 1.) roof = max(roof,walkerCanopy.y - .24*radial);
+      }
+      lampLight=0.;
+      if (climateDay.w>.01 && p.y<11.) {
+        vec2 uv=(p.xz+vec2(384.,710.))/vec2(819.2,1228.8);
+        lampLight=climateDay.w*textureLod(streetField,uv,0.).r*(1.-smoothstep(6.,11.,p.y));
+      }
+      visibility*=smoothstep(roof-.1,roof+.2,p.y);
+      if(visibility<.001){gl_Position=vec4(2.,2.,2.,1.);return;}
+      ${
+        snow
+          ? `
+      vec4 view=viewMatrix*vec4(p,1.);
+      float size=.011+.021*seed*seed;
+      float blur=1.-smoothstep(.68,2.05,d);
+      float span=max(size,.0017*abs(view.z))*(1.+blur*.76);
+      float flutter=.55+.45*abs(cos(phase*2.6));
+      vec2 q=position.xy*vec2(1.,flutter);
+      view.xy+=mat2(cos(phase),sin(phase),-sin(phase),cos(phase))*q*span;
+      float opacity=visibility*sqrt(climateSurface.x)*(.84+seed*.32)*(1.-blur*.63);
+      tint=vec4(position.xy,opacity,seed);
+      `
+          : `
+      vec3 trail=velocity*(.017+.014*seed+.012*climateSurface.w);
+      vec4 view=viewMatrix*vec4(p+trail*position.y,1.);
+      vec2 axis=(mat3(viewMatrix)*trail).xy;
+      vec2 width=vec2(-axis.y,axis.x)/max(.024,length(axis));
+      view.xy+=width*position.x*max(.0032,-.00057*view.z);
+      float drop=(.35-.26*position.y)*(.63+seed*.61);
+      tint=vec4(mix(vec3(.64,.79,.93),vec3(1.86,1.24,.67),lampLight),drop*visibility*climateWeather.y*(.92+.24*climateSurface.w));
+      `
+      }
+      gl_Position=projectionMatrix*view;
+    }
+  `
   return instances(
     group,
     u,
-    'Rain',
-    [-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0],
+    snow ? 'Snow' : 'Rain',
+    snow ? [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0] : [-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0],
     [0, 1, 2, 0, 2, 3],
     coords,
-    `
-      uniform vec3 observer;
+    vertex,
+    snow
+      ? `
+      varying float lampLight;
       void main(){
-        float t=climateWind.x;
-        vec3 velocity=vec3(2.42*climateWind.y,-5.9-4.7*anchor.w,.75*climateWind.y);
-        vec3 volume=vec3(24.,15.,24.);
-        vec3 center=observer+vec3(0.,2.7,0.);
-        vec3 delta=mod(anchor.xyz+t*velocity-center,volume)-volume*.5;
-        vec3 p=center+delta+velocity*position.y*(.013+.015*anchor.w);
-        vec4 view=viewMatrix*vec4(p,1.);
-        float d=length(delta);
-        view.x+=position.x*max(.004,-.00054*view.z);
-        float fade=smoothstep(.6,2.4,d)*(1.-smoothstep(6.,12.,d));
-        float drop=(.39-.27*position.y)*(.63+anchor.w*.54);
-        tint=vec4(.64,.79,.93,drop*fade*climateWeather.y);
-        gl_Position=projectionMatrix*view;
+        float rr=dot(tint.xy,tint.xy);
+        float core=1.-smoothstep(.015,.75,rr);
+        float halo=1.-smoothstep(.02,1.,rr);
+        vec3 lit=mix(vec3(.38,.51,.73),vec3(1.46,1.54,1.69),climateDay.x);
+        lit+=lampLight*vec3(1.59,.98,.43);
+        gl_FragColor=vec4(lit*(.82+.38*tint.w),tint.z*(.67*core+.33*halo));
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
-    `,
-    shade,
+    `
+      : shade,
     { transparent: true, depthWrite: false, forceSinglePass: true },
   )
 }
@@ -274,7 +344,12 @@ export function climateScenery(scene, u, layout = {}) {
   u.streetField.value = texture
   const observer = new T.Vector3()
   const lamps = bulbs(group, u, lights)
-  const rain = rainCloud(group, { ...u, observer: { value: observer } })
+  const uniforms = { ...u, observer: { value: observer } }
+  const rain = precipitation(group, uniforms, false)
+  const snow = precipitation(group, uniforms, true)
+  // The mirror camera sees layer zero. Avoid double drawing drops in it.
+  rain.layers.set(1)
+  snow.layers.set(1)
   const leaves = leafFall(group, u, layout.trees ?? [])
   const birds = gulls(group, u)
   const wings = butterflies(group, u, layout.bushes ?? [])
@@ -286,19 +361,30 @@ export function climateScenery(scene, u, layout = {}) {
       observer.copy(camera.position)
       const w = u.climateWeather.value
       const day = u.climateDay.value
+      const layer = u.climateSurface.value
       const under =
         observer.y < 0 &&
         Math.abs(observer.z - tunnel.z) < 3.3 &&
         Math.abs(tunnel.along(observer.x) - tunnel.length * 0.5) < tunnel.bore * 0.5
       lamps.visible = day.w > 0.001
       rain.visible = w.y > 0.005 && !under
-      rain.geometry.instanceCount = [540, 1180, 2100][level]
-      birds.visible = life && day.x > 0.27 && w.y < 0.61 && w.w < 0.6 && !under
+      rain.geometry.instanceCount = Math.round([560, 1180, 2100][level] * (1 + 1.5 * layer.w))
+      snow.visible = layer.x > 0.005 && !under
+      snow.geometry.instanceCount = Math.round([2200, 4700, 8400][level] * (0.32 + 0.68 * layer.x))
+      const wintry = layer.x > 0.12 || layer.y > 0.18
+      birds.visible = life && !wintry && day.x > 0.27 && w.y < 0.61 && w.w < 0.6 && !under
       birds.geometry.instanceCount = [6, 12, 24][level]
-      leaves.visible = life && level > 0 && observer.y < 23 && !under && u.climateWind.value.y > 0.035
+      leaves.visible =
+        life &&
+        !wintry &&
+        w.y < 0.45 &&
+        level > 0 &&
+        observer.y < 23 &&
+        !under &&
+        u.climateWind.value.y > 0.035
       leaves.geometry.instanceCount = level === 2 ? leafCount : Math.ceil(0.54 * leafCount)
       wings.visible =
-        life && level > 0 && day.x > 0.79 && w.y < 0.1 && w.w < 0.34 && !under && observer.y < 18
+        life && !wintry && level > 0 && day.x > 0.79 && w.y < 0.1 && w.w < 0.34 && !under && observer.y < 18
       wings.geometry.instanceCount = level === 2 ? butterflyCount : Math.ceil(0.65 * butterflyCount)
     },
     dispose() {

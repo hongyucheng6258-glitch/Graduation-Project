@@ -66,7 +66,7 @@ public class AgentConversation {
         return sessionId;
     }
 
-    private void check(Long uid, long id) {
+    void check(Long uid, long id) {
         validate(uid, sessions.selectById(id));
     }
 

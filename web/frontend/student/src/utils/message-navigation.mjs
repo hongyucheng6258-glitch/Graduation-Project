@@ -39,6 +39,8 @@ export function messageTarget(message) {
       const role = type === 'handoff_buyer' ? 'buyer' : 'seller'
       return `/idle/appointments?role=${role}${id ? '&appointmentId=' + id : ''}`
     }
+    case 'agenda':
+      return '/activity/my-signup?tab=schedule'
     case 'group_invite':
       return '/friends?tab=groups'
     case 'friendship':

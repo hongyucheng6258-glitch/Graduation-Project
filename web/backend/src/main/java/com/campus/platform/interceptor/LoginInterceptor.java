@@ -32,6 +32,7 @@ public class LoginInterceptor implements HandlerInterceptor {
     /** 公开读取白名单（仅 GET；含 {id} 的详情路径用数字约束，避免误放开写接口或个人端点） */
     private static final List<String> PUBLIC_READ_PATTERNS = List.of(
             "/api/idle/list",
+            "/api/discovery/map",
             "/api/media/{resource}/{id:[0-9]+}/{index:[0-9]+}",
             "/api/activity/list",
             "/api/lostfound/list",

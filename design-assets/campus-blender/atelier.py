@@ -1,11 +1,12 @@
 """Four silhouettes for each campus rig. The articulated limbs keep the original bind pose."""
 
 from math import sin, cos, pi, tau, exp
+from random import Random
 import bpy
 from mathutils.bvhtree import BVHTree
 import cast_studio as studio
 from cast_face import gauss, clamp, mm
-from meshkit import rgb, V, blender
+from meshkit import rgb, V, blender, Batch
 from portraits import tone
 from students import RIGS
 import textile
@@ -35,6 +36,17 @@ def subdivide(points, normals, weights, indices):
     for a, b, c in zip(indices[::3], indices[1::3], indices[2::3]):
         e, f, g = edge(a, b), edge(b, c), edge(c, a)
         out.extend((a, e, g, e, b, f, g, f, c, e, f, g))
+    # Shared seam positions may have different shading normals in the source.
+    # Average only the displacement direction to keep the panel edges closed.
+    seams = {}
+    for i, point in enumerate(p):
+        key = tuple(round(a, 5) for a in point)
+        seams.setdefault(key, []).append(i)
+    for ids in seams.values():
+        if len(ids) > 1:
+            direction = sum((n[i] for i in ids), V()).normalized()
+            for i in ids:
+                n[i] = direction
     return p, n, w, out
 
 
@@ -44,11 +56,40 @@ class Tailor(studio.Actor):
         self.kind = kind
         self.look = look
         self.name = f"atelier-{kind}-{look}"
+        self.fitted_trim = True
+        self.strands = Batch()
+        self.flyaways = Random(532 + look)
         self.flex = None
         self.deltas.update(Flex_L={}, Flex_R={})
 
+    def groom(self, guides, tint, seed):
+        """Close-up ribbon guides in head-joint space; export separately for culling."""
+        rng = self.flyaways
+        for j in range(4):
+            start = rng.uniform(-0.92, 0.92)
+            drift = rng.uniform(-0.5, 0.5)
+            strand = rng.uniform(0.19, 0.54)
+            lift = rng.uniform(0.2, 2.9 if j else 5.1)
+            color = tone(tint, rng.uniform(0.71, 2.3))
+            prev = None
+            for i, (p, across, out, w) in enumerate(guides):
+                t = i / (len(guides) - 1)
+                u = start + drift * t + 0.12 * sin(11 * t + seed * 5)
+                depth = w * 0.29 * (1 - u * u) + lift * sin(pi * t) ** 2 + 0.24
+                pos = p + across * (w * u + drift * t**3 * 7) + out * depth
+                row = []
+                for sign in [-1, 1]:
+                    v = mm(pos + across * sign * strand * (1 - 0.89 * t**3))
+                    self.hair(v, *(v * 1000))
+                    row.append(self.strands.vertex(v * self.scale, ((6 + 0.34 * sign) / 8, t), color))
+                if prev:
+                    self.strands.face((prev[0], prev[1], row[1], row[0]), True)
+                prev = row
+
     def pattern(self, parts):
         for name, p, n, w, idx in parts:
+            if name.startswith("Backpack"):
+                continue  # Replace the box with a soft canvas shell and a gusseted pocket.
             if name.startswith(("Jacket", "Stripe", "Sweater", "Tee_", "Jeans", "Leggings", "Denim")):
                 p, n, w, idx = subdivide(p, n, w, idx)
             self.tee = name == "Tee_White"
@@ -90,8 +131,8 @@ class Tailor(studio.Actor):
             folds += 0.79 * crease(h + 0.18 - u * 0.57 - 0.32 * f, 0.024)
             volume = [0.003, 0.009, 0.014, 0.006][self.look] * clamp((-h - 0.05) / 0.34)
             follow = bell(bend, 0.11)
-            d = volume + 0.0056 * folds
-            ao *= 0.85 + 0.154 * folds - 0.27 * bell(h, 0.128)
+            d = volume + 0.0042 * folds
+            ao *= 0.91 + 0.091 * folds - 0.27 * bell(h, 0.128)
             ao *= 0.75 + 0.25 * min(1, a * 21)
             flex = follow * crease(bend + 0.031 - 0.34 * f, 0.028) * 0.009
         else:
@@ -121,11 +162,11 @@ class Tailor(studio.Actor):
             )
             folds = folds * (1 - sleeve) + sleeve * (crease_arm + 0.38 * sin(96 * across + 14 * f + phase))
             ease = clamp((0.477 - h) * 13)
-            d = ([0.004, 0.01, 0.014, 0.008][self.look] + 0.007 * folds) * ease
+            d = ([0.004, 0.01, 0.014, 0.008][self.look] + 0.0043 * folds) * ease
             flex = bell(along, 0.107) * sleeve * 0.009 * crease(along + 0.54 * f, 0.019)
             ao *= (
                 0.92
-                + 0.17 * folds
+                + 0.083 * folds
                 - 0.12 * bell(h - 0.477, 0.04)
                 - 0.27 * gauss(u - 0.161, h - 0.32, 0.038, 0.107)
             )
@@ -140,10 +181,31 @@ class Tailor(studio.Actor):
         settled = textile.drape((x + 0.04 * self.look) / 0.42, y / 0.48)
         if not pants and self.kind == "denim":
             settled *= clamp((u - 0.049) / 0.028)
-        return p + n * (d + settled * 0.0027), max(0.21, ao + 0.067 * settled)
+        q = p + n * (d + settled * 0.0018)
+        # Clear the waistband under an untucked shirt. Compress from the
+        # centre line to avoid displacing front/back seam duplicates apart.
+        if pants:
+            cutoff = {"student": 0.016, "denim": -0.067, "cream": -0.092}[self.kind]
+            overlap = clamp((h - cutoff + 0.055) / 0.073)
+            q.x *= 1 - 0.117 * overlap
+            q.z *= 1 - 0.172 * overlap
+        elif self.kind == "student" and h < 0.16:
+            flare = clamp((0.157 - h) / 0.12)
+            q.x *= 1 + 0.084 * flare
+            q.z *= 1 + 0.12 * flare
+        return q, max(0.21, ao + 0.032 * settled)
 
     def vertex(self, p, uv, tint):
         p = V(p)
+        if self.section == 1 and not self.offset.length and not self.anchor.get("Head"):
+            # Recess the hidden torso and keep the uncovered shoulders, neck
+            # and arms intact across all four cuts, including deep arm swings.
+            dx = clamp((0.217 - abs(p.x)) / 0.068)
+            band = clamp((p.y - self.centers["Hips"].y + 0.135) / 0.068) * clamp(
+                (self.centers["Neck"].y - p.y - 0.047) / 0.08
+            )
+            p.z *= 1 - 0.29 * dx * band
+            p.x *= 1 - 0.11 * dx * band
         if self.anchor.get("Head") == 1 and self.offset.length:
             x, y, z = p * 1000
             if self.section == 6:
@@ -197,9 +259,127 @@ class Tailor(studio.Actor):
         self.scale.x *= [1, 0.961, 1.038, 1.045][self.look]
         self.scale.y *= [1, 1.032, 0.983, 1.015][self.look]
 
+    def rucksack(self):
+        self.anchor = {"Chest": 1}
+        self.section = 4
+
+        def rounded(x):
+            return (1 if x > 0 else -1) * abs(x) ** 0.52
+
+        # Wide gusset around the sides; curve the pocket corners into the front panel.
+        def panel(rows, z, shade):
+            def pt(row, i):
+                y, w, d = row
+                a = tau * i / 36
+                return mm((w * rounded(sin(a)), y, z + d * rounded(cos(a))))
+
+            self.profile(
+                [[pt(row, i) for i in range(36)] for row in rows],
+                lambda j, i: (
+                    shade
+                    * (0.91 + 0.06 * cos(i * 0.49) + 0.03 * cos(i * 2 + j * 0.7))
+                    * (0.68 if j in [0, len(rows) - 1] else 1),
+                )
+                * 3,
+                smooth=True,
+            )
+
+        panel(
+            [
+                (1010, 109, 45),
+                (1018, 138, 63),
+                (1036, 149, 73),
+                (1078, 152, 74),
+                (1168, 151, 73),
+                (1312, 146, 73),
+                (1356, 144, 70),
+                (1394, 132, 63),
+                (1418, 108, 55),
+                (1433, 72, 42),
+                (1436, 43, 27),
+            ],
+            -185,
+            0.89,
+        )
+        panel(
+            [
+                (1047, 94, 16),
+                (1051, 119, 21),
+                (1064, 128, 24),
+                (1094, 129, 26),
+                (1179, 127, 26),
+                (1205, 122, 25),
+                (1216, 108, 19),
+                (1221, 89, 13),
+            ],
+            -255,
+            0.74,
+        )
+        self.section = 0
+        self.tube(
+            [
+                mm((54 * cos(i * pi / 16), 1424 + 46 * sin(i * pi / 16), -182 - 10 * sin(i * pi / 16)))
+                for i in range(17)
+            ],
+            0.009,
+            rgb(0x3B3530),
+            7,
+        )
+        for side in [-1, 1]:
+            edge = [
+                (135, 1033, 232),
+                (144, 1070, 238),
+                (144, 1178, 237),
+                (141, 1300, 235),
+                (136, 1358, 229),
+                (126, 1393, 224),
+                (103, 1418, 219),
+                (67, 1434, 213),
+                (0, 1438, 211),
+            ]
+            for off, c in [(0, 0x382E29), (4, 0xAF9572)]:
+                self.tube(
+                    [mm((side * x, y, -z - off)) for x, y, z in edge],
+                    0.0032 if not off else 0.0013,
+                    rgb(c),
+                    5,
+                )
+            self.tube(
+                [
+                    mm((side * x, y, -z))
+                    for x, y, z in [
+                        (109, 1054, 275),
+                        (121, 1064, 276),
+                        (124, 1093, 276),
+                        (122, 1170, 276),
+                        (117, 1204, 274),
+                        (106, 1213, 272),
+                        (0, 1222, 271),
+                    ]
+                ],
+                0.002,
+                rgb(0x554E48),
+                5,
+            )
+        for i in range(2):
+            self.tube(
+                [mm((x, 1182 - i * 5 + 3 * cos(x * 0.024), -283)) for x in range(-113, 114, 10)],
+                0.0024 if not i else 0.0011,
+                rgb(0x312D29 if not i else 0xC5A163),
+                5,
+            )
+        self.tube(
+            [mm((91, 1182, -284)), mm((96, 1166, -290)), mm((98, 1146, -287))],
+            [0.003, 0.005, 0.004],
+            rgb(0xAB804B),
+            6,
+        )
+
     def finish(self):
         # Trace trim on the dressed mesh so hems follow the folds instead of floating.
         c = self.centers
+        if self.kind == "student":
+            self.rucksack()
         front = BVHTree.FromPolygons([V((x, z, -y)) for x, y, z in self.verts], self.faces)
 
         def surface(x, y, back):
@@ -288,7 +468,26 @@ class Tailor(studio.Actor):
             stitch([(-0.075, 0.184), (-0.078, 0.197), (-0.083, 0.219)], 0xDBB680, 0.004, True)
         else:
             for s in [-1, 1]:
-                stitch([(s * (0.061 + 0.0069 * i), 0.004 + i * 0.0097) for i in range(15)], 0x786960, 0.0015)
+                stitch(
+                    [(s * (0.061 + 0.0069 * i), 0.004 + i * 0.0097) for i in range(15)], 0x786960, 0.0015
+                )
+        # Pick the tongue surface with a downward probe so laces follow
+        # all three shoe sizes. Bind every crossing to the ankle, never the calf.
+        for s, suffix in [(1, "_L"), (-1, "_R")]:
+            self.anchor = {"Foot" + suffix: 1}
+            center = c["Foot" + suffix]
+            for i in range(4):
+                for other in [-1, 1]:
+                    path = []
+                    for j in range(7):
+                        t = j / 6
+                        x = center.x + other * (0.025 - 0.05 * t)
+                        z = 0.043 + i * 0.017 + 0.017 * t
+                        pt = front.ray_cast(V((x, 0.116, z)), V((0, -1, 0)), 0.076)[0]
+                        if pt is not None:
+                            path.append(pt + V((0, 0.0028 + 0.0013 * other + 0.0018 * sin(t * pi), 0)))
+                    if len(path) == 7:
+                        self.tube(path, 0.0023, rgb(0xF5EDD8), 4, caps=False)
         self.section = 1
 
 
@@ -318,7 +517,7 @@ def occlude(obj):
             distance = tree.ray_cast(start, a * ray.x + b * ray.y + n * ray.z, length)[3]
             if distance is not None:
                 shadow += 1 - distance / length
-        value = 1 - min(0.52, shadow * 0.089)
+        value = 1 - min(0.47, shadow * (0.083 if zone == 1 else 0.057))
         r, g, b, _ = colors[k].color
         colors[k].color = (r * value**0.84, g * value, b * value, 1)
 
@@ -362,7 +561,19 @@ def arrange(public, mat):
     textile.preview(mat)
     for i, kind in enumerate(RIGS):
         for look in range(LOOKS):
-            rig, obj = studio.make_actor(kind, public, mat, (i - 1) * 1.27, Tailor(kind, look))
+            design = Tailor(kind, look)
+            rig, obj = studio.make_actor(kind, public, mat, (i - 1) * 1.27, design)
+            if look == 0:
+                group = bpy.data.collections.new("groom-" + kind)
+                bpy.context.scene.collection.children.link(group)
+            hair = design.strands.make(group, "Fibres-" + kind + "-" + str(look), mat)
+            hair["look"] = look
+            hair.parent = rig
+            hair.parent_type = "BONE"
+            hair.parent_bone = "Head"
+            # Bone-parent space is relative to the tail along its local +Y.
+            hair.location.y = -rig.data.bones["Head"].length
+            hair.rotation_euler.x = -pi / 2
             rig.location.y = look * 1.38
             obj["look"] = look
             occlude(obj)

@@ -7,7 +7,7 @@
     </template>
     <template v-else>
       <p class="meeting" v-if="plan?.meetingAt"><CampusIcon name="calendar" />
-        {{ formatTime(plan.meetingAt) }}（北京时间） · {{ plan.location }}
+        {{ formatTime(plan.meetingAt) }}（北京时间） · {{ plan.location }} <PlaceLink :location="plan.location" />
       </p>
       <p v-if="plan?.confirmed">{{ myDone ? '你已确认交接，等待对方确认' : '交接安排已确认' }}</p>
       <p v-else-if="plan?.meetingAt">{{ mine ? '等待对方确认安排' : '对方提出了交接安排' }}</p>
@@ -18,7 +18,7 @@
           <input v-model="draft.meetingAt" type="datetime-local" required />
         </label>
         <label>交接地点
-          <input v-model.trim="draft.location" maxlength="128" required placeholder="如图书馆一楼服务台" />
+          <PlaceInput v-model="draft.location" required placeholder="如图书馆一楼服务台" />
         </label>
         <div class="handoff-actions">
           <el-button @click="editing = false">取消</el-button>
@@ -43,6 +43,8 @@
 </template>
 
 <script setup>
+import PlaceLink from '../../components/PlaceLink.vue'
+import PlaceInput from '../../components/PlaceInput.vue'
 import CampusIcon from '../../components/wt/CampusIcon.vue'
 import { computed, onMounted, reactive, ref } from 'vue'
 import { confirmIdleHandoff, finishAppoint, getIdleHandoff, proposeIdleHandoff } from '../../api/idle'

@@ -24,6 +24,9 @@ function responseFor(pathname, method) {
   if (pathname === '/api/auth/captcha') return { captchaId: 'captcha-ui-test', mode: 'math', expression: '2 + 3 = ?', image: '' };
   if (pathname === '/api/admin/auth/login') return { token: 'test-token', adminInfo: adminProfile };
   if (pathname === '/api/admin/auth/me') return { ...adminProfile, permissions };
+  if (pathname === '/api/admin/stats/outcomes') return [
+    { code: 'attendance', completed: 3, total: 4 }, { code: 'study', completed: 0, total: 0 }
+  ];
   if (pathname === '/api/admin/stats/overview') return { totalUsers: 1280, todayActiveUsers: 326, todayAiCalls: 89, pendingAudits: 7 };
   if (pathname === '/api/admin/stats/trend') return {
     dates: ['11-13', '11-14', '11-15', '11-16', '11-17', '11-18', '11-19'],

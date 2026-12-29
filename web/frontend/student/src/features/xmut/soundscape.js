@@ -13,6 +13,7 @@ import {
   terraceHeight,
   tracks,
 } from './grounds.mjs'
+import { weatherTypes } from './weather.js'
 import { tunnelHeight } from './tunnel.mjs'
 
 const unit = (v) => clamp(Number(v) || 0, 0, 1)
@@ -35,11 +36,18 @@ function bearing(x, z, yaw) {
 }
 export function ambientField(
   { x, z, yaw = 0 },
-  { weather = 'clear', hour = 14.5, wind = 0.35, airborne = false } = {},
+  { weather = 'clear', hour = 14.5, wind = 0.35, airborne = false, conditions } = {},
 ) {
-  const covered = (tunnelHeight(x, z) ?? 0) < -2.4
+  const {
+    rain = 0,
+    snow = 0,
+    pack = 0,
+    wet = 0,
+    storm = 0,
+  } = conditions ?? weatherTypes[weather] ?? weatherTypes.clear
+  const winter = Math.max(snow, pack)
+  const covered = !airborne && (conditions?.covered ?? (tunnelHeight(x, z) ?? 0) < -2.4)
   const outdoors = covered ? 0.08 : airborne ? 0.24 : 1
-  const rain = weather === 'rain' ? 1 : weather === 'after' ? 0.08 : 0
   const day = mix(hour, 5.3, 7) * mix(hour, 19.5, 17.7)
   const lakeDistance = edgeDistance(survey.lake, x, z)
   const poolDistance = edgeDistance(survey.pool, x, z)
@@ -92,16 +100,18 @@ export function ambientField(
     courts.some((c) => inside(c.outline, x, z))
   return {
     floor: wood ? 'wood' : paved ? 'stone' : 'grass',
-    rain: rain * outdoors,
+    rain: rain * outdoors * (1 + 0.53 * storm),
+    pack: covered ? 0 : pack,
+    wet: covered ? 0 : wet * (1 - pack),
     wind: unit(wind) * (airborne ? 1.3 : outdoors),
     water: water * outdoors,
     waterPan: bearing((lake ? 6 : 178) - x, (lake ? 73 : -5) - z, yaw),
-    road: road * outdoors * (0.28 + 0.72 * day),
+    road: road * outdoors * (0.28 + 0.72 * day) * (1 - 0.58 * winter),
     roadPan: pan,
-    sport: sport * outdoors * day * (1 - rain),
+    sport: sport * outdoors * day * (1 - rain) * (1 - unit(winter * 2)),
     sportPan,
-    birds: outdoors * day * (1 - 0.9 * rain) * (0.72 - 0.22 * road + 0.28 * water),
-    insects: outdoors * (1 - day) * (1 - 0.8 * rain),
+    birds: outdoors * day * (1 - 0.9 * rain) * (1 - unit(winter * 2)) * (0.72 - 0.22 * road + 0.28 * water),
+    insects: outdoors * (1 - day) * (1 - 0.8 * rain) * (1 - unit(winter * 2)),
     covered,
   }
 }
@@ -205,7 +215,7 @@ function makeEngine(ctx) {
     const now = ctx.currentTime
     const surge = 0.76 + 0.15 * Math.sin(now * 0.92) + 0.09 * Math.cos(now * 1.43)
     fade(breeze.volume, 0.166 * f.wind * surge)
-    fade(foliage.volume, 0.04 * f.wind * surge)
+    fade(foliage.volume, 0.04 * f.wind * surge * (1 - 0.7 * f.pack))
     fade(ripples.volume, 0.093 * f.water * (0.68 + 0.17 * Math.sin(now * 2.2) + 0.15 * Math.cos(now * 3.7)))
     fade(ripples.pan, f.waterPan)
     fade(rain.volume, 0.047 * f.rain)
@@ -257,16 +267,33 @@ function makeEngine(ctx) {
       fade(steps.gain, unit(o.steps))
     },
     field,
-    step(f) {
+    step(f, footfall, backpack) {
       const t = ctx.currentTime
       const pan = 0.13 * (foot *= -1)
       const lawn = f.floor === 'grass',
         wood = f.floor === 'wood'
       const pitch = 0.94 + random() * 0.12
+      if (footfall) {
+        const drive = footfall.landing ? 1.36 : 0.42 + 0.58 * footfall.run
+        // Fabric follows the arm swing and the pack settles after the heel.
+        rustle(steps, t + 0.032, 2110 * pitch, 0.035 * drive, 0.152, -pan)
+        if (backpack) rustle(steps, t + 0.077, 417 * pitch, 0.044 * drive, 0.1, pan * 0.55)
+        if (footfall.landing) sweep(steps, t, 93, 46, 0.05, 0.18, 0)
+      }
+      if (f.pack > 0.23) {
+        // A short, muffled compression followed by the shoe lifting.
+        sweep(steps, t, 108 * pitch, 47, 0.044, 0.13, pan)
+        rustle(steps, t, 880 * pitch, 0.132, 0.216, pan)
+        rustle(steps, t + 0.061, 3150 * pitch, 0.094 * f.pack, 0.16, pan)
+        return
+      }
       sweep(steps, t, (wood ? 183 : 120) * pitch, 53 * pitch, lawn ? 0.045 : 0.083, wood ? 0.17 : 0.115, pan)
       rustle(steps, t, lawn ? 1750 : wood ? 695 : 1290, lawn ? 0.178 : 0.138, lawn ? 0.28 : 0.093, pan)
       rustle(steps, t + 0.043, lawn ? 2710 : 873, 0.064, 0.161, pan)
-      if (f.rain > 0.3) rustle(steps, t + 0.012, 3650, 0.142, 0.176, pan)
+      if (f.wet > 0.2 && !lawn) {
+        rustle(steps, t + 0.012, 3650 * pitch, 0.142 * f.wet, 0.176, pan)
+        rustle(steps, t + 0.089, 2050 * pitch, 0.069 * f.wet, 0.111, -pan)
+      }
       if (f.covered) rustle(steps, t + 0.064, 872, 0.055, 0.35, -pan)
     },
     dispose() {
@@ -284,18 +311,13 @@ export function createSoundscape() {
     disposed = false,
     paused = false,
     field
-  let x,
-    z,
-    distance = 0,
-    elapsed = 0,
-    previousAir = false
+  let elapsed = 0
   function sync() {
     if (!context || disposed) return
     const running = options.enabled && !paused
     if (!running) {
       field = null
-      x = z = undefined
-      elapsed = distance = 0
+      elapsed = 0
     }
     const action = running ? context.resume() : context.suspend()
     action?.catch(() => {})
@@ -328,26 +350,13 @@ export function createSoundscape() {
     update(dt, person, status = {}) {
       if (!engine || paused || !options.enabled || disposed || !(dt > 0)) return
       elapsed += dt
-      const travel = x === undefined ? 0 : Math.hypot(person.x - x, person.z - z)
-      x = person.x
-      z = person.z
-      if (travel > 2.4 || status.airborne !== previousAir) {
-        field = null
-        distance = 0
-      }
-      if (!field || elapsed >= 0.123) {
+      if (!field || elapsed >= 0.123 || status.stepped) {
         field = ambientField(person, status)
         elapsed = 0
         engine.field(field)
       }
-      previousAir = status.airborne
-      if (status.airborne || travel > 2.4) return
-      distance += travel
-      const stride = 0.91 + Math.min(1, travel / dt / 8) * 0.92
-      if (distance >= stride && travel > 0) {
-        distance %= stride
-        if (options.steps > 0) engine.step(field)
-      }
+      if (status.stepped && !status.airborne && options.steps > 0)
+        engine.step(field, status.foot, status.backpack)
     },
     dispose() {
       if (disposed) return

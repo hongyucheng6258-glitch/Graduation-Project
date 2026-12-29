@@ -284,6 +284,7 @@ public class AuditServiceImpl implements IAuditService {
                 lf.setAuditReason(reason);
                 lf.setAuditSource(lf.getAiRiskLevel() == null ? "manual" : "ai_manual");
                 lostFoundMapper.updateById(lf);
+                if (auditStatus==Constants.AUDIT_PASS) lostFoundMapper.enqueue(id);
                 return new AuditedTarget(lf.getUserId(), "失物招领「" + lf.getTitle() + "」", Constants.BIZ_LOSTFOUND, lf.getId());
             }
             case Constants.BIZ_POST -> {

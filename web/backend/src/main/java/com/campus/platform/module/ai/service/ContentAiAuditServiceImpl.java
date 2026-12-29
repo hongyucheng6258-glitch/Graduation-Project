@@ -138,6 +138,7 @@ public class ContentAiAuditServiceImpl implements IContentAiAuditService {
                 LostFound lf = (LostFound) content;
                 fill(lf, riskLevel, reason, now, autoPass);
                 lostFoundMapper.updateById(lf);
+                if (autoPass && lf.getAuditStatus()==Constants.AUDIT_PASS) lostFoundMapper.enqueue(lf.getId());
             }
             case Constants.BIZ_POST -> {
                 Post post = (Post) content;

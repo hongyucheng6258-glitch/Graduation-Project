@@ -1,7 +1,7 @@
 <template>
   <div class="portal">
     <WtHero :items="features" :loading="loadingActivities" :archive="archive" />
-    <CampusAgenda />
+    <CampusAgenda @loaded="suggestions = $event" />
     <section class="feed" aria-label="校园新鲜事">
       <header class="feed-head">
         <h2 class="campus-heading">校园新鲜事</h2>
@@ -77,7 +77,12 @@
         <RouterLink v-if="tab === '好友'" class="text-btn" to="/friends">查看好友</RouterLink>
         <button v-else-if="channel" class="text-btn" @click="setChannel('全部')">查看全部</button>
       </EmptyBox>
-      <div class="feed-end">
+      <div v-if="tab === '好友'" class="feed-end">
+        <el-pagination v-if="friendTotal > 8" :current-page="friendPage" :total="friendTotal" :page-size="8"
+          :pager-count="5" layout="prev,pager,next" @current-change="page => switchTab('好友',page)" />
+        <RouterLink class="text-btn" to="/friends">管理好友</RouterLink>
+      </div>
+      <div v-else class="feed-end">
         <RouterLink v-if="channel" class="btn" :to="channel === '校园活动' ? activityPath : types[channel].to">全部{{ channel }} <CampusIcon name="arrow" /></RouterLink>
         <RouterLink v-else class="btn" to="/social">更多校园动态 <CampusIcon name="arrow" /></RouterLink>
         <RouterLink v-if="!channel || channel === '校园活动'" class="text-btn" to="/activity/publish">发起新活动</RouterLink>
@@ -108,7 +113,7 @@ import { favorite, favoriteStatus, unfavorite } from '../../api/favorite'
 import { homeAggregate } from '../../api/notice'
 import { listPost, likePost, unlikePost } from '../../api/post'
 import { listIdle } from '../../api/idle'
-import { listFriends } from '../../api/friends'
+import request from '../../api/request'
 import { wrongStats } from '../../api/wrong'
 import { homeActivities } from './homeActivities.mjs'
 import WtHero from '../../components/wt/WtHero.vue'
@@ -147,6 +152,7 @@ const filters = [
 const idleStatuses = ['可预约', '交接中', '已完成', '已下架']
 const activeFilter = shallowRef(filters[0])
 const activities = ref([])
+const suggestions = ref([])
 const features = ref([])
 const archive = ref(false)
 const activityPath = computed(() => archive.value ? '/activity?scope=past' : '/activity')
@@ -168,7 +174,9 @@ const channel = ref('')
 const tab = ref('推荐')
 const tabBusy = ref(false)
 const tabError = ref(false)
-const friends = ref(new Set())
+const friendPosts = ref([])
+const friendPage = ref(1)
+const friendTotal = ref(0)
 const latestIdle = ref(null)
 const prompts = ['推荐本周活动', '查找学习搭子']
 const question = ref('')
@@ -184,7 +192,7 @@ function makeStory(label, item) {
   let caption = ''
   if (type === 'idle') caption = item.expectItem ? '想换 · ' + item.expectItem : item.category
   if (type === 'lost') caption = [date, item.location].filter(Boolean).join(' · ')
-  if (type === 'activity') caption = [archive.value ? '已结束' : item.displayStatusText, date, item.location].filter(Boolean).join(' · ')
+  if (type === 'activity') caption = [item.recommendation || (archive.value ? '已结束' : item.displayStatusText), date, item.location].filter(Boolean).join(' · ')
   return { label, type, item, title, link, image: firstContentImage(item), author: item.nickname || item.publisherNickname, caption }
 }
 const visible = computed(() => {
@@ -194,7 +202,14 @@ const visible = computed(() => {
     失物招领: lostItems.value
   }
   if (tab.value === '好友') {
-    return posts.value.filter(item => friends.value.has(item.userId)).map(item => makeStory('校园动态', item))
+    return friendPosts.value.map(item => makeStory('校园动态', item))
+  }
+  if (tab.value === '推荐' && !channel.value && suggestions.value.length && userStore.isLoggedIn) {
+    const picks = suggestions.value.slice(0, 2).map(pick => ({
+      ...rows.校园活动.find(item => item.id === pick.activityId), ...pick, id: pick.activityId,
+      recommendation: pick.affinity ? '你关注过同类活动' : '与你的日程错开'
+    }))
+    rows.校园活动 = [...picks, ...rows.校园活动.filter(item => !picks.some(p => p.id === item.id))]
   }
   const keys = channel.value ? [channel.value] : Object.keys(rows)
   const stories = []
@@ -210,7 +225,7 @@ function setChannel(name) {
   if (name !== '校园活动') activeFilter.value = filters[0]
   if (tab.value === '好友') switchTab('推荐')
 }
-async function switchTab(name) {
+async function switchTab(name, page = 1) {
   if (name === '好友' && !userStore.isLoggedIn) return login()
   const version = ++tabRequest
   tab.value = name
@@ -222,8 +237,11 @@ async function switchTab(name) {
   tabBusy.value = true
   try {
     if (name === '好友') {
-      const contacts = await listFriends()
-      friends.value = new Set(contacts.filter(row => row.status === 'friend').map(row => row.user.id))
+      const result = await request.get('/post/friends', { params: { pageNum: page, pageSize: 8 } })
+      if (version !== tabRequest) return
+      friendPage.value = page
+      friendTotal.value = result.total
+      friendPosts.value = result.list || []
     } else if (name === '最新' && !latestIdle.value) {
       // Compact aggregate items intentionally omit createTime.
       latestIdle.value = (await listIdle({ pageNum: 1, pageSize: 3 })).list || []

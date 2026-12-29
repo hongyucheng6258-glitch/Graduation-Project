@@ -53,8 +53,15 @@ public class NoticeServiceImpl extends ServiceImpl<NoticeMapper, Notice> impleme
     /** 公告列表（公开，仅已发布） */
     @Override
     public PageResult<Notice> list(int pageNum, int pageSize) {
-        Page<Notice> page = baseMapper.selectPage(new Page<>(pageNum, pageSize),
-                publishedNotices());
+        return search(null, pageNum, pageSize);
+    }
+
+    @Override
+    public PageResult<Notice> search(String keyword, int pageNum, int pageSize) {
+        var query = publishedNotices();
+        if (keyword!=null && !keyword.isBlank())
+            query.and(q -> q.like(Notice::getTitle,keyword.trim()).or().like(Notice::getContent,keyword.trim()));
+        Page<Notice> page = baseMapper.selectPage(new Page<>(pageNum, pageSize),query);
         return PageResult.of(page);
     }
 

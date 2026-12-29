@@ -45,6 +45,8 @@ public interface IPostService {
     /** 内联图片（base64 数据与内容类型） */
     record InlineImage(byte[] bytes, String contentType) {}
 
+    PageResult<PostVO> friends(Long uid, int pageNum, int pageSize);
+
     Post publish(Long userId, PostPublishDTO dto);
 
     PageResult<PostVO> list(Long currentUid, String keyword, int pageNum, int pageSize);

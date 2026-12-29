@@ -313,6 +313,9 @@ export function createExpedition(person, layout) {
     seek,
     resume,
     update,
+    get home() {
+      return mode === 'ground' ? null : home
+    },
     get active() {
       return mode !== 'ground'
     },

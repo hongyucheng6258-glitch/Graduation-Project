@@ -193,6 +193,25 @@ function groundCover(reed = false) {
 
 // Cards use an upright tuft normal on both sides, so the grass receives tree
 // shadows without a striped black backside when viewed from the other bank.
+// Leaf cards retain their dark undersides. The height within the plant and
+// the atlas luminance pick out the outer sprays that collect fresh snow.
+function frostLeaves(shader, height) {
+  shader.fragmentShader = shader.fragmentShader.replace(
+    '#include <alphatest_fragment>',
+    `
+    #include <alphatest_fragment>
+    if (climateSurface.y>.01) {
+      float value=dot(diffuseColor.rgb,vec3(.26,.64,.10));
+      float top=smoothstep(.08,.94,${height});
+      float rim=smoothstep(.035,.26,value);
+      float snow=smoothstep(.52,1.16,.56*top+.49*rim+.41*climateSurface.y);
+      vec3 frost=vec3(.61,.732,.85)*(.37+.39*top+.38*rim);
+      diffuseColor.rgb=mix(diffuseColor.rgb,frost,snow*climateSurface.y*.94);
+    }
+  `,
+  )
+}
+
 function grassMaterial() {
   const material = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
   material.onBeforeCompile = (shader) => {
@@ -200,6 +219,7 @@ function grassMaterial() {
       '#include <project_vertex>',
       `
       #include <project_vertex>
+      vColor.rgb=mix(vColor.rgb,vec3(.57,.69,.78),climateSurface.y*smoothstep(.08,.98,position.y));
       vec2 base=instanceMatrix[3].xz;
       float sway=sin(dot(base,vec2(.85,.52))-climateWind.x*2.16);
       float bend=climateWind.y*max(position.y,0.)*max(position.y,0.)*(.17+.32*sway);
@@ -385,6 +405,7 @@ function floweringShrubs(group, sites, clumps, leaves, shadows, cluster) {
       '#include <color_fragment>',
       'if(abs(diffuseColor.r-diffuseColor.b)<.05) diffuseColor.rgb*=vColor.rgb;',
     )
+    frostLeaves(shader, 'vMapUv.y')
   }
   const range = [72, 110, 156]
   const wood = nearby(group, shrubFrame(), new T.MeshLambertMaterial({ color: 0x745337 }), frames, range)
@@ -469,6 +490,8 @@ export function garden(group, layout, maps) {
         `#include <color_fragment>
       float pat=texture2D(leafNoise,vec2(leafPos.x+.62*leafPos.z,leafPos.y-.32*leafPos.z)*.21).r;
       diffuseColor.rgb*=clamp(.26+3.8*pat,.24,1.22)*(.67+.36*leafPos.y);
+      float snow=climateSurface.y*smoothstep(.34,1.14,leafPos.y+.37*climateSurface.y+pat-.3);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.61,.70,.78)*(.68+pat),snow);
     `,
       )
   }
@@ -545,13 +568,9 @@ export function garden(group, layout, maps) {
   // Project the light over the canopy, independent of the coarse facets.
   clump.setAttribute('normal', clump.attributes.position.clone())
   const clumpBatch = nearby(group, clump, brush, clumps, [66, 94, 135])
-  const leafBatch = nearby(
-    group,
-    new T.PlaneGeometry(),
-    new T.MeshBasicMaterial({ map: shrubMap(), side: T.DoubleSide, alphaTest: 0.38 }),
-    leaves,
-    [45, 88, 132],
-  )
+  const shoots = new T.MeshBasicMaterial({ map: shrubMap(), side: T.DoubleSide, alphaTest: 0.38 })
+  shoots.onBeforeCompile = (shader) => frostLeaves(shader, 'vMapUv.y')
+  const leafBatch = nearby(group, new T.PlaneGeometry(), shoots, leaves, [45, 88, 132])
   for (const { x, z, w, d, a } of layout.beds) {
     for (let i = -w / 2 + 0.45; i < w / 2; i += 0.66)
       for (let j = -d / 2 + 0.42; j < d / 2; j += 0.71) {
@@ -579,6 +598,7 @@ export function garden(group, layout, maps) {
       '#include <color_fragment>',
       'if (diffuseColor.r > diffuseColor.g && diffuseColor.b > .31) diffuseColor.rgb *= vColor.rgb;',
     )
+    frostLeaves(shader, 'vMapUv.y')
   }
   const flowerBatch = nearby(group, new T.PlaneGeometry(), petals, flowers, [73, 101, 147])
   const canvas = document.createElement('canvas')
@@ -667,7 +687,7 @@ export function tunePalmFronds(material) {
   material.userData.windFrond = true
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      'attribute float frondWeight;\n' +
+      'attribute float frondWeight; varying float frondSnow;\n' +
       shader.vertexShader.replace(
         '#include <project_vertex>',
         `
@@ -675,13 +695,21 @@ export function tunePalmFronds(material) {
       vec3 worldLeaf=(instanceMatrix*vec4(position,1.)).xyz;
       float air=sin(climateWind.x*1.41-dot(worldLeaf,vec3(.44,.23,.29)));
       float lift=sin(climateWind.x*2.03-dot(worldLeaf,vec3(.28,.1,.57)));
+      frondSnow=climateSurface.y*smoothstep(0.,.38,frondWeight)*(.78-.46*frondWeight);
       vec3 delta=frondWeight*climateWind.y*vec3(.14+.18*air,.24*lift+.18*air,.135*air);
       gl_Position+=projectionMatrix*viewMatrix*vec4(delta,0.);
     `,
       )
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <opaque_fragment>',
-      `#if NUM_DIR_LIGHTS > 0
+    shader.fragmentShader =
+      'varying float frondSnow;\n' +
+      shader.fragmentShader
+        .replace(
+          '#include <color_fragment>',
+          '#include <color_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.58,.68,.75),frondSnow);',
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          `#if NUM_DIR_LIGHTS > 0
         vec3 sunDir = directionalLights[0].direction;
         float transmission = max(0.,-dot(normal,sunDir));
         float towardLight = max(0.,dot(sunDir,-normalize(vViewPosition)));
@@ -689,7 +717,7 @@ export function tunePalmFronds(material) {
           (.58+.75*towardLight*towardLight)*climateDay.x*(1.-climateWeather.x);
       #endif
       #include <opaque_fragment>`,
-    )
+        )
   }
 }
 
@@ -766,7 +794,7 @@ export function woodland(group, trees, parts, maps, clock) {
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.wind = clock
         shader.vertexShader =
-          'uniform float wind;\n' +
+          'uniform float wind; varying float crownTop;\n' +
           shader.vertexShader.replace(
             '#include <begin_vertex>',
             `
@@ -780,6 +808,7 @@ export function woodland(group, trees, parts, maps, clock) {
         float tips = smoothstep(3.42,9.7,position.y);
         float openSky = .28+.72*tips;
         float scatter = .23*sin(dot(p,vec3(1.27,.81,-1.68)))+.19*cos(2.94*p.z+2.11*p.y);
+        crownTop=.15+.85*tips+.55*scatter;
         float directSun = smoothstep(.22,.93,.62*rim+.31*tips+scatter);
         vec3 ambient = mix(vec3(.31,.44,.56),vec3(.65,.78,.95),openSky);
         float viewSun = max(dot(normalize(p-cameraPosition),sun),0.);
@@ -801,6 +830,8 @@ export function woodland(group, trees, parts, maps, clock) {
           diffuseColor.rgb=mix(diffuseColor.rgb,vec3(leafValue),.105) * vec3(.91,.92,1.17);
       `,
         )
+        shader.fragmentShader = 'varying float crownTop;\n' + shader.fragmentShader
+        frostLeaves(shader, 'crownTop')
       }
     if (!crown) {
       smoothStemNormals(part.geometry)
@@ -820,7 +851,7 @@ export function woodland(group, trees, parts, maps, clock) {
   const mat = new T.MeshBasicMaterial({ map: maps.grove, alphaTest: 0.32, side: T.DoubleSide })
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader =
-      'attribute vec2 tile;\n' +
+      'attribute vec2 tile; varying float crownTop;\n' +
       shader.vertexShader
         .replace(
           '#include <uv_vertex>',
@@ -837,9 +868,12 @@ export function woodland(group, trees, parts, maps, clock) {
           transformed.xz=right*position.x;
           float broadLight = .79+.26*smoothstep(-.38,.27,position.y);
           float exposure = .14*dot(right,towardSun.xz)*position.x;
+          crownTop=position.y+.6;
           vColor.rgb *= broadLight+exposure;
         `,
         )
+    shader.fragmentShader = 'varying float crownTop;\n' + shader.fragmentShader
+    frostLeaves(shader, 'crownTop')
   }
   const far = new T.InstancedMesh(geo, mat, trees.length)
   group.add(far)

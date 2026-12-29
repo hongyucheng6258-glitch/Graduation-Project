@@ -3,7 +3,7 @@
     :title="sceneTitle" :subtitle="sceneSubtitle" :sessions="sessions" :active-id="currentSession?.id"
     :placeholder="placeholder" :prompts="!messages.length && tab !== 'pdf' ? quickPrompts : []"
     :empty-title="!messages.length && !asking && !switching ? welcomeTitle : ''" :empty-description="welcomeDescription"
-    :busy="asking || switching" footnote="AI 回答由 DeepSeek 生成，关键信息请自行核对。"
+    :busy="asking || switching" :footnote="tab === 'guide' ? '日程与报名信息来自平台，实时状态以详情页为准。' : 'AI 回答由 DeepSeek 生成，关键信息请自行核对。'"
     @new-session="newSession" @select-session="switchSession" @send="send" @prompt="askQuick">
     <template #session-actions="{ session }">
       <el-dropdown size="small" aria-label="会话操作" @command="(cmd) => onSessionCmd(cmd, session)" @click.stop>
@@ -36,6 +36,9 @@
       <AssistantBubble :role="m.role" :content="m.content" :streaming="m.streaming"
         :render-markdown="renderMarkdown" :nickname="userStore.userInfo?.nickname || '我'" :user-avatar="campusAvatar(userStore.userInfo?.avatar, userStore.userInfo?.nickname)" />
       <div v-if="m.source === 'faq'" class="faq-badge">标准答案 · FAQ</div>
+      <Briefing v-if="m.week" :week="m.week" in-chat :signup="capabilities.enabled" :busy="asking || switching"
+        @prepare="prepareFromAgenda" />
+      <RouterLink v-else-if="m.agendaUnavailable" to="/activity/my-signup?tab=schedule">前往日程重试</RouterLink>
       <AssistantCard v-if="m.guideUnavailable">
         <div class="guide-fallback-links" aria-label="继续使用校园服务">
           <RouterLink to="/activity/publish">发布活动</RouterLink>
@@ -79,7 +82,7 @@
         <strong>确认活动报名</strong>
         <p>{{ action.activityTitle }}</p>
         <p v-if="action.result === 'SUBMITTED' && action.remark" class="section-sub">备注：{{ action.remark }}</p>
-        <p v-if="action.result === 'SUBMITTED'" role="status">报名已提交，等待审核。</p>
+        <p v-if="action.result === 'SUBMITTED'" role="status"><span>报名已提交，等待审核。</span><RouterLink :to="'/activity/detail/' + action.activityId">查看活动</RouterLink></p>
         <p v-else-if="action.result === 'EXPIRED'" role="status">确认卡已过期，请重新发起报名。</p>
         <template v-else>
           <label class="action-note">报名备注
@@ -97,6 +100,8 @@
 </template>
 
 <script setup>
+import Briefing from '../../components/Briefing.vue'
+import { loadWeek } from '../../api/agenda'
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MoreFilled } from '@element-plus/icons-vue'
@@ -288,6 +293,7 @@ async function onSessionCmd(cmd, s) {
 const quickPrompts = computed(() =>
   tab.value === 'guide'
     ? capabilities.value.enabled ? [
+        '根据我的日程生成今日简报',
         '周末有哪些校园活动？',
         '我报名的活动有哪些？',
         '我想发布一个校园活动',
@@ -295,6 +301,7 @@ const quickPrompts = computed(() =>
         '我想发布一件闲置',
         '请查资料：活动报名有哪些要求？'
       ] : [
+        '根据我的日程生成今日简报',
         '周末有哪些活动？',
         '我报名的活动有哪些？',
         '最近有失物招领吗？',
@@ -309,6 +316,11 @@ const quickPrompts = computed(() =>
         '解释一下 TCP 三次握手的过程'
       ]
 )
+
+function prepareFromAgenda(pick) {
+  if (asking.value || switching.value) return
+  askQuick('请帮我报名活动编号 ' + pick.activityId + '「' + pick.title + '」，生成报名确认卡。')
+}
 
 function askQuick(q) {
   question.value = q
@@ -405,7 +417,9 @@ async function send() {
     try {
       const answer = capabilities.value.enabled
         ? await aiApi.agentAsk(q, currentSession.value?.id, controller.signal)
-        : await aiApi.aiGuideAsk(q)
+        : ['根据我的日程生成今日简报', '今日简报', '结合我的日程，规划未来七天可以报名的活动', '推荐本周活动'].includes(q)
+          ? { answer: '以下是你的实时日程和可参加的活动。', toolsUsed: ['get_my_agenda'] }
+          : await aiApi.aiGuideAsk(q)
       if (!isCurrent()) return
       msg.content = (typeof answer === 'string' ? answer : answer.answer) || '暂时没有查到相关内容'
       msg.source = typeof answer === 'string' ? '' : answer?.source
@@ -418,6 +432,11 @@ async function send() {
       msg.idleAppointments = answer?.idleAppointments
       msg.resources = answer?.resources
       msg.actions = answer?.actions
+      if (answer?.toolsUsed?.includes('get_my_agenda')) {
+        try { msg.week = await loadWeek() }
+        catch { msg.agendaUnavailable = true }
+        if (!isCurrent()) return
+      }
       if (answer?.sessionId) {
         currentSession.value = { id: answer.sessionId }
         refreshSessionList().catch(() => {})
@@ -434,7 +453,7 @@ async function send() {
       msg.streaming = false
       asking.value = false
     }
-    scrollBottom()
+    if (!msg.week) scrollBottom()
   } else {
     // PDF 一次性返回
     try {

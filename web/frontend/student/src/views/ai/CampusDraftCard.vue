@@ -29,6 +29,7 @@
         </el-select>
         <el-date-picker v-else-if="field.date" v-model="form[field.key]" type="datetime"
           value-format="YYYY-MM-DD HH:mm:ss" placeholder="选择时间" />
+        <PlaceInput v-else-if="field.key === 'location'" v-model="form[field.key]" />
         <el-input v-else v-model.trim="form[field.key]" :type="field.multiline ? 'textarea' : 'text'"
           :rows="3" :maxlength="field.max" :required="field.required" />
       </el-form-item>
@@ -46,6 +47,7 @@
 </template>
 
 <script setup>
+import PlaceInput from '../../components/PlaceInput.vue'
 import { computed, ref } from 'vue'
 import AssistantCard from '../../../../shared/assistant/AssistantCard.vue'
 import UploadImg from '../../components/UploadImg.vue'

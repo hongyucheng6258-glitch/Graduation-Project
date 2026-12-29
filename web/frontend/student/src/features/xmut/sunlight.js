@@ -27,9 +27,9 @@ const atlasShader = T.ShaderChunk.lights_fragment_begin.replace(
 
 // Preserve each material's shader and cache identity. Do not patch Three's
 // global chunks, as the student app can mount other scenes on the same page.
-export function useCascades(scene) {
+export function useCascades(scene, root = scene) {
   const state = atmosphere(scene)
-  scene.traverse(({ material: m, name, geometry }) => {
+  root.traverse(({ material: m, name, geometry }) => {
     // Blender exports quantized palm levels and bicycle rims on the same
     // material. Normalize a radial bend mask separately for each geometry.
     if (m?.userData?.windFrond && geometry && !geometry.attributes.frondWeight) {
@@ -200,6 +200,7 @@ export function horizon(scene, sky) {
           float veil=textureLod(clouds,vec2(.37-uv.x*.999,uv.y*.87+.072),1.).r;
           vec3 highCloud=mix(vec3(.24,.318,.39),vec3(.71,.768,.81),clamp(.83*veil+.37*cloud,0.,1.));
           sky=mix(sky,highCloud*(1.-.35*climateWeather.y),cover);
+          sky=mix(sky,vec3(.56,.64,.71),climateSurface.x*.52);
         }
         vec3 duskSky=mix(vec3(.122,.168,.34),vec3(.98,.375,.122),pow(1.-height,2.7));
         duskSky+=vec3(.62,.255,.094)*cloud*(1.-height);

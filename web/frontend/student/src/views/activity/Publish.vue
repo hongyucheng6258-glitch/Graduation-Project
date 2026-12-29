@@ -14,7 +14,7 @@
         </el-select>
       </el-form-item>
       <el-form-item class="half" label="地点" :required="Boolean(draftId)">
-        <el-input v-model="form.location" placeholder="例如，三鉴湖南岸、图文信息中心" />
+        <PlaceInput v-model="form.location" placeholder="例如，三鉴湖南岸、图文信息中心" />
       </el-form-item>
       <el-form-item label="活动描述">
         <el-input v-model="form.description" placeholder="活动内容、集合方式和需要自备的物品" type="textarea" :rows="4" />
@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import PlaceInput from '../../components/PlaceInput.vue'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import CampusPublishDesk from '../../components/CampusPublishDesk.vue'
 import { useRouter, useRoute } from 'vue-router'

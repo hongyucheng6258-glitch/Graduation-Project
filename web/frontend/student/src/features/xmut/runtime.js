@@ -1,10 +1,13 @@
 import * as T from 'three'
+import { createShelter } from './shelter.js'
+import { atmosphere } from './climateState.js'
 import { areaName, clamp, createLayout, move, spawn } from './layout.mjs'
 import { construct, loadLettering, loadMaps, readLayout, readModel } from './architecture.js'
 import { buildSite } from './site.js'
 import { garden, woodland } from './plants.js'
 import { sunlight, useCascades, horizon } from './sunlight.js'
 import { createExplorer } from './explorer.js'
+import { groundSpeed } from './walkerMotion.js'
 import { buildingAt } from './guidance.js'
 import { photographicPass, lensFov, savePhoto } from './photograph.js'
 import { loadMineral } from './mineral.js'
@@ -49,9 +52,12 @@ export function startWalk(canvas, ui) {
     vx = 0,
     vz = 0
   let explorer,
+    baseFov = 56,
+    extraFov = 0,
     lens,
     covered = false,
-    saving = false
+    saving = false,
+    fitting = false
   let drag = null,
     layout,
     showTrees,
@@ -60,6 +66,15 @@ export function startWalk(canvas, ui) {
   const buildings = []
   const sun = sunlight(scene)
   const mql = matchMedia('(prefers-reduced-motion: reduce)')
+  // Leave the upper half free for a live portrait over the phone drawer.
+  // Only the frustum shifts. World coordinates and the orbit stay unchanged.
+  function frameWalker() {
+    const w = Math.max(1, canvas.clientWidth),
+      h = Math.max(1, canvas.clientHeight)
+    if (fitting && w <= 625 && h > w) camera.setViewOffset(w, h, 0, h * 0.226, w, h)
+    else if (fitting && w < 980) camera.setViewOffset(w, h, Math.min(170, w * 0.24), 0, w, h)
+    else camera.clearViewOffset()
+  }
   const resize = () => {
     const w = Math.max(1, canvas.clientWidth),
       h = Math.max(1, canvas.clientHeight)
@@ -67,8 +82,10 @@ export function startWalk(canvas, ui) {
     const dpr = Math.min(devicePixelRatio, touch ? 1.65 : 1.45, Math.sqrt(budget / (w * h))) * density
     renderer.setSize(Math.round(w * dpr), Math.round(h * dpr), false)
     camera.aspect = w / h
-    camera.fov = lens ? lensFov(lens.focal, camera.aspect) : w < h ? Math.min(97, 56 + 62 * (1 - w / h)) : 56
-    camera.updateProjectionMatrix()
+    baseFov = w < h ? Math.min(97, 56 + 62 * (1 - w / h)) : 56
+    if (lens) extraFov = 0
+    camera.fov = lens ? lensFov(lens.focal, camera.aspect) : baseFov + extraFov
+    frameWalker()
   }
   const observer = new ResizeObserver(() => {
     if (renderer && !signal.aborted) {
@@ -200,10 +217,16 @@ export function startWalk(canvas, ui) {
       vx = vz = 0
       return
     }
-    person.yaw += turn * dt * 1.64
-    const speed =
-      (key('ShiftLeft') || key('ShiftRight') ? 9.4 : touch ? 5.8 : 4.7) /
-      Math.max(1, Math.hypot(strafe, forward))
+    person.yaw += turn * dt * 1.64 * (explorer.walker.enabled ? explorer.walker.options.sensitivity : 1)
+    const sprint = key('ShiftLeft') || key('ShiftRight')
+    const third = explorer.walker.enabled
+    const pace = groundSpeed(
+      third,
+      sprint || (third && explorer.walker.options.run),
+      touch,
+      explorer.walker.options.stroll,
+    )
+    const speed = pace / Math.max(1, Math.hypot(strafe, forward))
     const c = Math.cos(person.yaw),
       s = Math.sin(person.yaw)
     const smooth = 1 - Math.exp(-dt * 18)
@@ -237,6 +260,18 @@ export function startWalk(canvas, ui) {
         ui.area(area)
       }
       explorer.update(dt, level)
+      if (!lens) {
+        const boost = explorer.flying ? 0 : explorer.walker.sprint * 2.45
+        extraFov =
+          !mql.matches && explorer.walker.enabled && !explorer.flying
+            ? T.MathUtils.damp(extraFov, boost, 6, dt)
+            : 0
+        if (Math.abs(extraFov - boost) < 0.01) extraFov = boost
+        if (camera.fov !== baseFov + extraFov) {
+          camera.fov = baseFov + extraFov
+          camera.updateProjectionMatrix()
+        }
+      }
       reflect(renderer, camera, level, time * 0.001)
       if (photo) photo.render(scene, camera, lens)
       else renderer.render(scene, camera)
@@ -245,8 +280,8 @@ export function startWalk(canvas, ui) {
       fail(e)
     }
   }
-  function listen(target, type, fn) {
-    target.addEventListener(type, fn, { signal })
+  function listen(target, type, fn, options) {
+    target.addEventListener(type, fn, { ...options, signal })
   }
   function bind() {
     const actions = [
@@ -292,6 +327,18 @@ export function startWalk(canvas, ui) {
     listen(document, 'visibilitychange', () => {
       if (document.hidden) pause(true)
     })
+    listen(
+      canvas,
+      'wheel',
+      (e) => {
+        if (!ready || covered || paused || !explorer.walker.enabled || explorer.flying) return
+        e.preventDefault()
+        const { walker } = explorer
+        const scale = e.deltaMode === 1 ? 0.16 : e.deltaMode === 2 ? 1 : 0.004
+        walker.set({ distance: walker.options.distance + clamp(e.deltaY * scale, -0.65, 0.65) })
+      },
+      { passive: false },
+    )
     listen(canvas, 'pointerdown', (e) => {
       if (covered || paused || drag || e.button !== 0) return
       canvas.setPointerCapture(e.pointerId)
@@ -300,7 +347,8 @@ export function startWalk(canvas, ui) {
     })
     listen(canvas, 'pointermove', (e) => {
       if (!drag || e.pointerId !== drag.id) return
-      const sensitivity = e.pointerType === 'touch' ? 0.0043 : 0.0032
+      const rate = explorer.walker.enabled && !explorer.flying ? explorer.walker.options.sensitivity : 1
+      const sensitivity = (e.pointerType === 'touch' ? 0.0043 : 0.0032) * rate
       const dx = e.clientX - drag.x,
         dy = e.clientY - drag.y
       drag.distance += Math.hypot(dx, dy)
@@ -382,6 +430,8 @@ export function startWalk(canvas, ui) {
       }),
     ])
     if (signal.aborted) return
+    maps.shelter = createShelter()
+    atmosphere(scene).uniforms.shelterMap.value = keep(maps.shelter.texture)
     maps.mineral = mineral
     horizon(scene, maps.sky)
     maps.probes = { shore: { value: null }, trees: { value: null }, ready: { value: 0 } }
@@ -413,6 +463,7 @@ export function startWalk(canvas, ui) {
     camera.position.set(shore.x, 1.78, shore.z)
     camera.rotation.set(0.076, 0.033, 0, 'YXZ')
     explorer = createExplorer({
+      signal,
       person,
       scene,
       camera,
@@ -430,6 +481,8 @@ export function startWalk(canvas, ui) {
     })
     // Include the canopy, falling leaves and birds in the planar reflection
     // warm-up. Their linear output differs from the visible canvas shaders.
+    camera.layers.enable(1)
+    renderer.compile(scene.getObjectByName('Campus weather'), camera, scene)
     explorer.warmup(level)
     reflect(renderer, camera, level, performance.now() * 0.001)
     ready = true
@@ -472,6 +525,11 @@ export function startWalk(canvas, ui) {
         frame = requestAnimationFrame(update)
       }
     },
+    fitting(show) {
+      fitting = show
+      explorer.walker.preview(show)
+      frameWalker()
+    },
     lens(value) {
       const changed = !!lens !== !!value
       lens = value ? { ...value } : undefined
@@ -482,12 +540,13 @@ export function startWalk(canvas, ui) {
         camera.updateProjectionMatrix()
       }
     },
-    async shoot(size) {
+    async shoot(size, draft = false) {
       if (!lens || !photo || saving) return
       saving = true
       try {
         explorer.update(0, level)
-        return await savePhoto(renderer, scene, camera, photo, lens, size, signal)
+        reflect(renderer, camera, level, performance.now() * 0.001, true)
+        return await savePhoto(renderer, scene, camera, photo, lens, size, signal, draft)
       } finally {
         saving = false
       }

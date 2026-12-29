@@ -1,3 +1,4 @@
+import { rippleShader } from './precipitation.js'
 import * as T from 'three'
 import { atmosphere, skyInputs } from './climateState.js'
 import { bridges, clamp, segment, survey, TAU } from './grounds.mjs'
@@ -99,7 +100,8 @@ export function createLake(scene, ground, noise, clock, keep) {
   const target = keep(new T.WebGLRenderTarget(1, 1))
   const bank = shoreline()
   const mirror = new T.PerspectiveCamera()
-  const projection = new T.Matrix4()
+  const projection = state.uniforms.mirrorMatrix.value
+  state.uniforms.pavementMirror.value = target.texture
   const material = new T.ShaderMaterial({
     uniforms: {
       ...state.uniforms,
@@ -120,6 +122,7 @@ export function createLake(scene, ground, noise, clock, keep) {
       }`,
     fragmentShader: `
       ${skyInputs}
+      ${rippleShader}
       uniform sampler2D reflected;
       uniform sampler2D noiseMap;
       uniform sampler2D slopes;
@@ -143,13 +146,9 @@ export function createLake(scene, ground, noise, clock, keep) {
         vec2 slope=(broad+.43*fine+.42*swell)*mix(.51,1.,depth);
         slope*=.51+1.4*climateWind.y+.12*climateWeather.y;
         if (climateWeather.y>.001 && dist<43.) {
-          vec2 drop=p*1.67;
-          vec2 q=fract(drop)-.5;
-          float age=fract(clock*1.56+fract(dot(floor(drop),vec2(.7191,.4177))));
-          float radius=length(q);
-          float ring=sin((radius-age*.44)*89.)*(1.-age)*
-            (1.-smoothstep(.025,.098,abs(radius-age*.44)));
-          slope+=climateWeather.y*.73*q*ring*(1.-smoothstep(18.,43.,dist));
+          vec2 crest=rainRing(p*1.26,clock*1.53).xy;
+          if(climateSurface.w>.01)crest+=climateSurface.w*rainRing(p.yx*1.94,clock*1.75).yx;
+          slope+=bank.g*climateWeather.y*.38*crest*(1.-smoothstep(14.,43.,dist));
         }
         vec3 n=normalize(vec3(slope.x*.13,1.,slope.y*.16));
         float grazing=1.-clamp(dot(n,view),0.,1.);
@@ -206,17 +205,31 @@ export function createLake(scene, ground, noise, clock, keep) {
     const distance = Math.min(Math.hypot(x, z - 73), Math.hypot(x - 178, z + 5) + 99)
     const strength = quality > 0 ? clamp((172 - distance) / 22, 0, 1) : 0
     material.uniforms.reflection.value = strength
-    if (!strength || (!immediate && last >= 0 && time - last < (quality === 2 ? 0.067 : 0.125))) return
+    // The lake and the campus roads share a near-zero water line. Even
+    // away from the lake, one throttled mirror can serve all visible pools.
+    const u = state.uniforms
+    const pooling =
+      quality > 0 &&
+      u.climateSurface.value.z > 0.06 &&
+      y > 0.32 &&
+      y < 6 &&
+      camera.rotation.x < (camera.fov * Math.PI) / 360
+    u.mirrorWeight.value = pooling && last >= 0 ? 1 : 0
+    if (!strength && !pooling) return
+    const interval = strength ? (quality === 2 ? 0.067 : 0.125) : quality === 2 ? 0.09 : 0.15
+    if (!immediate && last >= 0 && time - last < interval) return
     camera.updateMatrixWorld()
     view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
     // Match portrait, landscape and ultrawide without allocating a full
     // size framebuffer. On medium keep a smaller reflection pixel budget.
     const aspect = clamp(camera.aspect, 0.4, 2.5)
-    const pixels = quality === 2 ? 530000 : 214000
+    const pixels = strength ? (quality === 2 ? 530000 : 214000) : quality === 2 ? 216000 : 96000
     const width = Math.round(Math.sqrt(pixels * aspect)),
       height = Math.round(Math.sqrt(pixels / aspect))
     if (
       last >= 0 &&
+      // Gestures, umbrella and clothes can change with a stationary camera.
+      (!state.walkerVisible || (!immediate && time - last < 0.16)) &&
       reflectionRevision === state.revision &&
       prior.equals(view) &&
       target.width === width &&
@@ -225,7 +238,8 @@ export function createLake(scene, ground, noise, clock, keep) {
     )
       return
     frustum.setFromProjectionMatrix(view)
-    if (!outlines.some(inView)) return
+    if (!pooling && !outlines.some(inView)) return
+    u.mirrorWeight.value = pooling ? 1 : 0
     target.setSize(width, height)
     reflectionRevision = state.revision
     prior.copy(view)

@@ -5,6 +5,7 @@
       <header class="collection-head">
         <h1 class="campus-heading">校园活动</h1>
         <div class="collection-actions">
+          <RouterLink class="btn" to="/campus-3d?layer=activity">活动地图</RouterLink>
           <RouterLink class="btn" to="/activity/my-signup">我的报名</RouterLink>
           <button type="button" class="btn primary" @click="goPublish"><el-icon aria-hidden="true"><Plus /></el-icon>发布活动</button>
         </div>

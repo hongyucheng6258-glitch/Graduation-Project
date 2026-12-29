@@ -32,7 +32,7 @@ public class LostFoundController {
     /** 失物 AI 智能匹配：根据丢失物品信息匹配库中拾到记录 */
     @PostMapping("/match")
     public Result<List<LostMatchVO>> match(@Valid @RequestBody LostMatchDTO dto) {
-        return Result.ok(lostMatchService.match(UserContext.getUid(), dto.getTitle(), dto.getDescription()));
+        return Result.ok(lostMatchService.match(UserContext.getUid(), dto));
     }
 
     @PostMapping

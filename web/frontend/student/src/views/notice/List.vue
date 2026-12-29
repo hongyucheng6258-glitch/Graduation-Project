@@ -2,7 +2,7 @@
   <div v-if="loadError" class="load-error" role="alert"><span>{{ loadError }}</span><button type="button" class="text-btn" @click="load">重新加载</button></div>
   <div class="notice-list">
     <header class="notice-heading">
-      <h1 class="campus-heading">校园公告</h1>
+      <h1 class="campus-heading">校园公告{{ keyword ? " · "+keyword : "" }}</h1>
       <span v-if="total">共 {{ total }} 条</span>
     </header>
     <div v-loading="loading" class="list-page">
@@ -37,6 +37,8 @@
 </template>
 
 <script setup>
+import { useRoute } from 'vue-router'
+const keyword = String(useRoute().query.q || '')
 import { useListState } from '../../utils/list-state'
 import { onMounted, ref } from 'vue'
 import { ArrowRight } from '@element-plus/icons-vue'
@@ -55,7 +57,7 @@ async function load() {
   loading.value = true
   loadError.value = ''
   try {
-    const res = await listNotice({ pageNum: pageNum.value, pageSize: 10 })
+    const res = await listNotice({ keyword: keyword || undefined, pageNum: pageNum.value, pageSize: 10 })
     list.value = res.list
     total.value = res.total
   } catch (error) {

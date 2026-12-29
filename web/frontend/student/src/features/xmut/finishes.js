@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { coverShader } from './shelter.js'
 
 // World units survive gltfpack's per-part translation and quantisation matrix.
 // Planar coordinates follow the individual facade, even on the angled wings.
@@ -58,6 +59,7 @@ export function masonry(maps) {
     shader.uniforms.grit = { value: maps.road }
     shader.fragmentShader =
       `
+      ${coverShader}
       uniform sampler2D finishMap;
       uniform float nativeGrain;
       uniform sampler2D granite;
@@ -96,13 +98,22 @@ export function masonry(maps) {
       vec3 worn=mix(vec3(1.),vec3(.65,.595,.49),dust*vertical);
       diffuseColor.rgb*=worn*(.998+.52*rough+.056*panel*nearWall*vertical-.23*pointing);
       diffuseColor.rgb*=clamp(1.01+.24*(patina-.19)+.31*(streak-.1),.87,1.09);
+      // Exposed eaves, roofs and horizontal ledges. Let rain streak down
+      // the walls without coating vertical facades or covered floors in snow.
+      float roofSnow=0.;
+      if(climateSurface.y>.01 && nWall.y>.46){
+        float exposed=smoothstep(-1.45,-.22,heightWall-coverHeight(campusPoint.xz));
+        roofSnow=exposed*smoothstep(.46,.92,nWall.y)*smoothstep(.14,.96,climateSurface.y+.65*rough);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.76,.86,.97)*(.94+.26*rough),.92*roofSnow);
+      }
+      diffuseColor.rgb*=1.-climateWeather.z*(1.-roofSnow)*(.078+.14*streak);
       float relief=.0016*rough+.0023*aggregate-.0028*pointing;
     `,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
-      roughnessFactor=clamp(.84-.14*stoneWall+.32*rough+.13*pointing-.13*climateWeather.z,.4,.95);
+      roughnessFactor=clamp(.84-.14*stoneWall+.32*rough+.13*pointing-.13*climateWeather.z+.22*roofSnow,.4,.95);
     `,
         )
         .replace(

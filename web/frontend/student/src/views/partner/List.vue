@@ -31,10 +31,12 @@
             <span v-if="p.schedule"><el-icon><Clock /></el-icon> {{ p.schedule }}</span>
             <span v-if="p.contact"><el-icon><ChatDotRound /></el-icon> {{ p.contact }}</span>
           </div>
+          <el-button v-if="p.userId && !isOwn(p)" type="primary" round @click="userStore.isLoggedIn ? editor.open(p) : router.push('/login?redirect=/partner')">约自习</el-button>
           <el-button v-if="p.userId && !isOwn(p)" type="primary" plain round @click="invite(p)">私信邀约</el-button>
         </div>
       </article>
     </div>
+    <PlanEditor ref="editor" />
     <EmptyBox v-if="!loadError && !loading && !list.length" description="暂无搭子信息，来发布第一条吧" />
     <el-pagination
       v-model:current-page="pageNum"
@@ -47,6 +49,9 @@
 </template>
 
 <script setup>
+import { useRoute } from 'vue-router'
+import PlanEditor from '../../components/PlanEditor.vue'
+const editor = ref()
 import { useListState } from '../../utils/list-state'
 import { ref } from 'vue'
 import StudyHeader from '../ai/StudyHeader.vue'
@@ -61,7 +66,7 @@ import { startChat } from '../../utils/startChat'
 const router = useRouter()
 const userStore = useUserStore()
 const subjects = ['', '计算机', '英语', '数学', '经管', '文科']
-const keyword = ref('')
+const keyword = ref(String(useRoute().query.q || ''))
 const list = ref([])
 const pageNum = ref(1)
 const total = ref(0)
@@ -130,7 +135,7 @@ load()
   overflow-wrap: anywhere; transition: border-color .2s;
 }
 .p-card:focus-within, .p-card:hover { border-color: var(--brand-line); }
-.card-top, .card-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.card-top, .card-actions { flex-wrap:wrap; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .subject {
   padding: 4px 10px; border-radius: 8px 3px 8px 3px;
   background: var(--campus-leaf-soft); color: var(--campus-leaf);

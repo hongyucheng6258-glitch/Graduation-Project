@@ -1,6 +1,6 @@
 """Swept locks with a convex section, a continuous strand coordinate and moving tips."""
 
-from math import cos, sin, tau, pi, sqrt
+from math import cos, sin, tau, pi, exp
 from random import Random
 from meshkit import V, rgb
 from cast_face import mm, strip, clamp
@@ -27,24 +27,32 @@ def draw_hair(m, kind):
     def point(a, v, extra=0):
         front = max(cos(a), 0)
         back = max(-cos(a), 0)
-        base = 44 + 75 * front**0.55 - (69 if soft else 75) * back + 0.9 * sin(a * 11) - 7 * abs(sin(a * 2))
-        t = v * pi * 0.5
-        x = (82 + extra + 3 * short) * sin(a) * cos(t)
-        y = base + (191 + extra + 0.5 * sin(14 * a) - base) * sin(t)
-        z = 3 + cos(a) * cos(t) * (108 + extra + 13 * back)
+        # Follow the occipital curve into the nape. A horizontal cut here
+        # leaves an overhanging shell and swallows the ears in profile.
+        base = 58 + 59 * front**0.66 - 83 * back**1.4 - 11 * abs(sin(a * 2))
+        base += 5 * sin(11 * a) - 18 * exp(-(((front - 0.21) / 0.107) ** 2))
+        t = min(v, 0.999) * pi * 0.5
+        y = base + (191 + extra + 1.7 * sin(14 * a) - base) * sin(t)
+        neck = clamp((76 - y) / 115)
+        temple = clamp((96 - y) / 54) * (1 - back)
+        x = (83 + extra - 9 * temple - 26 * neck**1.7) * sin(a) * cos(t)
+        z = 3 + cos(a) * cos(t) * (107 + extra + 10 * back - 50 * neck**1.64)
         return V((x, y, z))
 
     # A dense inner mass closes the gaps between individual silhouette strands.
     m.profile(
-        [[mm(point(tau * i / 48, j / 10)) for i in range(48)] for j in range(11)], rgb(colors[0]), smooth=True
+        [[mm(point(tau * i / 48, j / 10)) for i in range(48)] for j in range(11)],
+        rgb(colors[0]),
+        smooth=True,
     )
-    oval(m, mm((0, 90, -42)), mm((81 + 4 * short, 97, 72)), rgb(colors[0]), 20, 12)
+    oval(m, mm((0, 89, -31)), mm((72, 93, 70)), rgb(colors[0]), 20, 12)
 
     def lock(points, width, normal=None, fine=False):
         c = rgb(rng.choice(colors))
         seed = ran(0, 1)
         prev = None
         points = list(map(V, points))
+        guides = []
         n = 2 if fine else 4
         for j, p in enumerate(points):
             t = j / (len(points) - 1)
@@ -53,10 +61,11 @@ def draw_hair(m, kind):
             across = axis.cross(out).normalized()
             out = across.cross(axis).normalized()
             row = []
-            w = width * (0.56 + 0.52 * sin(t * pi)) * (1 - 0.94 * t**4)
+            w = width * (0.69 + 0.46 * sin(t * pi)) * (1 - 0.98 * t**3.7)
+            guides.append((p, across, out, w))
             for i in range(n + 1):
                 u = i * 2 / n - 1
-                pt = p + across * w * u + out * ((1 - u * u) * w * 0.41)
+                pt = p + across * w * u + out * ((1 - u * u) * w * 0.29)
                 col = tone(c, (0.73 + 0.37 * (1 - u * u)) * (0.78 + 0.32 * sin(pi * t)))
                 index = m.vertex(mm(pt), (i / n, seed * 0.19 + t * 0.79), col)
                 # A separate deformation keeps roots fixed during head turns.
@@ -68,6 +77,8 @@ def draw_hair(m, kind):
             if prev:
                 strip(m, prev, row)
             prev = row
+        if not fine and hasattr(m, "groom"):
+            m.groom(guides, c, seed)
 
     def sweep(path, width, normal=None, steps=9, fine=False):
         a, b, c, d = map(V, path)
@@ -84,19 +95,48 @@ def draw_hair(m, kind):
         pts = []
         for k in range(10):
             t = k / 9
-            angle = a + (0.82 if soft else 0.26) * sin(pi * t * 0.93) + 0.34 * (1 - t)
-            p = point(angle, 1 - t, puff * (0.47 + 0.54 * sin(pi * t)))
+            angle = a + (0.82 if soft else 0.16) * sin(pi * t) + 0.36 * (1 - t) ** 2
+            p = point(angle, 1 - t, puff * (0.24 + 0.76 * sin(pi * t)))
             if k == 9:
                 p.y -= ran(0, 7 if not short else 15)
             pts.append(p)
         lock(pts, ran(5, 11))
     if short:
+        # Overlapping shorter guides break up the silhouette at the crown.
+        for i in range(46):
+            a = 1.02 + 4.24 * i / 45
+            offset = ran(-0.084, 0.084)
+            pts = [
+                point(
+                    a + (0.5 + offset) * (1 - j / 8) ** 1.4,
+                    0.96 - j / 8 * (0.78 + offset),
+                    (6 + 9 * sin(pi * j / 9)),
+                )
+                for j in range(9)
+            ]
+            lock(pts, ran(4.5, 8.6))
+        # Break up the sharp edges of the hairline around the ear.
+        for s in [-1, 1]:
+            for j in range(12):
+                t = j / 11
+                sweep(
+                    [
+                        (s * 62, 128, 58),
+                        (s * 82, 114, 52 - t * 27),
+                        (s * 79, 72, 22 + 22 * t),
+                        (s * 74, 35 + t * 28 + ran(-6, 4), 22 + t * 21),
+                    ],
+                    ran(1.8, 4.8),
+                    (s, 0, 0.26),
+                    7,
+                    True,
+                )
         # A loose, off-centre part. Inner locks lie close to the brow.
         for s in (-1, 1):
             for j in range(31):
                 u = j / 30
-                endx = 10 + s * (u * (91 if s < 0 else 64) + 4)
-                endy = ran(81, 99) + 10 * sin(7 * u + 0.4) - 28 * u**5
+                endx = 11 + s * (u * (89 if s < 0 else 66) - 2)
+                endy = ran(85, 102) + 9 * sin(9 * u + 0.4) - 22 * u**5
                 endz = 117 - 58 * u * u + (5 if s < 0 else 1)
                 if look == 1:
                     endx += 8 * ran(-1, 1)
@@ -108,8 +148,8 @@ def draw_hair(m, kind):
                     endy += 14
                     endx -= 11
                 p = [
-                    (19 + ran(-9, 6), 170 + ran(-3, 8), 41 + ran(-10, 9)),
-                    (18 + s * (38 + 30 * u), 202 - u * 57, 90 + ran(-9, 5)),
+                    (14 + ran(-11, 7), 172 + ran(-3, 8), 39 + ran(-10, 9)),
+                    (16 + s * (32 + 33 * u), 185 - u * 42, 97 + ran(-9, 5)),
                     (endx + s * ran(7, 18), 128 + ran(-18, 15), endz + 19),
                     (endx, endy, endz),
                 ]
@@ -250,7 +290,9 @@ def draw_hair(m, kind):
                 )
                 path.append(mm(pt))
             start = len(m.verts)
-            m.tube(path, [0.008, 0.013, 0.018, 0.019, 0.017, 0.016, 0.014, 0.003], rgb(rng.choice(colors)), 6)
+            m.tube(
+                path, [0.008, 0.013, 0.018, 0.019, 0.017, 0.016, 0.014, 0.003], rgb(rng.choice(colors)), 6
+            )
             for i in range(start, len(m.verts)):
                 sway = clamp((0.095 - (m.verts[i][2] - m.offset.y)) / 0.18)
                 m.delta("Sway", i, (14 * sway, sway, 5 * sway))

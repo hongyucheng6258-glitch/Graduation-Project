@@ -39,6 +39,12 @@ public class PostController {
         return Result.ok(postService.publish(UserContext.getUid(), dto));
     }
 
+    @GetMapping("/friends")
+    public Result<PageResult<PostVO>> friends(@Min(1) @RequestParam(defaultValue="1") int pageNum,
+                                              @Min(1) @Max(50) @RequestParam(defaultValue="8") int pageSize) {
+        return Result.ok(postService.friends(UserContext.getUid(), pageNum, pageSize));
+    }
+
     @GetMapping("/list")
     public Result<PageResult<PostVO>> list(
             @RequestParam(required = false) String keyword,

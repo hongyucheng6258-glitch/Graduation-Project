@@ -1,3 +1,4 @@
+import { basinMap } from './precipitation.js'
 import { ridgeProfile } from './ridges.mjs'
 import { usesRegionalFlagstone } from './surfaceRules.mjs'
 import { groundField, dressSurface, accessCovers } from './groundMaterials.js'
@@ -65,7 +66,7 @@ function paving() {
 }
 
 // Combine strips, coping, circular bands and lines by material.
-function surfaces(group, maps, field, tile) {
+function surfaces(group, maps, field, tile, basins) {
   const batches = new Map()
   function strip(map, color, scale, n, pair) {
     if (!batches.has(map)) batches.set(map, { v: [], uv: [], colors: [], idx: [] })
@@ -112,6 +113,8 @@ function surfaces(group, maps, field, tile) {
       else if (map === maps.road) dressSurface(material, 'road', field, maps.road)
       else if (map === tile && tile) dressSurface(material, 'stone', field, maps.road)
       else if (map === maps.hill && !field) dressSurface(material, 'ridge')
+      else if (field) dressSurface(material, map === maps.grass ? 'turf' : 'plain', field, maps.road)
+      if (field) material.userData.basins = basins
       const mesh = new T.Mesh(geo, material)
       mesh.receiveShadow = true
       group.add(mesh)
@@ -207,10 +210,15 @@ export function nearby(group, geo, mat, items, distances, cast = false) {
 export function buildSite(group, distant, maps, layout) {
   const tile = paving(),
     field = groundField(layout),
+    basins = basinMap(),
     boxes = []
-  // The pavement owns this shader-only texture, including on early teardown.
-  tile.addEventListener('dispose', () => field.dispose())
-  const { strip, finish } = surfaces(group, maps, field, tile)
+  maps.basins = basins
+  // The pavement owns both maps. Foot contacts only read the basin data.
+  tile.addEventListener('dispose', () => {
+    field.dispose()
+    basins.dispose()
+  })
+  const { strip, finish } = surfaces(group, maps, field, tile, basins)
   function lane(x, z, w, d, a, y, map, color, scale = 5, climb = false) {
     strip(map, color, scale, climb ? Math.ceil(d) : 1, (t) =>
       [-1, 1].map((side) => {
@@ -227,6 +235,7 @@ export function buildSite(group, distant, maps, layout) {
   }
   // The pavilion hill and walkable ground use the same elevation function.
   const turf = new T.MeshLambertMaterial({ map: maps.grass, color: 0xb6c39b })
+  turf.userData.basins = basins
   dressSurface(turf, 'lawn', field, maps.road)
   // Only tessellate the two areas with relief. Keep a single quad under the rest.
   for (const [w, d, n, m, z0, x0 = 0] of [

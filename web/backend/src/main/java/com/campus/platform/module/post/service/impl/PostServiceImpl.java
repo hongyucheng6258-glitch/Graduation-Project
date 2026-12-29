@@ -100,11 +100,32 @@ public class PostServiceImpl extends ServiceImpl<PostMapper, Post> implements IP
 
     @Override
     public PageResult<PostVO> list(Long currentUid, String keyword, int pageNum, int pageSize, boolean compactImages) {
+        return feed(currentUid, keyword, pageNum, pageSize, compactImages, false);
+    }
+
+    @Override
+    public PageResult<PostVO> friends(Long uid, int pageNum, int pageSize) {
+        return feed(uid, null, pageNum, pageSize, true, true);
+    }
+
+    private PageResult<PostVO> feed(Long currentUid, String keyword, int pageNum, int pageSize,
+                                    boolean compactImages, boolean friendsOnly) {
         String normalizedKeyword = keyword == null ? null : keyword.trim();
         var query = new LambdaQueryWrapper<Post>()
                 .eq(Post::getAuditStatus, Constants.AUDIT_PASS)
                 .like(normalizedKeyword != null && !normalizedKeyword.isEmpty(), Post::getContent, normalizedKeyword);
-        boolean unfiltered = normalizedKeyword == null || normalizedKeyword.isEmpty();
+        if (friendsOnly) {
+            query.apply("""
+                EXISTS (SELECT 1 FROM friendship f WHERE f.status='accepted'
+                  AND ((f.user1_id={0} AND f.user2_id=post.user_id)
+                    OR (f.user2_id={0} AND f.user1_id=post.user_id)))
+                AND EXISTS (SELECT 1 FROM user u WHERE u.id=post.user_id AND u.status=0)
+                AND NOT EXISTS (SELECT 1 FROM user_block b WHERE
+                    (b.user_id={0} AND b.blocked_user_id=post.user_id)
+                    OR (b.user_id=post.user_id AND b.blocked_user_id={0}))
+                """, currentUid);
+        }
+        boolean unfiltered = !friendsOnly && (normalizedKeyword == null || normalizedKeyword.isEmpty());
         Page<Post> paging = publicCount.page(pageNum, pageSize, unfiltered, () -> postMapper.selectCount(query));
         Page<Post> page = postMapper.selectPage(paging, query.orderByDesc(Post::getId));
         List<Post> posts = page.getRecords();

@@ -1,10 +1,12 @@
 <script setup>
 import { computed, inject, ref, watch } from 'vue'
 import { useUserStore } from '../store/user'
-import { myActivitySchedule } from '../api/activity'
+import { loadWeek } from '../api/agenda'
+import { taskTarget } from '../utils/agenda.mjs'
 import CampusIcon from './wt/CampusIcon.vue'
 import { calendarDays } from '../utils/calendarDays.mjs'
 
+const emit = defineEmits(['loaded'])
 const user = useUserStore()
 const openSchedule = inject('openCampusSchedule')
 const schedule = ref(null)
@@ -18,12 +20,16 @@ let version = 0
 async function load() {
   const current = ++version
   schedule.value = null
+  emit('loaded', [])
   error.value = false
   busy.value = user.isLoggedIn
   if (!user.isLoggedIn) return
   try {
-    const result = await myActivitySchedule()
-    if (current === version) schedule.value = result
+    const result = await loadWeek()
+    if (current === version) {
+      schedule.value = result
+      emit('loaded', result.suggestions || [])
+    }
   } catch {
     if (current === version) error.value = true
   } finally {
@@ -38,6 +44,7 @@ watch(() => user.isLoggedIn, load, { immediate: true })
       <RouterLink :to="path">我的日程</RouterLink>
       <RouterLink :to="path" class="date">{{ day.label }} <CampusIcon name="next" :size="16" /></RouterLink>
     </header>
+    <RouterLink v-if="schedule?.urgent.length" class="text-btn" :to="taskTarget(schedule.urgent[0])">{{ schedule.urgent.length }} 项待处理 · {{ schedule.urgent[0].title }}</RouterLink>
     <div class="week">
       <button v-for="(d,index) in days" :key="d.date" type="button" :aria-pressed="index === selected"
         :aria-label="d.label + (d.items.length ? '，' + d.items.length + '项安排' : '')" @click="selected=index">
@@ -48,16 +55,16 @@ watch(() => user.isLoggedIn, load, { immediate: true })
       <p v-if="busy">正在查看日程…</p>
       <p v-else-if="error">日程加载失败 <button class="text-btn" type="button" @click="load">重新加载</button></p>
       <template v-else-if="day.items.length">
-        <RouterLink v-for="item in day.items.slice(0,2)" :key="item.activityId" class="event" :to="'/activity/detail/'+item.activityId">
+        <RouterLink v-for="item in day.items.slice(0,2)" :key="item.key || item.activityId" class="event" :to="taskTarget(item)">
           <time>{{ item.startTime.slice(0,10) < day.date ? '进行中' : item.startTime.slice(11,16) }}</time>
-          <span><b>{{ item.title }}</b><small>{{ item.signupStatus === 1 ? '' : '待审批 · ' }}{{ item.location || '地点待定' }}</small></span>
+          <span><b>{{ item.title }}</b><small>{{ item.conflict ? '时间重叠 · ' : item.signupStatus === 1 ? '' : (item.label || '待审批')+' · ' }}{{ item.location || '地点待定' }}</small></span>
         </RouterLink>
         <RouterLink v-if="day.items.length > 2" class="text-btn" :to="path">查看当天全部 {{ day.items.length }} 项</RouterLink>
       </template>
       <template v-else>
         <div class="empty">
           <b>{{ !user.isLoggedIn ? '登录后查看个人日程' : (selected === 0 ? '今天' : day.short) + '还没有安排' }}</b>
-          <small>{{ user.isLoggedIn ? '报名的活动会显示在这里' : '查看未来七天的活动和报名进度' }}</small>
+          <small>{{ user.isLoggedIn ? '课程、活动与交接会显示在这里' : '查看未来七天的活动和报名进度' }}</small>
         </div>
         <RouterLink class="cta" :to="user.isLoggedIn ? '/activity' : path">
           {{ user.isLoggedIn ? '看看校园活动' : '登录查看' }}<CampusIcon name="arrow" :size="16" />
@@ -66,7 +73,8 @@ watch(() => user.isLoggedIn, load, { immediate: true })
     </div>
     <button type="button" class="compact" aria-haspopup="dialog" @click="openSchedule">
       <CampusIcon name="calendar" :size="18" /><b>{{ selected ? day.short : '今日' }}</b>
-      <span v-if="day.items[0]">{{ day.items[0].startTime.slice(11,16) }}　{{ day.items[0].title }}</span>
+      <span v-if="schedule?.urgent.length">{{ schedule.urgent.length }} 项待处理</span>
+      <span v-else-if="day.items[0]">{{ day.items[0].startTime.slice(11,16) }}　{{ day.items[0].title }}</span>
       <span v-else>{{ !user.isLoggedIn ? '登录查看我的日程' : busy ? '查看日程' : error ? '查看我的日程' : '暂无活动安排' }}</span>
       <small>{{ day.items.length ? '共 ' + day.items.length + ' 项' : '一周日程' }}</small><CampusIcon name="next" :size="16" />
     </button>
@@ -115,7 +123,7 @@ header a:first-child { font-size: 20px; letter-spacing: -.02em; font-weight: 700
 }
 @media(max-width:940px){
   .campus-agenda { min-height: 0; padding: 0; border-radius: 14px; }
-  header,.week,.agenda-items { display: none; }
+  header,.week,.agenda-items,.campus-agenda > .text-btn { display: none; }
   .compact { display: flex; font-size: 13px; padding: 13px; gap: 8px; min-height: 48px; }
   .compact b,.compact small,.compact svg { flex: none; }
   .compact span { flex: 1; color: var(--ink); }

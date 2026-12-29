@@ -1,16 +1,34 @@
 <script setup>
-import { computed, ref, reactive, nextTick, watch, shallowRef, onBeforeUnmount } from 'vue'
+import { useRoute } from 'vue-router'
+import PhotoPost from './PhotoPost.vue'
+import { encodeView, decodeView } from '../../features/xmut/sharedView.mjs'
+import { lookupPlaces } from '../../utils/placeLinks.mjs'
+import { computed, ref, reactive, nextTick, watch, shallowRef, onBeforeUnmount, onMounted } from 'vue'
 import { defaults, audioDefaults, validPose } from '../../features/xmut/explorer.js'
+import { weatherTypes } from '../../features/xmut/weather.js'
 import { flightDuration } from '../../features/xmut/expedition.js'
 import { itineraries } from '../../features/xmut/journey.mjs'
 import { placeById } from '../../features/xmut/places.mjs'
 import { survey } from '../../features/xmut/grounds.mjs'
+import { initialWalker, gestures } from '../../features/xmut/walker.js'
+import { groundSpeed } from '../../features/xmut/walkerMotion.js'
+import WalkerPanel from './WalkerPanel.vue'
 import MapBase from './MapBase.vue'
 import Icon from './WalkIcon.vue'
 import CampusAtlas from './CampusAtlas.vue'
+const route = useRoute()
 const props = defineProps({ walk: Object, frame: Object, area: String })
 const emit = defineEmits(['hide', 'message', 'moving'])
 const nav = props.walk.explorer
+const walker = computed(() => props.frame.walker ?? initialWalker)
+function changeWalker(value) {
+  emit('moving')
+  nav.walker.set(value)
+}
+function perspective() {
+  changeWalker({ third: !nav.walker.options.third })
+  if (!panel.value) nextTick(() => document.querySelector('.walk>canvas')?.focus({ preventScroll: true }))
+}
 const panel = ref(''),
   hidden = ref(false),
   compact = ref(false),
@@ -23,14 +41,7 @@ const photo = ref(false),
   lens = reactive({ focal: 24, ev: 0, focus: 18, blur: 0 }),
   size = ref(3840),
   saving = ref(false)
-const climates = {
-  clear: '晴天',
-  cloudy: '多云',
-  overcast: '阴天',
-  rain: '小雨',
-  fog: '晨雾',
-  after: '雨后初晴',
-}
+const climates = Object.fromEntries(Object.entries(weatherTypes).map(([key, entry]) => [key, entry.name]))
 const clockLabels = { fixed: '固定时刻', cycle: '自动流逝', local: '北京时间' }
 const presets = [
   [6.1, '清晨'],
@@ -47,8 +58,16 @@ const controls = [
   ['fly', '航拍', '航拍模式'],
   ['photo', '摄影', '摄影模式'],
   ['sun', '环境', '环境设置'],
+  ['walker', '人物', '人物与视角'],
 ]
-const panels = { tour: '自动游览', fly: '航拍模式', photo: '摄影模式', sun: '自然环境', noise: '空间环境音' }
+const panels = {
+  walker: '人物与视角',
+  tour: '自动游览',
+  fly: '航拍模式',
+  photo: '摄影模式',
+  sun: '自然环境',
+  noise: '空间环境音',
+}
 const audioControls = [
   ['volume', '总音量'],
   ['nature', '风雨与鸟鸣'],
@@ -73,7 +92,11 @@ const time = computed(() => {
 const eta = computed(() => {
   const g = guide.value
   if (!g) return ''
-  const seconds = Math.ceil(g.remaining / (g.auto ? (g.tour ? 4.6 : 5.2) * props.frame.rate : 4.7))
+  const { third, run } = walker.value
+  const pace = g.auto
+    ? (g.tour ? 4.6 : 5.2) * props.frame.rate
+    : groundSpeed(third, third && run, matchMedia('(pointer: coarse)').matches, walker.value.stroll)
+  const seconds = Math.ceil(g.remaining / pace)
   return seconds > 60 ? Math.floor(seconds / 60) + ' 分 ' + (seconds % 60) + ' 秒' : seconds + ' 秒'
 })
 const miniPath = computed(() => props.frame.route.map((p) => p.x + ',' + p.z).join(' '))
@@ -96,6 +119,27 @@ const classics = [
   ['精工园圆楼', -103, 241, 0.91, 0.23],
 ]
 const notify = (text) => emit('message', text)
+async function share() {
+  const url = new URL('/campus-3d',location.origin)
+  url.searchParams.set('view',encodeView(nav.pose(),lens))
+  try {
+    await navigator.clipboard.writeText(url.href)
+    notify('机位链接已复制，好友可还原视角和镜头')
+  } catch {
+    window.prompt('请复制机位链接',url.href)
+  }
+}
+onMounted(() => {
+  if (route.query.view) {
+    const pose = decodeView(route.query.view)
+    if (!pose || !validPose(pose)) return notify('机位信息无效，请重新分享')
+    restore(pose)
+    open('photo')
+  } else if (route.query.place || route.query.q || route.query.layer) {
+    const selected = placeById(route.query.place) || (route.query.q && lookupPlaces(route.query.q)[0])
+    open('map', selected || null)
+  }
+})
 function save(index) {
   if (index !== undefined) favourites.value.splice(index, 1)
   else
@@ -130,6 +174,8 @@ function open(value, p = null, focus = false) {
     photo.value = true
     props.walk.lens(lens)
   }
+  if (panel.value === 'walker' || value === 'walker')
+    props.walk.fitting(value === 'walker' && !props.frame.air)
   panel.value = value
   props.walk.cover(value === 'map' || value === 'tour')
   if (!value) nextTick(() => document.querySelector('.walk>canvas')?.focus({ preventScroll: true }))
@@ -189,11 +235,18 @@ function shortcut(e) {
     return true
   }
   if (e.target?.matches?.('input[type=search],textarea')) return false
+  if (e.code === 'KeyV' && panel.value !== 'map' && panel.value !== 'tour') {
+    perspective()
+    return true
+  }
+  if (e.code === 'Space' && !panel.value && !e.target?.closest?.('button,input,select') && nav.jump())
+    return true
   if (e.code === 'KeyH') {
     clean(!hidden.value)
     return true
   }
   if (photo.value && e.code === 'KeyP') {
+    if (panel.value === 'walker') open('')
     shoot()
     return true
   }
@@ -233,6 +286,10 @@ function tap() {
 }
 async function shoot() {
   if (saving.value) return
+  if (walker.value.loading) {
+    notify('正在准备人物，请稍后拍照')
+    return
+  }
   saving.value = true
   try {
     const result = await props.walk.shoot(size.value)
@@ -281,9 +338,32 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
         >
           <Icon :name="sound.enabled ? 'noise' : 'silent'" />
         </button>
+        <button
+          :aria-label="walker.third ? '切换第一人称' : '切换第三人称'"
+          :aria-pressed="walker.third"
+          title="切换人称（V）"
+          @click="perspective"
+        >
+          <Icon name="third" />
+        </button>
         <button aria-label="隐藏界面" title="隐藏界面（H）" @click="clean(true)"><Icon name="hide" /></button>
       </div>
-      <div v-if="!photo" class="radar" :class="{ compact }">
+      <div v-if="walker.loading" class="avatar-loading frosted" role="status">正在准备人物…</div>
+      <div
+        v-if="walker.third && !walker.loading && !frame.air && !panel && !photo && !frame.guide?.auto"
+        class="walker-pad"
+      >
+        <button
+          class="frosted"
+          aria-label="切换跑步"
+          :aria-pressed="walker.run"
+          @click="changeWalker({ run: !walker.run })"
+        >
+          {{ walker.run ? '跑步' : walker.stroll ? '慢走' : '步行' }}
+        </button>
+        <button class="frosted" aria-label="跳跃" @click="nav.jump"><Icon name="jump" /></button>
+      </div>
+      <div v-if="!photo && panel !== 'walker'" class="radar" :class="{ compact }">
         <button v-if="!compact" class="loupe" aria-label="展开全校地图" @click="open('map')">
           <svg :viewBox="[frame.x - 105, frame.z - 105, 210, 210].join(' ')" class="mini-paper">
             <MapBase />
@@ -434,7 +514,12 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
       @go="go"
       @orbit="(place) => fly('orbit', place)"
     />
-    <aside v-else-if="panel" class="sheet" :aria-label="panels[panel]">
+    <aside
+      v-else-if="panel"
+      class="sheet"
+      :class="{ 'weather-sheet': panel === 'sun', 'walker-sheet': panel === 'walker' }"
+      :aria-label="panels[panel]"
+    >
       <div class="sheet-head">
         <div style="flex: 1">
           <small>集美校区 · {{ area }}</small>
@@ -444,6 +529,7 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
         <button class="round" aria-label="收起面板" @click="open('')"><Icon name="close" /></button>
       </div>
       <div :key="panel" class="scroller sheet-body">
+        <WalkerPanel v-if="panel === 'walker'" :value="walker" @change="changeWalker" @close="open('')" />
         <template v-if="panel === 'tour'">
           <p class="note">选择行程从首站出发。按空格暂停，手动移动即可接管。</p>
           <button v-for="t in itineraries" class="itinerary" :key="t.id" @click="start(t)">
@@ -462,7 +548,9 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
               ><b>{{ t.name }}</b
               ><small>{{ t.intro }}</small
               ><em>{{
-                t.air ? '约 ' + flightDuration + ' 秒' : t.stops.length + ' 站 · ' + placeById(t.stops[0]).name + '出发'
+                t.air
+                  ? '约 ' + flightDuration + ' 秒'
+                  : t.stops.length + ' 站 · ' + placeById(t.stops[0]).name + '出发'
               }}</em></span
             >
             <Icon name="right" />
@@ -514,7 +602,9 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
           <div class="preset">
             <button v-for="[v, name] in presets" :key="name" @click="hour(v)">{{ name }}</button>
           </div>
-          <h3>天气</h3>
+          <h3 class="weather-heading">
+            天气<small>{{ frame.surface }}</small>
+          </h3>
           <div class="weather">
             <button
               v-for="(name, k) in climates"
@@ -537,8 +627,10 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
           >
             飞鸟、落叶与蝴蝶<i />
           </button>
-          <button class="light wide" @click="open('noise')"><Icon name="noise" />环境音设置</button>
-          <button class="wide" @click="Object.assign(weather, defaults)">恢复午后晴天</button>
+          <div class="two weather-actions">
+            <button class="light" @click="open('noise')"><Icon name="noise" />环境音设置</button>
+            <button class="light" @click="Object.assign(weather, defaults)">恢复午后晴天</button>
+          </div>
           <button v-if="photo" class="accent wide" @click="open('photo')">返回摄影设置</button>
         </template>
         <template v-if="panel === 'noise'">
@@ -558,6 +650,26 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
           <button class="light wide" @click="open('sun')"><Icon name="sun" />时间与天气</button>
         </template>
         <template v-if="panel === 'photo'">
+          <template v-if="walker.third">
+            <button
+              class="switch"
+              role="switch"
+              :aria-checked="walker.visible"
+              @click="changeWalker({ visible: !walker.visible })"
+            >
+              人物入镜<i />
+            </button>
+            <div v-if="walker.visible && !frame.air" class="toggle pose-row" aria-label="拍照姿势">
+              <button
+                v-for="(label, id) in gestures"
+                :key="id"
+                :aria-pressed="walker.pose === id"
+                @click="changeWalker({ pose: id })"
+              >
+                {{ label }}
+              </button>
+            </div>
+          </template>
           <label class="meter" v-for="[id, name, min, max, step, unit] in lenses" :key="id"
             >{{ name }}<small>{{ lens[id] + unit }}</small
             ><input
@@ -601,6 +713,8 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
               <Icon name="close" />
             </button>
           </div>
+          <button class="light wide" @click="share">复制机位链接</button>
+          <PhotoPost :walk="walk" :area="area" @notify="notify" />
           <button class="accent wide" @click="shoot" :disabled="saving">
             {{ saving ? '正在生成照片' : '拍摄并保存' }}
           </button>
@@ -753,6 +867,8 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
   line-height: 1.75;
   margin: 5px 0 13px;
 }
+.desk .walker-pad,
+.desk .avatar-loading,
 .desk .dock,
 .desk .radar,
 .desk .sheet,
@@ -825,6 +941,32 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
 .desk .skybar span {
   font-size: 12px;
   color: #e2ede8;
+}
+.desk .skybar button[aria-pressed='true'],
+.desk .walker-pad button[aria-pressed='true'] {
+  background: #fafbf1;
+  color: var(--sea);
+}
+.desk .avatar-loading {
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 9px 20px;
+  font-size: 14px;
+  pointer-events: none;
+}
+.desk .walker-pad {
+  display: none;
+  right: max(26px, env(safe-area-inset-right));
+  bottom: max(124px, env(safe-area-inset-bottom));
+  gap: 9px;
+}
+.desk .walker-pad button {
+  width: 54px;
+  height: 54px;
+  font-size: 14px;
+  border-radius: 50%;
+  touch-action: manipulation;
 }
 .desk .skybar button:last-child {
   position: relative;
@@ -977,7 +1119,7 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
   align-items: center;
   gap: 10px;
   justify-content: center;
-  padding: 14px;
+  padding: 9px;
   background: linear-gradient(125deg, #27688c, #75a6b8);
   color: white;
   border-radius: 13px;
@@ -1021,26 +1163,51 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
   font-size: 14px;
   margin: 12px 0 7px;
 }
+.desk .weather-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.desk .weather-heading small {
+  font-weight: 500;
+  color: var(--sea);
+  font-size: 12px;
+}
 .desk .weather {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 6px;
 }
 .desk .weather button {
-  height: 54px;
-  flex-direction: column;
+  height: 40px;
   background: #eaf0eb;
   border-radius: 10px;
   gap: 4px;
   font-size: 12px;
 }
 .desk .weather button .wi {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .desk .weather button[aria-pressed='true'] {
   color: white;
   background: var(--sea);
+}
+.desk .weather-actions {
+  margin-top: 8px;
+}
+.desk .weather-actions button {
+  font-size: 13px;
+}
+.desk .weather-sheet .meter {
+  grid-template-columns: auto 1fr 3em;
+  gap: 11px;
+  padding: 8px 0 0;
+}
+.desk .weather-sheet .meter input {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
 }
 .desk .meter {
   display: grid;
@@ -1249,6 +1416,9 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
   }
 }
 @media (max-width: 800px), (pointer: coarse) {
+  .desk .walker-pad {
+    display: grid;
+  }
   .desk .radar {
     left: 18px;
     bottom: auto;
@@ -1322,7 +1492,7 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
     height: 35px;
   }
   .desk .dock {
-    width: min(82vw, 305px);
+    width: min(92vw, 348px);
     bottom: 26px;
   }
   .desk .dock button {
@@ -1379,6 +1549,38 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
     bottom: 177px;
   }
 }
+@media (max-width: 625px) and (orientation: portrait) {
+  .desk .walker-sheet {
+    max-height: min(37dvh, calc(50dvh - 96px));
+  }
+  .desk .walker-sheet .sheet-head {
+    padding: 7px 14px;
+  }
+  .desk .walker-sheet .sheet-head small {
+    display: none;
+  }
+  .desk .walker-sheet h3 {
+    margin: 10px 0 6px;
+  }
+  .desk .walker-sheet .sheet-body {
+    padding: 8px 14px 14px;
+  }
+}
+@media (max-height: 820px) {
+  .desk .weather-sheet .sheet-head {
+    padding-block: 9px;
+  }
+  .desk .weather-sheet .sky-card {
+    padding: 5px;
+    margin: 0 0 6px;
+  }
+  .desk .weather-sheet h3 {
+    margin: 6px 0;
+  }
+  .desk .weather-actions {
+    margin-top: 4px;
+  }
+}
 @media (max-height: 520px) and (orientation: landscape) {
   .desk .radar {
     display: none;
@@ -1386,6 +1588,9 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
   .desk .dock {
     bottom: 20px;
     padding: 3px;
+  }
+  .desk .walker-pad {
+    bottom: 28px;
   }
   .desk .dock button {
     height: 40px;

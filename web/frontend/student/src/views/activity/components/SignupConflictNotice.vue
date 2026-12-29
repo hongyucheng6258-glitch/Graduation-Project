@@ -3,9 +3,9 @@
     <p v-if="checking">正在检查日程冲突…</p>
     <p v-else-if="failed">暂时无法检查日程，你仍可提交报名。</p>
     <p v-else-if="result && !result.timeKnown">活动时间待定，暂时无法检查冲突。</p>
-    <el-alert v-else-if="result?.conflicts.length" type="warning" :closable="false" show-icon title="与已通过的报名时间重叠">
+    <el-alert v-else-if="result?.conflicts.length" type="warning" :closable="false" show-icon :title="result.conflicts.some(c => !c.activityId) ? '与已有日程时间重叠' : '与已通过的报名时间重叠'">
       <ul>
-        <li v-for="conflict in result.conflicts" :key="conflict.activityId">
+        <li v-for="(conflict, index) in result.conflicts" :key="index">
           {{ conflict.title }}（{{ overlapText(conflict.overlapSeconds) }}）
         </li>
       </ul>

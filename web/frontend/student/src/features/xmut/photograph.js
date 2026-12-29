@@ -227,7 +227,7 @@ function download(blob, width, height) {
   }
 }
 
-export async function savePhoto(renderer, scene, camera, pass, lens, longEdge = 3840, signal) {
+export async function savePhoto(renderer, scene, camera, pass, lens, longEdge = 3840, signal, draft = false) {
   const gl = renderer.getContext()
   const caps = gl.getParameter(gl.MAX_VIEWPORT_DIMS)
   const limited = Number(globalThis.navigator?.deviceMemory) <= 2
@@ -255,9 +255,10 @@ export async function savePhoto(renderer, scene, camera, pass, lens, longEdge = 
         edge === requested ? limit : Math.min(limit, 768),
       )
       const { width, height } = image
-      const blob = await new Promise((resolve) => image.toBlob(resolve, 'image/png'))
+      const blob = await new Promise((resolve) => image.toBlob(resolve, draft ? 'image/jpeg' : 'image/png', 0.89))
       if (!blob?.size) continue
       if (signal?.aborted) throw new Error('已取消拍摄')
+      if (draft) return { width, height, blob }
       download(blob, width, height)
       return { width, height }
     } catch (e) {

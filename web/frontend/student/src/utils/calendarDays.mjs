@@ -11,8 +11,10 @@ export function calendarDays(schedule, now = Date.now()) {
     const short = (d.getUTCMonth() + 1) + '月' + number + '日'
     const items = (schedule?.entries || []).filter(entry => {
       const day = entry.startTime?.slice(0, 10)
-      return day && (day === date || (index === 0 && day < start))
-    }).sort((a, b) => a.startTime.localeCompare(b.startTime))
+      if (!day || day > date) return false
+      if (!entry.endTime) return day === date || (index === 0 && day < start)
+      return entry.endTime.replace(' ', 'T') > date + 'T00:00:00'
+    }).sort((a, b) => a.startTime.replace(' ', 'T').localeCompare(b.startTime.replace(' ', 'T')))
     return { date, number, weekday, short, label: short + ' · 周' + weekday, items }
   })
 }

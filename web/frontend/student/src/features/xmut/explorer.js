@@ -4,6 +4,7 @@ import { createJourney } from './journey.mjs'
 import { guidance } from './guidance.js'
 import { createExpedition } from './expedition.js'
 import { createSoundscape } from './soundscape.js'
+import { createWalker } from './walker.js'
 import { createClimate } from './climate.js'
 import { clamp } from './grounds.mjs'
 
@@ -33,11 +34,15 @@ export function createExplorer(ctx) {
     lastSample,
     cameraMode = false,
     soundPaused = false
+  const walker = createWalker(ctx, () => {
+    dirty = true
+  })
   const notify = (text) => {
     if (live) ui.notice(text)
   }
   function focus(place) {
     if (!place || layout.blocked(place.x, place.z)) return false
+    walker.reset()
     Object.assign(person, { x: place.x, z: place.z, yaw: place.yaw ?? 0, pitch: place.pitch ?? 0 })
     release()
     trail = []
@@ -59,6 +64,7 @@ export function createExplorer(ctx) {
     },
   })
   function reset() {
+    walker.reset()
     journey.stop()
     flight.stop()
     vertical = 0
@@ -96,6 +102,7 @@ export function createExplorer(ctx) {
     reset()
     if (pose.air) flight.resume(pose)
     else focus(pose)
+    if (pose.walker) walker.set(pose.walker)
     return true
   }
   function setWeather(settings) {
@@ -158,12 +165,14 @@ export function createExplorer(ctx) {
       yaw: person.yaw,
       pitch: person.pitch,
       air: flight.active,
+      walker: { ...walker.options, heading: walker.heading },
       y: flight.active ? flight.y : 1.67 + layout.floorHeight(person.x, person.z),
     }
   }
   function sample() {
     elapsed = 0
     const value = pose(),
+      surface = climate.surface,
       prev = lastSample
     if (
       !dirty &&
@@ -174,6 +183,7 @@ export function createExplorer(ctx) {
       prev.z === value.z &&
       prev.yaw === value.yaw &&
       prev.pitch === value.pitch &&
+      prev.surface === surface &&
       prev.minute === Math.floor(weather.hour * 60)
     )
       return
@@ -185,6 +195,7 @@ export function createExplorer(ctx) {
     const guide = journey.instruction()
     lastSample = {
       ...value,
+      surface,
       minute: Math.floor(weather.hour * 60),
       hour: weather.hour,
       route,
@@ -200,15 +211,29 @@ export function createExplorer(ctx) {
   }
   function update(dt, level) {
     autoHour(dt)
-    climate.update(dt, level)
+    const body = walker.update(dt, level, flight.home, cameraMode)
+    const stepped = climate.update(dt, level, flight.active, body)
     ribbon.update(journey.cursor, clock.value, !cameraMode)
-    if (sound && options.enabled) sound.update(dt, person, { ...weather, airborne: flight.active })
+    if (sound && options.enabled)
+      sound.update(dt, person, {
+        ...weather,
+        conditions: climate.conditions,
+        airborne: flight.active,
+        stepped,
+        foot: body?.contact,
+        backpack: body?.bag,
+      })
     elapsed += dt
     if (elapsed >= 0.105 || dirty) sample()
   }
   return {
     update,
     motion,
+    walker,
+    jump() {
+      if (flight.active || journey.autoWalking) return false
+      return walker.jump()
+    },
     reset,
     navigate,
     teleport,
@@ -291,6 +316,7 @@ export function createExplorer(ctx) {
       journey.stop()
       planner.dispose()
       sound?.dispose()
+      walker.dispose()
       climate.dispose()
       ribbon.dispose()
     },

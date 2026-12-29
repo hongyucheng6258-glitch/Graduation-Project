@@ -15,7 +15,7 @@
         <el-input v-model="form.description" type="textarea" :rows="4" placeholder="物品特征、时间地点等" />
       </el-form-item>
       <el-form-item class="half" label="地点">
-        <el-input v-model="form.location" placeholder="例如，图文信息中心一楼" />
+        <PlaceInput v-model="form.location" placeholder="例如，图文信息中心一楼" />
       </el-form-item>
       <el-form-item class="half" label="发生时间">
         <el-date-picker v-model="form.happenTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" />
@@ -36,16 +36,16 @@
     <template v-if="form.type === 0 && !editId">
       <el-divider />
       <div class="match-head">
-        <h3>AI 失物匹配</h3>
-        <span class="match-tip">填写标题和特征后，可以先查查有没有同学捡到。</span>
+        <h3>智能失物匹配</h3>
+        <span class="match-tip">地点、时间和首图配色可帮助筛选。审核通过后，有相似线索会发送站内通知。</span>
       </div>
       <el-button
         type="success"
         plain
         :loading="matching"
-        :disabled="!form.title.trim()"
+        :disabled="!form.title.trim() || imageUploading"
         @click="doMatch"
-      >{{ matching ? 'AI 匹配中…' : '帮我找找（AI 匹配）' }}</el-button>
+      >{{ matching ? '匹配中…' : '查找相似拾物' }}</el-button>
 
       <div v-if="matches.length" class="match-list">
         <div v-for="m in matches" :key="m.id" class="match-card">
@@ -61,7 +61,7 @@
           <el-button size="small" type="primary" @click="router.push(`/lostfound/detail/${m.id}`)">去看看</el-button>
         </div>
       </div>
-      <el-empty v-else-if="matchedDone" description="暂未匹配到高度相似的拾到信息，发布后大家会看到你的信息" :image-size="70" />
+      <el-empty v-else-if="matchedDone" description="暂未找到相似拾物，发布后如有新线索会通知你" :image-size="70" />
     </template>
     <template #tools>
       <AiAssistPanel :type="'lostfound'" type-name="失物招领" @fill="applyAssist" />
@@ -70,6 +70,8 @@
 </template>
 
 <script setup>
+import { pictureId } from '../../../../shared/image.mjs'
+import PlaceInput from '../../components/PlaceInput.vue'
 import { reactive, ref, onMounted } from 'vue'
 import CampusPublishDesk from '../../components/CampusPublishDesk.vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -119,14 +121,14 @@ async function doMatch() {
   matches.value = []
   matchedDone.value = false
   try {
-    const res = await lostMatch({ title: form.title.trim(), description: form.description.trim() })
+    const res = await lostMatch({ title: form.title.trim(), description: form.description.trim(),
+      location: form.location.trim(), happenTime: form.happenTime || null, photoId: pictureId(form.images[0]) || null })
     matches.value = Array.isArray(res) ? res : (res.list || [])
-    if (!matches.value.length) ElMessage.info('暂未匹配到相似拾到信息')
+    matchedDone.value = true
   } catch (e) {
-    ElMessage.error(e.message || 'AI 匹配失败，请稍后重试')
+    ElMessage.error(e.message || '匹配失败，请稍后重试')
   } finally {
     matching.value = false
-    matchedDone.value = true
   }
 }
 async function submit() {

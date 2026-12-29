@@ -26,9 +26,10 @@ async function fixtures(page, requests) {
           return route.fulfill({ json: { code: 500, message: '暂时无法加载' } })
         }
         return list([second])
-      case '/activity/my/schedule':
+      case '/agenda/week':
         return reply({
           from: '2026-12-29', through: '2027-01-04',
+          tasks: [], suggestions: [], reviewCount: 3,
           entries: [{ ...first, activityId: first.id, signupStatus: 1, endTime: '2026-12-30 17:00:00' }]
         })
       case '/home/aggregate':
@@ -41,8 +42,9 @@ async function fixtures(page, requests) {
         return reply(true)
       case '/user/info':
         return reply(student)
-      case '/friends':
-        return reply([{ status: 'friend', user: { id: 71, nickname: '柚子' } }])
+      case '/post/friends':
+        requests.push(route.request().method() + ' ' + path)
+        return list([{ id: 38, userId: 71, nickname: '柚子', content: '好友分享的读书笔记。', likeCount: 1 }])
       case '/wrong-question/stats':
         return reply({ todayPending: 3 })
       case '/chat/conversations':
@@ -78,7 +80,7 @@ async function mobile(page) {
   const sheet = page.getByRole('dialog', { name: '我的日程' })
   await sheet.getByRole('link', { name: first.title }).waitFor()
   await sheet.getByText('回到今天').click()
-  await sheet.getByText('当天暂无活动安排').waitFor()
+  await sheet.getByText('当天暂无安排').waitFor()
   await sheet.getByRole('button', { name: /12月30日/ }).click()
   await sheet.getByText('已通过').waitFor()
   await sheet.getByText('整周安排').click()
@@ -100,7 +102,9 @@ async function desktop(page, requests) {
   await page.getByRole('button', { name: '取消点赞' }).waitFor()
   assert.deepEqual(requests, ['DELETE /favorite/activity/47', 'POST /post/33/like'])
   await page.getByRole('button', { name: '好友', exact: true }).click()
-  await page.getByText('图书馆一楼的座位有阳光。').waitFor()
+  await page.getByText('好友分享的读书笔记。').waitFor()
+  assert.equal(requests.at(-1), 'GET /post/friends')
+  assert.equal(await page.getByText('图书馆一楼的座位有阳光。').count(), 0)
   await page.getByRole('button', { name: '筛选内容' }).click()
   await page.getByRole('menuitem', { name: '校园活动' }).click()
   await page.getByRole('button', { name: '体育运动' }).click()

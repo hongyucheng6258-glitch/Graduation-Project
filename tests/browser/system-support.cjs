@@ -8,7 +8,9 @@ function launchBrowser({ softwareWebGL = process.platform !== 'darwin' } = {}) {
   return chromium.launch({
     headless: true,
     executablePath,
-    ...(softwareWebGL ? { args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] } : {})
+    args: softwareWebGL
+      ? ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+      : process.platform === 'darwin' ? ['--enable-gpu', '--use-angle=metal'] : []
   });
 }
 

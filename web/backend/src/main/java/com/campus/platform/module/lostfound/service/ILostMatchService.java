@@ -25,5 +25,5 @@ import java.util.*;
  */
 public interface ILostMatchService {
 
-    List<LostMatchVO> match(Long userId, String title, String description);
+    List<LostMatchVO> match(Long userId, com.campus.platform.module.lostfound.dto.LostMatchDTO dto);
 }

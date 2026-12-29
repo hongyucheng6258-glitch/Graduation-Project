@@ -1,22 +1,16 @@
 package com.campus.platform.module.lostfound.service.impl;
 
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.campus.platform.module.lostfound.service.ILostMatchService;
 import jakarta.annotation.Resource;
 import cn.hutool.core.util.StrUtil;
-import com.campus.platform.common.BizException;
 import com.campus.platform.common.Constants;
-import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.ai.gateway.IAiGatewayService;
 import com.campus.platform.module.lostfound.entity.LostFound;
-import com.campus.platform.module.lostfound.mapper.LostFoundMapper;
 import com.campus.platform.module.lostfound.vo.LostMatchVO;
 import com.campus.platform.module.user.entity.User;
 import com.campus.platform.module.user.mapper.UserMapper;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -33,10 +27,10 @@ public class LostMatchServiceImpl implements ILostMatchService {
 
     private static final Logger log = LoggerFactory.getLogger(LostMatchServiceImpl.class);
     private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("M月d日 HH:mm");
-    private static final int MAX_CANDIDATES = 20;
+
 
     @Resource
-    private LostFoundMapper lostFoundMapper;
+    private com.campus.platform.module.lostfound.service.LostFinder finder;
     @Resource
     private UserMapper userMapper;
     @Resource
@@ -46,21 +40,21 @@ public class LostMatchServiceImpl implements ILostMatchService {
 
     /** 智能匹配：返回可能的拾到记录（最多 3 条，AI 排序） */
     @Override
-    public List<LostMatchVO> match(Long userId, String title, String description) {
-        if (!aiGatewayService.isAiConfigured()) {
-            throw new BizException(ResultCode.AI_NOT_CONFIGURED,
-                    "AI 服务暂不可用（未配置 API Key），可稍后重试");
-        }
-        // 1. 检索进行中的"拾到"记录（审核通过）
-        List<LostFound> candidates = lostFoundMapper.selectPage(new Page<>(1, MAX_CANDIDATES, false), new LambdaQueryWrapper<LostFound>()
-                .eq(LostFound::getAuditStatus, Constants.AUDIT_PASS)
-                .eq(LostFound::getStatus, Constants.LF_DOING)
-                .eq(LostFound::getType, 1)
-                .orderByDesc(LostFound::getId)).getRecords();
-        if (candidates.isEmpty()) {
-            return Collections.emptyList();
-        }
-        // 2. 构造候选文本
+    public List<LostMatchVO> match(Long userId, com.campus.platform.module.lostfound.dto.LostMatchDTO dto) {
+        var query=new LostFound();
+        query.setUserId(userId);
+        query.setType(0);
+        query.setTitle(dto.getTitle());
+        query.setDescription(dto.getDescription());
+        query.setLocation(dto.getLocation());
+        query.setHappenTime(dto.getHappenTime());
+        var hits=finder.find(query,dto.getPhotoId());
+        if (hits.isEmpty()) return List.of();
+        var candidates=hits.stream().map(h -> h.item()).toList();
+        String title=dto.getTitle();
+        String description=nullTo(dto.getDescription(),"")+" 地点 "+nullTo(dto.getLocation(),"未填")
+                +" 时间 "+Objects.toString(dto.getHappenTime(),"未填");
+        // 构造候选文本
         StringBuilder sb = new StringBuilder();
         for (LostFound c : candidates) {
             sb.append("[id=").append(c.getId()).append("] 标题：").append(nullTo(c.getTitle(), "未命名"))
@@ -69,18 +63,28 @@ public class LostMatchServiceImpl implements ILostMatchService {
                     .append(" | 时间：").append(c.getHappenTime() == null ? "未知" : c.getHappenTime().format(FMT))
                     .append("\n");
         }
-        // 3. 调用 AI 判断
+        // 可选模型重排
         Map<String, String> params = new HashMap<>();
         params.put("candidates", sb.toString());
         params.put("lost_title", nullTo(title, ""));
         params.put("lost_desc", nullTo(description, ""));
-        String raw = aiGatewayService.internalChat(userId, Constants.SCENE_LOST_MATCH, "请进行失物匹配", params);
-        // 4. 容错解析 JSON -> 按 id 映射候选
         List<Long> matchedIds = new ArrayList<>();
         Map<Long, String> reasons = new LinkedHashMap<>();
-        if (!parseMatches(raw, matchedIds, reasons)) {
-            return Collections.emptyList();
+        boolean ranked=false;
+        if (aiGatewayService.isAiConfigured()) {
+            try {
+                String raw=aiGatewayService.internalChat(userId, Constants.SCENE_LOST_MATCH, "请进行失物匹配", params);
+                ranked=parseMatches(raw,matchedIds,reasons);
+            } catch (RuntimeException ignored) {
+                log.info("失物智能排序暂不可用，使用本地相似度");
+            }
         }
+        if (!ranked) for (var hit:hits) {
+            matchedIds.add(hit.item().getId());
+            reasons.put(hit.item().getId(),hit.reason());
+        }
+        if (matchedIds.isEmpty()) return List.of();
+        matchedIds=matchedIds.stream().distinct().toList();
         Map<Long, LostFound> byId = new HashMap<>();
         for (LostFound c : candidates) {
             byId.put(c.getId(), c);
@@ -98,7 +102,7 @@ public class LostMatchServiceImpl implements ILostMatchService {
             vo.setTitle(lf.getTitle());
             vo.setLocation(lf.getLocation());
             vo.setHappenTime(lf.getHappenTime());
-            vo.setContact(lf.getContact());
+
             vo.setReason(reasons.get(id));
             User publisher = publishers.get(lf.getUserId());
             vo.setPublisherNickname(publisher == null ? "" : publisher.getNickname());
@@ -129,9 +133,9 @@ public class LostMatchServiceImpl implements ILostMatchService {
                 ids.add(id);
                 reasons.put(id, m.path("reason").asText(""));
             }
-            return !ids.isEmpty();
+            return true;
         } catch (Exception e) {
-            log.warn("失物AI匹配 JSON 解析失败，原文: {}", raw);
+            log.warn("失物匹配结果解析失败");
             return false;
         }
     }

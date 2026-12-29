@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { bridges, survey } from './grounds.mjs'
+import { atmosphere } from './climateState.js'
 import { createLake } from './lake.js'
 
 function setup() {
@@ -29,7 +30,7 @@ function setup() {
       this.calls++
     },
   }
-  return { water, resources, renderer, reflect, camera, ground }
+  return { water, resources, renderer, reflect, camera, ground, scene }
 }
 
 test('bathymetry follows both surveyed outlines with shaded channels under the bridges', () => {
@@ -110,5 +111,53 @@ test('reflection target follows viewport and quality, skips a static camera and 
   assert.throws(() => reflect(renderer, camera, 2, 3), /interrupted/)
   assert.ok(water.visible && !ground.visible && renderer.shadowMap.needsUpdate)
   assert.equal(renderer.target, host)
+  for (const res of resources) res.dispose()
+})
+
+test('puddles borrow the lake mirror at street level and use only skylight at low quality', () => {
+  const { water, renderer, resources, reflect, camera } = setup()
+  const { pavementMirror, reflected, mirrorWeight, climateSurface } = water.material.uniforms
+  assert.equal(pavementMirror.value, reflected.value)
+  camera.position.set(0, 1.7, 461)
+  reflect(renderer, camera, 2, 1)
+  assert.equal(renderer.calls, 0)
+  climateSurface.value.z = 0.82
+  reflect(renderer, camera, 2, 1.5)
+  assert.equal(renderer.calls, 1)
+  assert.equal(mirrorWeight.value, 1)
+  const target = [...resources].find((r) => r.isWebGLRenderTarget)
+  assert.ok(target.width * target.height < 218000)
+  reflect(renderer, camera, 2, 1.8)
+  assert.equal(renderer.calls, 1)
+  camera.position.z -= 2
+  reflect(renderer, camera, 0, 2)
+  assert.equal(mirrorWeight.value, 0)
+  assert.equal(renderer.calls, 1)
+  camera.position.y = 60
+  reflect(renderer, camera, 2, 3)
+  assert.equal(renderer.calls, 1)
+  camera.position.set(8, 1.7, 116)
+  reflect(renderer, camera, 2, 4)
+  assert.equal(renderer.calls, 2)
+  assert.equal(mirrorWeight.value, 1)
+  assert.equal(water.material.uniforms.reflection.value, 1)
+  for (const r of resources) r.dispose()
+})
+
+test('stationary water reflects gestures without rendering an extra pass every frame', () => {
+  const { water, renderer, resources, reflect, camera, scene } = setup()
+  camera.position.set(0, 1.8, 461)
+  water.material.uniforms.climateSurface.value.z = 0.81
+  atmosphere(scene).walkerVisible = true
+  reflect(renderer, camera, 2, 1)
+  reflect(renderer, camera, 2, 1.11)
+  assert.equal(renderer.calls, 1)
+  reflect(renderer, camera, 2, 1.2)
+  assert.equal(renderer.calls, 2)
+  reflect(renderer, camera, 2, 1.201, true)
+  assert.equal(renderer.calls, 3)
+  atmosphere(scene).walkerVisible = false
+  reflect(renderer, camera, 2, 1.9)
+  assert.equal(renderer.calls, 3)
   for (const res of resources) res.dispose()
 })

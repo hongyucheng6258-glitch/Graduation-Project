@@ -46,7 +46,7 @@
 - 按[后勤处道路照片](https://zw.xmut.edu.cn/info/1045/1596.htm)在部分路段铺设红绿相间的曲线步道。按门牌朝向布置 42 处前坪，艺术会堂另按门厅坐标布置一处，共 43 处。另补 26 条楼前连接线。41 处道路过街点和广场环路的 6 处过街点为示意定位。前者与路缘坡口、隔离栏和行道树共用位置数据。22 辆自行车按车架方向设置碰撞，长椅和垃圾箱按可用空间放置。
 - [植被布局](../../web/frontend/student/src/features/xmut/planting.mjs)用固定种子生成。按树群调整香樟和榕树的冠幅、倾斜和色调，远景树图集按根部位置对齐。参考[校训石两端花木](https://zw.xmut.edu.cn/info/1045/2146.htm)，在石旁、台阶花坛及部分建筑入口分组布置三角梅，花盆和树干参与碰撞检测。林下和湖岸分簇布置草丛，浅水区补卵石，避开桥头和平台。
 - [detail.mjs](../../web/frontend/student/src/features/xmut/detail.mjs) 兼容压缩前和压缩后的节点命名。棕榈按低、中、高三个细节等级在 48、76、108 米处切换，每株从 2,886 个源三角面切换到 249 个。直线路段合并同坡度采样点，路口、弯道和坡度转折处保留细分。远处模型每批加载 4 个。
-- [水面倒影](../../web/frontend/student/src/features/xmut/lake.js)仅在至少一片水面可能进入相机视野时更新。树丛、花卉等[近景实例](../../web/frontend/student/src/features/xmut/site.js)保留未变的矩阵和颜色，只上传变化的区间。相关回归用例见[渲染测试](../../web/frontend/student/src/features/xmut/render.test.mjs)。
+- [水面倒影](../../web/frontend/student/src/features/xmut/lake.js)由两处湖池和近地水洼共用。干燥时按湖池可见性裁剪，下雨时靠近地面且视野可能包含路面才启用水洼倒影。流畅档使用天空色近似反光。树丛、花卉等[近景实例](../../web/frontend/student/src/features/xmut/site.js)保留未变的矩阵和颜色，只上传变化的区间。相关回归用例见[渲染测试](../../web/frontend/student/src/features/xmut/render.test.mjs)。
 
 ## 漫游
 
@@ -55,6 +55,15 @@
 - 电脑使用 WASD 移动，按住 Shift 加速，按住鼠标拖动环视。上下方向键移动，左右方向键转向。Esc 暂停或恢复，支持全屏的浏览器可按 F 进入或退出全屏。
 - 触屏使用左侧摇杆移动，同时在右侧拖动视角。暂停菜单可切换自动画质、流畅、高清和极致，也可回到西南大门。
 - 页面失焦、转入后台时停止移动和渲染。图形设备中断、模型加载失败或 WebGL 2 不可用时提供重新加载与返回首页。
+
+### 第三人称
+
+- 默认从第一人称进入。按 V 或点击右上角的人物图标切换视角，保留当前位置与朝向。在「人物」中可选背包男生、短发女生和盘发女生，每人有四种面容与发型，穿搭可选米白、松绿、砖红、海蓝和冬装。换装时人物转向镜头，拖动画面可环看，关闭面板后继续漫游。手机竖屏把预览留在上方。
+- 第三人称默认快走，约 1.78 米/秒。「人物 → 步速与镜头」可切换慢走（1.32 米/秒）、快走及跑步（4.55 米/秒），也能用 Shift 临时跑步。可选左肩、居中、右肩和 50% 到 200% 的转向灵敏度。拖动环视，滚轮或「跟随距离」调节镜头。手机左侧摇杆移动，右侧滑动环视，点步行或跑步切换速度。空格或向上箭头按钮跳跃。跳跃保留地面碰撞边界，无法越墙或跳入水中。
+- 自动行走与导览沿用原路线，按空格暂停或继续，按移动键或使用摇杆接管。航拍将人物留在起飞点，远离后停止绘制，返航恢复地面跟随。摄影面板可选择是否让人物入镜，以及自然、看镜头、招手或看手机。收藏机位会一并记录人物设置。
+- [跟随镜头](../../web/frontend/student/src/features/xmut/walkerMotion.js)沿镜头伸出的方向采样墙体和树干，偏肩时额外检查两侧，受阻时拉近，空间不足时临时转为眼高视角，离开障碍后平滑拉远。地道和天桥上限单独处理。碰撞使用校园平面轮廓，细小装饰和树叶可能有局部穿插。
+- [人物动作](../../web/frontend/student/src/features/xmut/walkerPose.js)按移动距离推进步态，上下肢使用双骨骼逆向运动学。脚底分别采样地形，落脚事件同步触发脚步声、雪地脚印和积水波纹。开声音时有轻微的布料和背包声。较高画质下，落脚处满足路面蓄水条件时会溅起水滴。用同一张地面高度图估算水深，忽略只在片元着色器中使用的路缘和细小孔隙。站立时人物可眨眼、呼吸、整理背带或看手机。下雨时在露天撑伞，进入遮挡区收伞，降雪时自动换冬装。伞面遮雨使用随手部移动的曲面近似，落地阴影由关节投影生成。
+- 首屏不下载人物模型，切换时才加载所选人物和共享道具。根据画面内的估算人物高度切换四档细节。距离很远时使用约 5800 到 6900 个三角面的剪影，常规中景约 1.1 万到 1.24 万面，近景约 4.7 万到 5.5 万面，近距离高画质及摄影再叠加约 1.3 万到 2 万面的发丝。低画质漫游限制在中景以内。升降档有 12% 的回差，避免在临界距离反复切换。远景和发丝按需下载，下载前沿用相邻级别。模型请求失败时保留可用人物或退回第一人称，可原地重试。
 
 ### 地图与导览
 
@@ -65,8 +74,9 @@
 ### 摄影与环境
 
 - 按 P 进入摄影，再按一次拍照。可调焦距、曝光补偿、对焦距离和背景虚化，支持三分线、经典机位与最多 12 个本地收藏机位。按 H 隐藏界面，轻点画面或再次按 H 恢复。导出 PNG 时只保存场景，保持画面比例。长边可选 1920 或 3840 像素，资源受限时自动降低尺寸。
-- 时间可设为固定时刻、自动流逝或北京时间。自动流逝模式约八分钟经过一个昼夜。晴天、多云、阴天、小雨、晨雾、雨后初晴为模拟天气。日夜和天气联动影响云雾、树影、灯光、地面湿度和湖面。风力与飞鸟、落叶、蝴蝶可调。
-- 点扬声器或在环境设置中开启声音。使用 Web Audio 实时合成风雨、鸟鸣、脚步声和校园环境音，随时段、方位、地面与附近区域变化，可分别调节音量。初始静音，暂停或切到后台时停止播放。
+- 时间可设为固定时刻、自动流逝或北京时间。自动流逝模式约八分钟经过一个昼夜。点击“环境”可选晴天、多云、阴天、小雨、大雨、雨后初晴、晨雾、小雪、大雪。日夜和天气联动影响云雾、树影、灯光、地表和湖面。风力与飞鸟、落叶、蝴蝶可调。
+- [天气过渡](../../web/frontend/student/src/features/xmut/weather.js)采用压缩时间。地面先湿润再积水，转晴后积水消退，路面逐渐变干。雪花随风飘落，草地、硬质铺装、树冠、屋顶的积雪程度不同。雪停后可看到融雪和水迹。面板里“天气”右侧显示当前地表状态。雪景是模拟的季节效果，没有接入实时气象。
+- 点扬声器或在环境设置中开启声音。使用 Web Audio 实时合成风雨、鸟鸣、脚步声和校园环境音，随时段、方位、地面与附近区域变化，可分别调节音量。初始静音，暂停或切到后台时停止播放。雨声在有遮挡的地方减弱，湿石板和雪地使用不同的脚步声。
 
 ## 模型与渲染
 
@@ -79,6 +89,8 @@
 - [daylight.py](./daylight.py) 由构建脚本调用。Blender Cycles 以 48 个采样烘焙漫射天光和一次间接反射，合入模型顶点色。本版烘焙覆盖 33 组构件、256,992 个顶点。重复构件共用结果。太阳直射和投影留给浏览器计算。
 - [日照与天空](../../web/frontend/student/src/features/xmut/sunlight.js)默认采用午后 14:30 的光向，随时间和天气更新日照、天空与雾色，配合 ACES 色调映射。近、远两级阴影分别随步行约 6 米和 24 米刷新，并将阴影中心对齐到纹素。原地转向时复用阴影。天空以 WebP 全景图为底，太阳方向和雾色由着色器匹配，未使用校内实测的 HDR 环境图。
 - [建筑材质](../../web/frontend/student/src/features/xmut/finishes.js)按墙面方向和视距叠加石材颗粒、分缝、粗糙度与凹凸细节。[mineral.mjs](./mineral.mjs) 生成 512 × 512 的 BC1 纹理，含 10 级渐远纹理。浏览器支持 S3TC 时可直接上传 KTX2 内的压缩数据，不支持或文件异常时复用已有纹理。玻璃使用加载时在湖畔和林荫路采集的两组立方体贴图近似反射，支持时用半浮点格式。水面另用平面反射。
+- [雨雪遮挡](../../web/frontend/student/src/features/xmut/shelter.js)把基础建筑三角面和连廊、地道等的顶面高度写入单通道贴图，保留天井等开口。分辨率约为每格 0.8 米，细小挑檐和复合楼层的遮挡为近似值。
+- [地面着色](../../web/frontend/student/src/features/xmut/precipitation.js)用固定的世界坐标噪声、坡度和路缘距离估计积水位置，不含排水管网或实测水深。雨滴在水洼和湖面激起波纹。[行走反馈](../../web/frontend/student/src/features/xmut/footfalls.js)用一张 256 × 256 的单通道贴图记录脚边 8 米见方的雪印，同时保留最近三次踩水的波纹。航拍、切换机位时清空局部足迹。
 - 自动画质为默认选项，根据持续帧率先调整像素密度，再切换细节等级。流畅和高清分别固定在低、高细节等级。极致保留高细节，近景阴影提升至 3072 × 3072，画布预算由高清的 235 万像素提高到 305 万像素，并启用[屏幕空间接触阴影](../../web/frontend/student/src/features/xmut/photograph.js)、边缘平滑和轻微暗角。极致也会按负载降低像素密度。核显或移动设备建议先用自动画质。
 
 ### 重新生成
@@ -90,6 +102,15 @@ npm ci --prefix web/frontend/student
 node design-assets/xmut/mineral.mjs
 npm install --prefix /tmp/xmut-tools --no-save gltfpack@0.23.0
 GLTFPACK=/tmp/xmut-tools/node_modules/.bin/gltfpack blender --background --factory-startup --python-exit-code 1 --python design-assets/xmut/build.py
+```
+
+使用 Blender 4.5、gltfpack 0.23 和 Python 3，在仓库根目录运行[人物构建脚本](./walker_build.py)。它从本地授权底模重建 12 套造型，在临时目录生成工作室和四档 Meshopt 模型，沿用 `relief.ktx2` 皮肤与织物贴图。原版的 `光影与服饰.blend` 会保留。[服装与道具脚本](./walker.py)负责冬装、雨伞、手机、腕表、背包饰片和发束导出。设置 `WALKER_BLEND` 可另存可编辑工程。再启动下文的 Vite 服务，运行[头像脚本](./walker-portraits.cjs)从实际角色生成三张 WebP。
+
+[步态脚本](./stride_studio.py)为每类角色建立三项循环动作。Blender 中从前到后依次预览快走、慢走、跑步和快走。每项动作含十条控制曲线及关节关键帧。脚本把控制曲线每周期采样 48 次，按毫米和毫弧度写入 `strides.json`。网页按速度在相邻步态间混合，用实际的位移驱动相位，在支撑期锁定脚掌，遇到急转、制动或传送时释放。起跳和落地、转头、手持物、风吹与衣物惯性由网页运行时合成。修改脚本后重新构建即可同步网页资源。
+
+```sh
+BLENDER=blender GLTFPACK=gltfpack WALKER_BLEND=/tmp/校园人物与步态.blend python3 design-assets/xmut/walker_build.py
+CAMPUS_VITE_URL=http://127.0.0.1:15275 node design-assets/xmut/walker-portraits.cjs
 ```
 
 [地点预览脚本](./views.mjs)使用下文路线测试的 Vite 服务与 Playwright，在各个可通行的到达点渲染 288 × 168 的 WebP。修改地点坐标或建模后可从仓库根目录执行 `node design-assets/xmut/views.mjs` 重新生成，也可以在命令后追加地点标识以更新指定地点。生成的预览保存在学生端 `public/atlas/`，按需加载。
@@ -113,9 +134,11 @@ CAMPUS_TEST_OUTPUT=/tmp/xmut-review REVIEW_CAMERAS=/tmp/xmut-review/cameras.json
 
 ## 素材来源
 
+- 三套学生人物和预览图基于项目已有的 `atelier` 系列，原型来自 [vinish.dev](https://vinish.dev/free-3d-models/casual-people)，按 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 使用。人物面部、发型、蒙皮和服饰在项目中有修改，本次另增加冬装、道具、姿势与跟随动作。详见[人物素材清单](../../web/frontend/student/public/models/campus/CREDITS.txt)。
+
 - 地面、山体和天空源自 Poly Haven，按 [CC0](https://polyhaven.com/license) 使用。[Grey Stone Path](https://polyhaven.com/a/grey_stone_path)、[Grass Path 2](https://polyhaven.com/a/grass_path_2)、[Aerial Grass Rock](https://polyhaven.com/a/aerial_grass_rock)、[Asphalt 02](https://polyhaven.com/a/asphalt_02) 转为 768 像素 WebP。[Kloofendal 48d Partly Cloudy Pure Sky](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) 使用宽度 3072 像素的 WebP。
 - 字牌使用 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng) 本地字体子集，附 [OFL 1.1 许可](../../web/frontend/student/public/models/xmut/OFL.txt)。缺字时回退到系统字体。
-- 香樟模型与树叶贴图沿用本项目的 `tree-camphor.glb` 和 `camphor.webp`。远景 `grove.webp` 由 CC0 树木模型渲染生成，详见[素材清单](../../web/frontend/student/public/models/campus/CREDITS.txt)。Docker 学生端构建排除其余旧校园资源。
+- 香樟模型与树叶贴图沿用本项目的 `tree-camphor.glb` 和 `camphor.webp`。远景 `grove.webp` 由 CC0 树木模型渲染生成，详见[素材清单](../../web/frontend/student/public/models/campus/CREDITS.txt)。Docker 学生端构建只保留共享的树木、人物模型、微表面贴图和署名文件。
 
 ## 验证
 
@@ -125,13 +148,19 @@ CAMPUS_TEST_OUTPUT=/tmp/xmut-review REVIEW_CAMERAS=/tmp/xmut-review/cameras.json
 npm --prefix web/frontend/student test
 npm --prefix web/frontend/student run build
 export E2E_STUDENT_WEB_URL=http://127.0.0.1:15173
+node tests/browser/system-campus-walker.cjs
 node tests/browser/system-campus-experiences.cjs
+node tests/browser/system-campus-weather.cjs
 node tests/browser/system-campus-outdoors.cjs
 node tests/browser/system-campus-exploration.cjs
 node tests/browser/system-campus-tour.cjs
 E2E_CAMPUS_ULTRA=1 node tests/browser/system-campus-tour.cjs
 node tests/browser/system-scene-and-fallback.cjs
 ```
+
+[人物测试](../../web/frontend/student/src/features/xmut/walker.test.mjs)解码实际 GLB，检查骨架兼容、蒙皮权重、三角面预算、坡面步态、跳跃、镜头避障与异步切换。[浏览器人物测试](../../tests/browser/system-campus-walker.cjs)覆盖无人物首屏、失败重试、桌面和触屏输入、雨雪、自动行走、游览、航拍返航和人物照片导出。帧时来自浏览器动画帧回调，触屏模拟不能代替真机测试。
+
+[雨雪测试](../../web/frontend/student/src/features/xmut/weather.test.mjs)检查干湿过渡、积雪、遮挡、脚印、环境音和粒子预算。[浏览器天气测试](../../tests/browser/system-campus-weather.cjs)在桌面和高像素密度触屏模拟中操作环境菜单，用键盘和虚拟摇杆分别在大雪、大雨下行走，记录截图和帧间隔。触屏模拟共用电脑的图形硬件。
 
 [导览测试](../../web/frontend/student/src/features/xmut/journey.test.mjs)覆盖校门到全部地点的两种路线、四条完整步行游线、导航接管与重算、飞行返航、环境音和天气资源释放。[浏览器体验测试](../../tests/browser/system-campus-experiences.cjs)从真实控件操作搜索、地图、游览、天气、环境音和摄影，检查下载图像尺寸，并分别记录导航、雨夜、环绕和航拍游览的帧间隔。
 

@@ -43,7 +43,7 @@
             </div>
             <div class="event-fact">
               <dt><CampusIcon name="pin" />活动地点</dt>
-              <dd>{{ act.location || '地点待定' }}</dd>
+              <dd>{{ act.location || '地点待定' }} <PlaceLink :location="act.location" /></dd>
             </div>
           </dl>
           <section class="event-description">
@@ -94,7 +94,7 @@
                 </span>
                 <span v-else-if="act.mySignupStatus != null" class="ticket-tag error">报名未通过</span>
                 <button v-if="act.mySignupStatus === 1 && !act.signedIn && act.signinOpen" type="button" class="btn primary"
-                  @click="signinVisible = true">活动签到</button>
+                  @click="signinCode = ''; signinVisible = true">活动签到</button>
                 <ActivityWaitlist v-if="userStore.isLoggedIn" :activity-id="id" :signup-status="act.mySignupStatus" :occupied-seats="act.occupiedSeats"
                   @changed="load" @priority="waitlistPriority = $event" />
                 <button
@@ -190,6 +190,7 @@
 
       <el-dialog class="activity-detail-dialog" v-model="signinVisible" title="提交活动签到" width="min(420px, calc(100vw - 24px))">
         <form @submit.prevent="submitSignin">
+          <SigninScanner v-if="signinVisible" :activity-id="id" @read="signinCode = $event" />
           <label for="activity-signin-code">签到内容</label>
           <el-input id="activity-signin-code" v-model.trim="signinCode" placeholder="粘贴发布者提供的签到内容" />
           <el-button type="primary" native-type="submit" :loading="submittingSignin" style="margin-top: 12px">确认签到</el-button>
@@ -215,6 +216,8 @@
 </template>
 
 <script setup>
+import PlaceLink from '../../components/PlaceLink.vue'
+import SigninScanner from './components/SigninScanner.vue'
 import CampusIcon from '../../components/wt/CampusIcon.vue'
 import WtAvatar from '../../components/wt/WtAvatar.vue'
 import { computed, onMounted, reactive, ref } from 'vue'

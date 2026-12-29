@@ -37,7 +37,7 @@
         <dl class="facts">
           <div>
             <dt><CampusIcon name="pin" />{{ lf.type === 0 ? '遗失地点' : '拾到地点' }}</dt>
-            <dd>{{ lf.location || '未填写' }}</dd>
+            <dd>{{ lf.location || '未填写' }} <PlaceLink :location="lf.location" /></dd>
           </div>
           <div>
             <dt><CampusIcon name="calendar" />{{ lf.type === 0 ? '遗失时间' : '拾到时间' }}</dt>
@@ -80,7 +80,7 @@
 
     <!-- 申请认领弹窗 -->
     <el-dialog v-model="claimVisible" title="申请认领" width="min(440px, calc(100vw - 24px))" class="campus-detail-dialog">
-      <p style="margin-top:0;color:var(--ink-2)">请填写物品特征说明（如卡号、证件信息等）和联系方式，发布者核实后将与你联系。</p>
+      <p style="margin-top:0;color:var(--ink-2)">请提供未公开的小特征（如挂件或划痕）供发布者核实。请勿提交完整卡号、证件号码或密码。</p>
       <el-input v-model="claimForm.message" type="textarea" :rows="3" maxlength="255" aria-label="物品特征或证明信息" placeholder="物品特征/证明信息…" />
       <el-input v-model="claimForm.contact" style="margin-top:10px" maxlength="64" aria-label="认领联系方式" placeholder="联系方式（手机/微信/QQ）" />
       <template #footer>
@@ -146,6 +146,7 @@
 </template>
 
 <script setup>
+import PlaceLink from '../../components/PlaceLink.vue'
 import CampusIcon from '../../components/wt/CampusIcon.vue'
 import WtAvatar from '../../components/wt/WtAvatar.vue'
 import { computed, onMounted, reactive, ref } from 'vue'

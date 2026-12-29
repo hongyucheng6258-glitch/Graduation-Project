@@ -34,7 +34,7 @@ public interface IActivityScheduleService {
     record ConflictCheck(boolean timeKnown, List<Conflict> conflicts) {}
 
     /** 时间冲突区间 */
-    record Conflict(long activityId, String title, LocalDateTime startTime,
+    record Conflict(Long activityId, String title, LocalDateTime startTime,
                     LocalDateTime endTime, long overlapSeconds) {}
 
     Schedule schedule(Long userId);

@@ -135,12 +135,13 @@ export function shadeCast(shader, gaze) {
         float aa=clamp(fwidth(r)*.6,.22,2.);
         float iris=1.-smoothstep(5.8-aa,5.8+aa,r);
         float pupil=1.-smoothstep(2.75-aa,2.75+aa,r);
-        float shade=.94-smoothstep(.2,5.6,e.y)*.45;
+        float shade=.88-smoothstep(-.5,5.2,e.y)*.5;
+        float rim=smoothstep(4.25,5.54,r);
         float fiber=sin(atan(e.y,e.x)*49.+r*2.)*.014;
-        vec3 brown=mix(vec3(.042,.019,.012),vec3(.208,.079,.031)+fiber,1.-smoothstep(3.9,5.5,r));
-        vec3 sclera=vec3(.69,.625,.59)*(1.-.52*smoothstep(7.,14.,r));
+        vec3 brown=mix(vec3(.139,.059,.029)+fiber,vec3(.023,.012,.011),rim);
+        vec3 sclera=mix(vec3(.59,.537,.492),vec3(.31,.18,.15),smoothstep(6.,14.,r));
         diffuseColor.rgb=mix(mix(sclera,brown,iris),vec3(.011,.007,.008),pupil)*shade;
-        sparkle=1.-smoothstep(.36,1.18+aa*.29,distance(e,vec2(1.63,1.94)));
+        sparkle=1.-smoothstep(.27,.95+aa*.29,distance(e,vec2(1.48,1.78)));
         sparkle+=.32*(1.-smoothstep(.1,.74,distance(e,vec2(-2.1,-1.7))));
       }
       if(part==6.){
@@ -150,7 +151,8 @@ export function shadeCast(shader, gaze) {
         float fine=1.-smoothstep(.6,3.7,fwidth(u));
         float strand=.18*sin(u)+.12*sin(2.71*u+2.*t);
         float silk=exp(-pow(abs(t-.41+.06*sin(w*3.+t*14.))*8.,2.));
-        diffuseColor.rgb*=.89+.26*sin(u*.23)+fine*strand+.78*silk;
+        float bundle=1.-smoothstep(1.,5.,fwidth(u*.23));
+        diffuseColor.rgb*=.98+bundle*.17*sin(u*.23)+fine*strand+.39*silk;
       }
       if(part==1.){
         vec2 p=fabricCoord.xy*2800.;
@@ -165,13 +167,18 @@ export function shadeCast(shader, gaze) {
       #include <roughnessmap_fragment>
       if(part==5.)roughnessFactor=.34;
       if(part==7.)roughnessFactor=.51;
-      if(part==6.)roughnessFactor=.6;
+      if(part==6.)roughnessFactor=.71;
     `,
       )
       .replace(
         '#include <opaque_fragment>',
         `
-      if(part==5.) outgoingLight+=vec3(1.,.95,.89)*sparkle*1.04;
+      if(part==5.) outgoingLight+=vec3(1.,.95,.89)*sparkle*.81;
+      if(part==6.) {
+        // Limit flat plastic highlights; keep low-contrast highlights along the guides.
+        float strandLight=pow(max(0.,1.-abs(portraitUV.y-.49)*2.),3.);
+        outgoingLight-=reflectedLight.directSpecular*(.45-.24*strandLight);
+      }
       if(part==1.||part==7.){
         // Warm reflected light at the edges of ears and cheeks.
         float edge=1.-max(0.,dot(normal,normalize(vViewPosition)));

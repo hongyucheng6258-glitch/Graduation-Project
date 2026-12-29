@@ -51,6 +51,8 @@ public class AgentServiceImpl implements IAgentService {
     private static final int MAX_ROUNDS = 4;
     private static final int MAX_TOOL_CALLS = 6;
     private static final Duration BUDGET = Duration.ofSeconds(30);
+    private static final Pattern SIGNUP_CARD = Pattern.compile(
+            "^(?:请)?(?:帮我)?报名活动\\s*(?:ID|编号)\\s*([1-9][0-9]{0,17})「(.{1,128})」，生成报名确认卡。?$");
     private static final Pattern SHORT_PUBLISH = Pattern.compile(
             "^(?:请\\s*)?(?:可以|能不能|能)?\\s*(?:(?:帮我|我要|我想)\\s*)?(?:发布|发起|举办|组织)\\s*"
                     + "(?:一个|一场|一次|一项|个)?\\s*([^\\r\\n，,。！？!?；;]{1,72}?)[吗嘛吧]?[。！？!?]?$");
@@ -64,6 +66,10 @@ public class AgentServiceImpl implements IAgentService {
             "(?:帮我|替我|给我|我要|我想|可以帮我|能不能帮我).{0,8}(?:报名|预约|发布|发起|取消|删除|确认|签到|提交)");
     private static final String INSTRUCTIONS = """
             你是梧桐校园向导，用简体中文回答。
+            问本人日程、简报、空闲时段或按时间推荐活动，先调用 get_my_agenda。offer 是递补确认截止，并非活动开始。
+            entries 为活动，tasks 中 confirmed 为确定安排，invite 待本人确认，sent 等待对方。隐去的私人事项仅描述类型与时段。
+            suggestions 是初筛无冲突的可报名建议，affinity 是同类报名和收藏次数。精确要求再查 search_activities 并逐项核对时段。
+            没有结束时间时不能保证无冲突。报名依旧需要学生确认。
             查询当前活动、活动详情或学生自己的报名情况时，先调用可用的校园工具，再根据结果回答。
             校园规定、办事指南和文档内容使用知识库查询。一个问题涉及规则和实时数据时，两类信息分别查询后回答。
             查询最近公告或动态时使用 get_campus_updates。
@@ -154,6 +160,30 @@ public class AgentServiceImpl implements IAgentService {
         var state = new RunState();
         Reply reply = null;
         try {
+            if (tools.containsKey("get_my_agenda") && AgendaTools.isBriefRequest(question)) {
+                long deadline = System.nanoTime() + BUDGET.toNanos();
+                var week = executeTool(userId, "get_my_agenda", "{}", state, deadline);
+                if (!week.hasNonNull("from")) {
+                    throw new BizException(ResultCode.AI_INVOKE_FAIL, "日程暂时不可用，请稍后再试");
+                }
+                reply = finish(userId, sessionId, question, prompt, state, deadline, null, AgendaTools.summary(week));
+                return reply;
+            }
+            var signup = SIGNUP_CARD.matcher(question.strip());
+            if (signup.matches() && tools.containsKey("prepare_activity_signup") && tools.containsKey("get_activity_detail")) {
+                if (sessionId != null) conversation.check(userId, sessionId);
+                long deadline = System.nanoTime() + BUDGET.toNanos();
+                String arguments = json.createObjectNode().put("activityId", Long.parseLong(signup.group(1))).toString();
+                var detail = executeTool(userId, "get_activity_detail", arguments, state, deadline);
+                String answer = "活动信息已变化，请重新打开详情核对。";
+                if (signup.group(2).equals(detail.path("title").asText())) {
+                    var result = executeTool(userId, "prepare_activity_signup", arguments, state, deadline);
+                    answer = state.actions.isEmpty() ? result.path("error").asText("暂时无法生成确认卡。")
+                            : "请核对活动和时间，确认提交后才会申请报名。";
+                }
+                reply = finish(userId, sessionId, question, prompt, state, deadline, null, answer);
+                return reply;
+            }
             var matched = faqMatch(question);
             if (matched.isPresent()) {
                 reply = answerFromFaq(userId, question, sessionId, prompt, matched.get(), state);
@@ -278,7 +308,8 @@ public class AgentServiceImpl implements IAgentService {
         if (service == null || question == null) {
             return Optional.empty();
         }
-        if (ACTION_REQUEST.matcher(question.strip()).find()) {
+        if (question.contains("我的日程") || question.contains("我的课表")
+                || ACTION_REQUEST.matcher(question.strip()).find()) {
             return Optional.empty();
         }
         return service.match(question);
@@ -382,6 +413,8 @@ public class AgentServiceImpl implements IAgentService {
             }
             if ("search_activities".equals(name) || "get_my_signups".equals(name)) {
                 result.path("items").forEach(item -> state.activities.add(item.path("activityId").asLong()));
+            } else if ("get_my_agenda".equals(name)) {
+                result.path("suggestions").forEach(item -> state.activities.add(item.path("activityId").asLong()));
             } else if ("get_activity_detail".equals(name)) {
                 state.activities.add(result.path("activityId").asLong());
             } else if ("prepare_activity_signup".equals(name)) {

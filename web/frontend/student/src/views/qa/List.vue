@@ -30,6 +30,7 @@
 </template>
 
 <script setup>
+import { useRoute } from 'vue-router'
 import StudyHeader from '../ai/StudyHeader.vue'
 import QuestionRows from './QuestionRows.vue'
 import { useListState } from '../../utils/list-state'
@@ -42,7 +43,7 @@ import { useUserStore } from '../../store/user'
 const router = useRouter()
 const userStore = useUserStore()
 const categories = ['课程', '考试', '技术', '生活', '其他']
-const keyword = ref('')
+const keyword = ref(String(useRoute().query.q || ''))
 const category = ref('')
 const list = ref([])
 const pageNum = ref(1)

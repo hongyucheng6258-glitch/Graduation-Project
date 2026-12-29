@@ -1,7 +1,10 @@
 <script setup>
 import { computed, watch, ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { survey, clamp } from '../../features/xmut/grounds.mjs'
-import { categories, searchPlaces } from '../../features/xmut/places.mjs'
+import request from '../../api/request'
+import { useRoute } from 'vue-router'
+import { resolvePlace, lookupPlaces } from '../../utils/placeLinks.mjs'
+import { categories } from '../../features/xmut/places.mjs'
 import MapBase from './MapBase.vue'
 import Icon from './WalkIcon.vue'
 
@@ -27,7 +30,35 @@ const colors = {
   运动: '#467cb1',
   交通: '#4e7880',
 }
-const results = computed(() => searchPlaces(query.value, category.value))
+const route = useRoute()
+const layers = { all:'地点', activity:'活动', lost:'失物招领' }
+const layer = ref(Object.hasOwn(layers,route.query.layer) ? route.query.layer : 'all')
+const markers = ref([])
+const serviceState = ref('加载中')
+async function loadMarkers() {
+  try {
+    const rows = await request.get('/discovery/map',{silent:true, skipMaintenanceRedirect:true})
+    markers.value = rows.map(row => ({...row, point:resolvePlace(row.location)})).filter(row => row.point)
+    serviceState.value = ''
+  } catch { serviceState.value = '活动与失物暂时无法加载' }
+}
+const groups = computed(() => {
+  const byPlace = new Map()
+  for (const row of markers.value) {
+    if (layer.value==='activity' && row.kind!=='activity' || layer.value==='lost' && row.kind==='activity') continue
+    const id=row.point.id
+    if (!byPlace.has(id)) byPlace.set(id,[])
+    byPlace.get(id).push(row)
+  }
+  return byPlace
+})
+const results = computed(() => lookupPlaces(query.value).filter(p =>
+  (category.value==='全部' || p.category===category.value) && (layer.value==='all' || groups.value.has(p.id))))
+function setLayer(value) {
+  layer.value=value
+  query.value=''
+  filter('全部')
+}
 const base = computed(() => Math.min(w.value / 1120, h.value / 1270))
 const scale = computed(() => zoom.value * base.value)
 const north = computed(() => rotation.value - survey.rotation)
@@ -152,6 +183,7 @@ function go(what) {
   emit('go', selected.value, what, preference.value)
 }
 onMounted(() => {
+  loadMarkers()
   observer = new ResizeObserver(([e]) => {
     w.value = e.contentRect.width
     h.value = e.contentRect.height
@@ -245,6 +277,7 @@ onBeforeUnmount(() => observer?.disconnect())
           @click="select(pin.p)"
         >
           <span v-if="pin.label || pin.selected">{{ pin.p.name }}</span><i />
+          <b class="count-pin" v-if="groups.has(pin.p.id)">{{ groups.get(pin.p.id).length }}</b>
         </button>
         <div
           class="you"
@@ -297,7 +330,10 @@ onBeforeUnmount(() => observer?.disconnect())
             @keydown.enter="confirmSearch"
         /></label>
         <template v-if="!selected">
-          <div class="filters">
+          <div class="map-modes">
+            <button v-for="(label,key) in layers" :key="key" :aria-pressed="layer===key" @click="setLayer(key)">{{ label }}</button>
+          </div>
+          <div v-if="layer==='all'" class="filters">
             <button
               v-for="c in ['全部', ...categories]"
               :key="c"
@@ -312,10 +348,10 @@ onBeforeUnmount(() => observer?.disconnect())
               <span :style="{ background: colors[p.category] + '18', color: colors[p.category] }"
                 ><Icon name="pin"
               /></span>
-              <b>{{ p.name }}</b><small>{{ p.category }}</small
+              <b>{{ p.name }}</b><small>{{ groups.has(p.id) ? groups.get(p.id).length+' 条' : p.category }}</small
               ><Icon name="right" />
             </button>
-            <p v-if="!results.length" class="note">没有匹配地点。请换个名称或选择全部分类。</p>
+            <p v-if="!results.length" class="note">{{ layer==='all' ? '没有匹配地点。请换个名称或选择全部分类。' : serviceState || '暂无匹配地点的公开信息。' }}</p>
           </div>
         </template>
         <template v-else>
@@ -324,7 +360,16 @@ onBeforeUnmount(() => observer?.disconnect())
             <h3>
               {{ selected.name }} <small>{{ selected.category }}</small>
             </h3>
+            <div v-if="groups.has(selected.id)" class="near-campus">
+              <RouterLink v-for="r in groups.get(selected.id)" :key="r.kind+r.id"
+                :to="(r.kind==='activity'?'/activity/detail/':'/lostfound/detail/')+r.id">
+                <small>{{ {activity:'活动',found:'拾到',lost:'寻物'}[r.kind] }}　{{ r.time?.slice(5,16).replace('T',' ') }}</small>
+                <b>{{ r.title }} ↗</b>
+              </RouterLink>
+            </div>
+            <RouterLink class="spot-posts" :to="{path:'/social',query:{q:selected.name}}">查看此地动态 ↗</RouterLink>
             <p>{{ selected.description }}</p>
+            <small>模拟室外路线，具体入口以现场标识为准。</small>
             <div class="atlas-image">
               <img :src="'/atlas/' + selected.id + '.webp'" :alt="selected.name + '三维到达视角'" /><small
                 >三维到达视角</small
@@ -523,6 +568,12 @@ onBeforeUnmount(() => observer?.disconnect())
   text-shadow: 0 1px white;
   border-bottom: 2px solid currentColor;
 }
+.map-modes { display:flex; gap:5px; margin:6px 0; padding:3px; background:#e8efea; border-radius:12px; }
+.map-modes button { flex:1; min-height:30px; font-size:13px; color:#416654; border-radius:10px; white-space:nowrap; }
+.map-modes button[aria-pressed=true] { background:#126c53; color:white; }
+.count-pin { position:absolute; top:-10px; right:-8px; border:2px solid #fff; padding:2px 4px; border-radius:10px; background:#bd502a; font-size:11px; color:#fff; pointer-events:none; }
+.near-campus a { display:grid; gap:4px; background:#e5f2e9; color:#135440; border-radius:11px; padding:10px; margin-bottom:7px; overflow-wrap:anywhere; font-size:14px; }
+.spot-posts { display:block; margin:9px 0; font-size:13px; color:#12664c; font-weight:600; }
 .atlas-side {
   grid-area: 1/1;
   display: flex;

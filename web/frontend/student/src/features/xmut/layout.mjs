@@ -1,6 +1,6 @@
 import { administrationWall, hillGarden, shoreGrass } from './gardenAreas.mjs'
 import { floweringSites } from './planting.mjs'
-import { tunnelArea, tunnelBlocked, reserveTunnel, viaducts } from './tunnel.mjs'
+import { tunnelArea, tunnelBlocked, reserveTunnel, viaducts, tunnel, tunnelHeight } from './tunnel.mjs'
 import {
   survey,
   randomSequence,
@@ -613,7 +613,24 @@ export function createLayout(manifest) {
     const v = -725 - 18 * Math.cos(u / 43) - fringe() * 84
     if (!boundary(u, v)) tree(u, v, 1.07 + 1.05 * fringe(), false, true)
   }
+  // The camera may overhang open water. Solid obstructions use the same
+  // plan as the walk, including walls, railings and the traversable gates.
+  function cameraBlocked(x, z) {
+    const stop = tunnelBlocked(x, z)
+    return stop ?? (treeStops.hit(x, z) || grid.hit(x, z))
+  }
+  function cameraCeiling(x, z) {
+    const y = tunnelHeight(x, z)
+    if (y !== undefined && Math.abs(tunnel.along(x) - tunnel.length / 2) < tunnel.bore / 2 + 0.25)
+      return y + tunnel.clear - 0.23
+    const d = overpass.along(x, z)
+    if (d >= 0 && d <= overpass.length && Math.abs(overpass.across(x, z)) < 2.69)
+      return floorHeight(x, z) + 2.89
+    return Infinity
+  }
   return {
+    cameraBlocked,
+    cameraCeiling,
     floorHeight,
     roseWall,
     bankGrass,

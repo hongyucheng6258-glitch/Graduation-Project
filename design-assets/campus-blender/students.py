@@ -5,7 +5,7 @@ import json
 import struct
 import bpy
 from meshkit import Batch, V, blender, rgb
-from portraits import face, oval, tone
+from portraits import face, tone
 
 RIGS = {
     "denim": "woman-in-denim-jacket",
@@ -73,7 +73,8 @@ def source(path):
                 continue
             joints = read(a["JOINTS_0"])
             weights = [
-                {names[k]: w for k, w in zip(js, ws) if w > 0} for js, ws in zip(joints, read(a["WEIGHTS_0"]))
+                {names[k]: w for k, w in zip(js, ws) if w > 0}
+                for js, ws in zip(joints, read(a["WEIGHTS_0"]))
             ]
             yield key, read(a["POSITION"]), read(a["NORMAL"]), weights, [v[0] for v in read(p["indices"])]
 
@@ -194,6 +195,9 @@ def clothes(m, centers, parts, kind):
         m.section = 0
         foot = "Foot" + suffix
         m.anchor = {foot: 1}
+        if getattr(m, "fitted_trim", False):
+            m.section = 1
+            continue
         for i in range(4):
             z = 0.059 + i * 0.015
             top = 0.020 - 0.006 * i
@@ -208,7 +212,7 @@ def clothes(m, centers, parts, kind):
                 caps=False,
             )
         m.section = 1
-    if kind == "student":
+    if kind == "student" and not getattr(m, "fitted_trim", False):
         m.section = 0
         m.anchor = {"Chest": 1}
         for i in range(2):

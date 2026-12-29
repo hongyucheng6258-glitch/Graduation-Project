@@ -57,6 +57,17 @@
         </section>
       </div>
     </div>
+    <section class="wt-card outcomes">
+      <h2>服务成效</h2>
+      <p v-if="errors.includes('服务成效')" role="status">服务成效暂时不可用，请点击下方刷新。</p>
+      <div class="outcome-grid">
+        <article v-for="m in measures" :key="m.code">
+          <div><b>{{ definitions[m.code][0] }}</b><strong>{{ m.total ? (100*m.completed/m.total).toFixed(1)+'%' : '暂无样本' }}</strong></div>
+          <progress v-if="m.total" :value="m.completed" :max="m.total" :aria-label="definitions[m.code][0]"></progress>
+          <small>{{ m.completed }} / {{ m.total }} · {{ definitions[m.code][1] }}</small>
+        </article>
+      </div>
+    </section>
     <footer>
       <span role="status">{{ loading || pending.loading ? '正在更新概览' : errors.length || pending.failed || queueError ? '部分数据加载失败' : '概览数据已更新' }}</span>
         <button type="button" class="text-btn" :disabled="loading || pending.loading"
@@ -97,6 +108,16 @@ import { adminRoutes } from '../../router'
 import { pendingQueues } from '../../layout/adminNavigation.mjs'
 import { useAdminPendingStore } from '../../store/adminPending'
 
+import request from '../../api/request'
+const measures = ref([])
+const definitions = {
+  attendance:['活动到场率','已结束活动中已签到 / 已通过报名'],
+  found:['寻物找回率','已完成 / 审核通过且未下架的寻物启事'],
+  exchange:['互换完成率','已完成 / 已接受、完成及取消的预约'],
+  study:['双人打卡率','双方打卡 / 已结束且接受的自习'],
+  ai:['AI 调用成功率','近七天成功调用 / 全部调用'],
+  agent:['校园向导运行成功率','近七天成功运行 / 全部运行']
+}
 const pending = useAdminPendingStore()
 const queues = pendingQueues(adminRoutes)
 
@@ -159,6 +180,22 @@ const cards = computed(() => {
   ]
 })
 
+async function loadOutcomes() {
+  try {
+    const data = await request.get('/stats/outcomes')
+    const valid = Array.isArray(data) && data.length && data.every(row =>
+      row && Object.hasOwn(definitions, row.code) &&
+      Number.isSafeInteger(row.total) && Number.isSafeInteger(row.completed) &&
+      row.completed >= 0 && row.completed <= row.total
+    )
+    if (!valid) throw new Error('服务成效数据不可用')
+    measures.value = data
+  } catch {
+    measures.value = []
+    errors.value.push('服务成效')
+  }
+}
+
 async function loadDashboard() {
   pending.refresh()
   loading.value = true
@@ -167,7 +204,7 @@ async function loadDashboard() {
   queueError.value = false
   revision.value++
   disposeCharts()
-  await Promise.all([ (async () => {
+  await Promise.all([loadOutcomes(), (async () => {
   // 数字卡片
   try { overview.value = await statsOverview() } catch (e) { overview.value = {}; errors.value.push('数字概览') }
   })(), (async () => {
@@ -291,6 +328,14 @@ function rebuildCharts() {
 </script>
 
 <style scoped>
+.outcomes { padding:22px; }
+.outcomes h2 { margin:0 0 18px; font-size:18px; }
+.outcome-grid { display:grid; gap:22px 28px; grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr)); }
+.outcome-grid article { display:grid; gap:8px; align-content:start; }
+.outcome-grid article div { display:flex; justify-content:space-between; gap:8px; font-size:14px; }
+.outcome-grid small { color:var(--ink-3); line-height:1.55; }
+.outcome-grid progress { width:100%; height:7px; accent-color:var(--brand); }
+.outcome-grid strong { color:var(--brand-strong); }
 .dashboard { --in:24px; display:grid; grid-template-columns:minmax(0,1fr); gap:var(--gap); }
 .admin-greeting { position:relative; isolation:isolate; overflow:hidden; border-radius:var(--r-md); display:flex; align-items:center; padding:25px 32px; min-height:clamp(174px,12.3vw,230px); background:#dff3e4; color:#143e2c; }
 .campus { position:absolute; right:0; top:0; width:min(58%,790px); height:100%; z-index:-1; object-fit:cover; object-position:50% 7%; mask-image:linear-gradient(90deg,transparent,#000 27%); }

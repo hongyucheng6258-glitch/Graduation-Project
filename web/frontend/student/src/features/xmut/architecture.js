@@ -180,6 +180,12 @@ export function construct(scene, models, manifest, layout, maps) {
       mesh.name = part.name
       scene.add(mesh)
       const matrices = placements.map((p) => p.matrix.clone().multiply(part.matrixWorld))
+      if (
+        part.name.endsWith('_LOD0') &&
+        (manifest.radii[key] || /^(Gate|Pavilion|Stop|Apartments|Third|PhaseSix|Shuttle)$/.test(key))
+      ) {
+        maps.shelter?.add(part.geometry, matrices)
+      }
       const ranges = [0, 1, 2].map((i) =>
         visibilityRange(key, part.name, manifest.radii[key] || 0, i).map((n) => n * n),
       )

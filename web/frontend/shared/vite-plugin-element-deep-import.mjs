@@ -6,12 +6,11 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-let exportDirMap = null
+const componentRoot = base => path.resolve(base, 'node_modules/element-plus/es/components')
 
-function loadExportDirMap() {
-  if (exportDirMap) return exportDirMap
-  exportDirMap = new Map()
-  const root = path.resolve(process.cwd(), 'node_modules/element-plus/es/components')
+function loadExportDirMap(base) {
+  const exportDirMap = new Map()
+  const root = componentRoot(base)
   for (const dir of fs.readdirSync(root)) {
     const file = path.join(root, dir, 'index.mjs')
     if (!fs.existsSync(file)) continue
@@ -35,13 +34,26 @@ function kebab(name) {
     .toLowerCase()
 }
 
-function componentDir(name) {
-  const map = loadExportDirMap()
+function componentDir(name, map) {
   if (map.has(name)) return map.get(name)
   return kebab(name.replace(/^El/, ''))
 }
 
-export function elementPlusDeepImport() {
+// The resolver inserts deep imports after Vite's initial dependency scan.
+// Prebundle them together so lazy routes cannot load a second Vue runtime.
+export function elementPlusEntries(base) {
+  const root = componentRoot(base)
+  return fs.readdirSync(root).flatMap(dir => {
+    const prefix = 'element-plus/es/components/' + dir
+    const entries = []
+    if (fs.existsSync(path.join(root,dir,'index.mjs'))) entries.push(prefix + '/index.mjs')
+    if (fs.existsSync(path.join(root,dir,'style/css.mjs'))) entries.push(prefix + '/style/css')
+    return entries
+  })
+}
+
+export function elementPlusDeepImport(base) {
+  let exportDirMap
   const importRe = /import\s*\{([^}]*)\}\s*from\s*['"]element-plus\/es['"]\s*;?/g
   return {
     name: 'element-plus-deep-import',
@@ -57,7 +69,8 @@ export function elementPlusDeepImport() {
           const m = item.match(/^([\w$]+)(?:\s+as\s+([\w$]+))?$/)
           if (!m) return `import { ${item} } from 'element-plus/es';`
           const [, name, alias] = m
-          const dir = componentDir(name)
+          exportDirMap ??= loadExportDirMap(base)
+          const dir = componentDir(name, exportDirMap)
           const binding = alias && alias !== name ? `${name} as ${alias}` : name
           return `import { ${binding} } from 'element-plus/es/components/${dir}/index.mjs';`
         }).join('\n')

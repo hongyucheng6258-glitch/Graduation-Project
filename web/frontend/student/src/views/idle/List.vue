@@ -9,6 +9,14 @@
           <button type="button" class="btn primary" @click="goPublish"><el-icon aria-hidden="true"><Plus /></el-icon>发布闲置</button>
         </div>
       </header>
+      <details v-if="userStore.isLoggedIn" class="mutual" @toggle="loadSwaps">
+        <summary>互换推荐 · 物品和需求都匹配</summary>
+        <p v-if="swapState">{{ swapState }}</p>
+        <RouterLink v-for="(row,i) in swaps" :key="i" :to="'/idle/detail/'+row.itemId">
+          <b>{{ row.title }}</b>　可用你的「{{ row.mine }}」交换
+          <small>{{ row.reviews ? '对方评分 '+row.rating+' · '+row.reviews+' 人评价' : '暂无评价' }}</small>
+        </RouterLink>
+      </details>
       <div class="toolbar">
         <div class="chips" role="group" aria-label="闲置分类">
           <button type="button" class="chip" :class="{ active: !category }" :aria-pressed="!category" @click="selectCategory('')">全部</button>
@@ -56,6 +64,17 @@
 </template>
 
 <script setup>
+import request from '../../api/request'
+const swaps = ref([])
+const swapState = ref('')
+async function loadSwaps(e) {
+  if (!e.target.open) return
+  swapState.value = '正在查找…'
+  try {
+    swaps.value = await request.get('/discovery/swaps')
+    swapState.value = swaps.value.length ? '' : '暂无双向匹配。发布闲置时填写想换的物品名称，更容易找到对方。'
+  } catch { swapState.value = '暂时无法查询，请收起后重试' }
+}
 import { useListState } from '../../utils/list-state'
 import { ref, watch } from 'vue'
 import CampusAgenda from '../../components/CampusAgenda.vue'
@@ -141,6 +160,10 @@ watch(
 
 <style scoped src="../../styles/collection.css"></style>
 <style scoped>
+.mutual { background:var(--brand-soft); border-radius:14px; padding:14px 18px; font-size:14px; margin:16px 0; }
+.mutual summary { cursor:pointer; font-weight:600; color:var(--brand-strong); }
+.mutual a { display:block; padding:10px 0; overflow-wrap:anywhere; color:var(--ink); }
+.mutual small { display:block; color:var(--ink-2); }
 #idle-list { scroll-margin-top: calc(var(--campus-header-height) + 10px); }
 .badge-tag {
   display: inline-flex;

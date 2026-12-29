@@ -7,6 +7,13 @@
         <el-badge v-if="chatStore.unreadTotal" :value="chatStore.unreadTotal" :max="99" />
       </RouterLink>
     </header>
+    <section v-if="urgent.length" class="pending-actions" aria-label="校园待办">
+      <header><strong>待处理 · {{ urgent.length }}</strong><RouterLink to="/activity/my-signup?tab=schedule">全部日程 ↗</RouterLink></header>
+      <RouterLink v-for="item in urgent.slice(0,3)" :key="item.key" :to="taskTarget(item)">
+        <span>{{ item.title }}</span>
+        <small>{{ item.startTime.slice(5,16).replace('T',' ') }}{{ item.kind === 'offer' ? ' 前确认递补' : item.kind === 'handoff' ? ' 确认交接' : ' 查看邀请' }} ↗</small>
+      </RouterLink>
+    </section>
     <div class="message-center">
     <!-- 左栏：消息类型列表 -->
     <nav class="msg-sidebar" aria-label="消息分类">
@@ -64,7 +71,9 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { loadWeek } from '../../api/agenda'
+import { taskTarget } from '../../utils/agenda.mjs'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { User, Plus, Bell, Message, ChatLineRound, ChatDotRound, Check, CircleCheck } from '@element-plus/icons-vue'
 import { useRouter } from 'vue-router'
 import { listMessage, markRead, markAllRead } from '../../api/message'
@@ -133,10 +142,32 @@ async function readAll() {
   messageStore.refreshUnread()
 }
 
-onMounted(load)
+const urgent = ref([])
+let version = 0
+async function refreshTasks() {
+  const current = ++version
+  try {
+    const week = await loadWeek()
+    if (current === version) urgent.value = week.urgent
+  } catch {
+    if (current === version) urgent.value = []
+  }
+}
+watch(() => messageStore.unread, (next, prev) => { if (next > prev) refreshTasks() })
+onMounted(() => {
+  load()
+  refreshTasks()
+  window.addEventListener('focus',refreshTasks)
+})
+onBeforeUnmount(() => window.removeEventListener('focus',refreshTasks))
 </script>
 
 <style scoped>
+.pending-actions { margin-bottom:16px; padding:14px 18px; background:var(--brand-soft); border-radius:var(--r-lg); font-size:14px; }
+.pending-actions header,.pending-actions > a { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px 12px; }
+.pending-actions a { color:var(--brand-strong); }
+.pending-actions > a { margin-top:10px; padding:10px 0 0; border-top:1px solid var(--brand-line); }
+.pending-actions span { overflow-wrap:anywhere; color:var(--ink); }
 .message-page { max-width: 1080px; margin-inline: auto; min-width: 0; }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .chat-link { display: inline-flex; align-items: center; gap: 8px; background: var(--brand); color: var(--brand-ink); min-height: var(--ui-control); padding: 0 17px; border-radius: var(--r-pill); font-size: var(--fs-sm); font-weight: 600; }

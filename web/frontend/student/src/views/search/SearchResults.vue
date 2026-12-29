@@ -59,6 +59,10 @@
 </template>
 
 <script setup>
+import { lookupPlaces, mapRoute } from '../../utils/placeLinks.mjs'
+import { listNotice } from '../../api/notice'
+import { listPartner } from '../../api/partner'
+import { listQuestion } from '../../api/qa'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowRight, Calendar, ChatRound, ShoppingBag, Search, Location } from '@element-plus/icons-vue'
@@ -75,8 +79,16 @@ const keyword = computed(() => String(route.query.q || '').trim())
 const query = ref(keyword.value)
 const sections = ref([])
 const activeType = ref('')
-const categories = { activity: Calendar, idle: ShoppingBag, lost: Location, post: ChatRound }
+const categories = { place: Location, notice: Calendar, partner: ChatRound, qa: ChatRound, activity: Calendar, idle: ShoppingBag, lost: Location, post: ChatRound }
 const sources = [
+  { type: 'place', label: '校园地点', path: '/campus-3d', request: ({keyword}) => lookupPlaces(keyword),
+    map: p => ({ key:p.id, title:p.name, meta:p.category + ' · 预览室外路线', to:mapRoute(p) }) },
+  { type: 'notice', label: '校园公告', path: '/notice', request:listNotice,
+    map: n => ({ key:n.id, title:n.title, meta:n.publishTime?.slice(0,10), to:'/notice/detail/'+n.id }) },
+  { type: 'partner', label: '学习搭子', path: '/partner', request:listPartner,
+    map: p => ({ key:p.id, title:p.subject + ' · ' + (p.goal || '一起学习'), meta:p.schedule, to:{path:'/partner',query:{q:p.subject}} }) },
+  { type: 'qa', label: '互助问答', path: '/qa', request:listQuestion,
+    map: q => ({ key:q.id, title:q.title, meta:q.category, to:'/qa/detail/'+q.id }) },
   { type: 'activity', label: '校园活动', path: '/activity', request: listActivity,
     map: item => ({ key: item.id, title: item.title, meta: item.location || '地点待定', to: `/activity/detail/${item.id}` }) },
   { type: 'idle', label: '闲置物品', path: '/idle', request: listIdle,

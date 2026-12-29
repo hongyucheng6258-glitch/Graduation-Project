@@ -1,6 +1,6 @@
 """Facial surfaces around the head joint. Dimensions in millimetres, +Z toward the viewer."""
 
-from math import sin, cos, exp, pi, tau, sqrt
+from math import sin, cos, exp, pi, sqrt
 from random import Random
 from meshkit import V, rgb
 from portraits import tone, oval
@@ -56,11 +56,11 @@ def model_face(m, kind):
     rng = Random(472)
     # height, lateral radius, front, back. The jaw tapers behind the chin.
     sections = [
-        (-49, 7, 72, 55),
-        (-46, 20, 87, 36),
-        (-39, 33, 94, 11),
-        (-28, 45, 94, -14),
-        (-18, 52, 92, -29),
+        (-46, 7, 69, 54),
+        (-43, 19, 81, 36),
+        (-37, 31, 89, 8),
+        (-28, 42, 92, -16),
+        (-18, 49, 92, -30),
         (-10, 56, 94, -41),
         (0, 60, 96, -53),
         (14, 64, 96, -68),
@@ -80,7 +80,7 @@ def model_face(m, kind):
     def section(y):
         r, f, b = spline(sections, y)
         jaw = clamp((42 - y) / 60)
-        return (r * (1 + 0.031 * soft + 0.042 * male + (0.089 * male + 0.048 * soft) * jaw), f, b)
+        return (r * (1 + 0.031 * soft + 0.042 * male + (0.071 * male + 0.035 * soft) * jaw), f, b)
 
     def relief(x, y):
         def g(cx, cy, w, h):
@@ -92,9 +92,9 @@ def model_face(m, kind):
         z -= 1.6 * g(20 - y * 0.39, 10, 4.2, 13) + 0.66 * g(0, 14, 2.7, 6)
         z += 1.65 * g(6, 12, 6, 10) + 3.7 * g(0, -27, 22, 11) - 1.8 * g(1, -12, 17, 4)
         # Nasal bridge, alae, columella and subtalar hollow.
-        z += (12 + male * 2.6) * g(0, 50, 8.7, 27) + 18 * g(0, 32, 10.4, 9) + 9 * g(11, 28, 5.7, 6.2)
+        z += (9.9 + male * 2.1) * g(0, 50, 8.7, 27) + 15.7 * g(0, 32, 11.2, 10) + 9 * g(11, 28, 5.7, 6.2)
         z += 3.7 * g(0, 24, 3.6, 4.3) - 3.3 * g(7, 24, 3.7, 2.2) - 1.7 * g(16, 28, 2.3, 6)
-        return z + 2.1 * g(0, 0, 21, 9)
+        return z + 3.8 * g(0, 0, 24, 11) + 1.4 * g(6, 16, 5, 6)
 
     def front(x, y):
         r, f, b = section(y)
@@ -170,7 +170,8 @@ def model_face(m, kind):
             oval(m, mm((s * 79, 25, 9)), mm((3, 3, 3)), rgb(0xFADF9E), 8, 5)
         m.section = 0
         path = [
-            mm((s * x, y, front(x, y) + 0.83)) for x, y in [(4, 23.1), (6, 24), (8, 24.8), (10, 25), (12, 24)]
+            mm((s * x, y, front(x, y) + 0.83))
+            for x, y in [(4, 23.1), (6, 24), (8, 24.8), (10, 25), (12, 24)]
         ]
         m.tube(path, [0.0003, 0.00088, 0.00124, 0.001, 0.00022], rgb(0x713A30), 6)
         eyes(m, s, front, skin, male, soft, rng)
@@ -180,13 +181,13 @@ def model_face(m, kind):
 def eyes(m, s, front, skin, male, soft, rng):
     # Corneal bulge, upper/lower lid margins and a closed pose share an aperture.
     center = 31.5 if not soft else 32
-    radius = 14.8 if male else 15.2
+    radius = 14.45 if male else 14.9
 
     def edge(t):
         x = center + radius * t
         arc = max(0, 1 - t * t) ** 0.76
-        lower = 62 + 1.72 * t - 3.45 * arc
-        upper = 62 + 1.72 * t + arc * ((5.68 if male else 7.22) - 0.96 * t)
+        lower = 62 + 1.38 * t - 3.71 * arc
+        upper = 62 + 1.38 * t + arc * ((5.6 if male else 6.45) - 1.06 * t)
         return x, lower, upper, arc
 
     def surface(x, y):
@@ -203,8 +204,8 @@ def eyes(m, s, front, skin, male, soft, rng):
             x, lo, hi, arc = edge(t)
             y = lo + (hi - lo) * v
             z = surface(x, y)
-            dx = x - center - 0.14
-            dy = y - 63.16
+            dx = x - center + 0.65
+            dy = y - 62.8
             d = sqrt(dx * dx + dy * dy)
             tint = rgb(0x24181B) if d < 2.8 else iris if d < 5.95 else rgb(0xECE0D6)
             if (dx * s - 1.67) ** 2 + (dy - 1.6) ** 2 < 0.95:
@@ -275,12 +276,29 @@ def eyes(m, s, front, skin, male, soft, rng):
             if prev:
                 strip(m, prev, row, (s < 0) == top)
             prev = row
+    # Individual cilia follow the same blink as the lid edge. The inside
+    # corner stays pink and the lash tips grow longer towards the temple.
+    for i in range(24):
+        t = -0.79 + i * 0.074 + rng.uniform(-0.014, 0.014)
+        x, lo, hi, arc = edge(t)
+        y, z = hi + 0.46, surface(x, hi) + 1.01
+        height = rng.uniform(1.1, 1.9) * (1.6 - male * 0.51) * (0.93 + t * 0.28)
+        base = len(m.verts)
+        m.tube(
+            [mm((s * (x + j * (0.38 + t * 0.75)), y + height * j * j / 4, z + j * 1.38)) for j in range(3)],
+            [0.00025, 0.00017, 0.00004],
+            rgb(0x382524),
+            3,
+            caps=False,
+        )
+        for index in range(base, len(m.verts)):
+            m.delta("Blink", index, (0, lo - hi - 0.29 * height, surface(x, lo) - surface(x, hi) + 0.6))
     # Eyebrows laid down in the direction of hair growth.
     m.section = 0
     for i in range(31):
         a = i / 30
         x = 10.5 + 44 * a
-        y = 80.5 + 4.4 * sin(a * 3.35) - 0.65 * a + (0.9 if soft else 0)
+        y = 79.9 + 4.8 * sin(a * 3.35) - 0.65 * a + (0.9 if soft else 0)
         h = (6.15 if male else 4.6) * (1 - a**3 * 0.91)
         y += rng.uniform(-0.76, 0.53)
         pts = []
@@ -291,7 +309,7 @@ def eyes(m, s, front, skin, male, soft, rng):
             pts.append(mm((s * xx, yy, front(xx, yy) + 1.07)))
         m.tube(
             pts,
-            [0.00035, 0.00104 if male else 0.00088, 0.00014],
+            [0.00048, 0.00121 if male else 0.00096, 0.00016],
             rgb(rng.choice([0x402723, 0x301F1B, 0x634131])),
             4,
             caps=False,
@@ -328,8 +346,10 @@ def lips(m, front, skin, male, soft):
                     - 0.04
                     + 0.4 * a
                 )
-                color = rgb(0xA95544 if upper else 0xC87061) if male else rgb(0xBB6056 if upper else 0xDC796A)
-                c = blend(color, skin, clamp((v - 0.73) * 3.6))
+                color = (
+                    rgb(0xA6594B if upper else 0xC87364) if male else rgb(0xBB6056 if upper else 0xDC796A)
+                )
+                c = blend(color, skin, clamp((v - 0.61) * 2.55))
                 if j == 0:
                     c = rgb(0x763633)
                 row.append(m.vertex(mm((x, y, z)), (0, 0), c))

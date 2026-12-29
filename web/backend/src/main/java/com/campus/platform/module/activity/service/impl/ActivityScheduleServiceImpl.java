@@ -25,6 +25,8 @@ public class ActivityScheduleServiceImpl implements IActivityScheduleService {
     private ActivityScheduleMapper schedules;
     @Resource
     private ActivityMapper activities;
+    @Resource
+    private com.campus.platform.module.agenda.mapper.AgendaMapper agenda;
 
     @Override
     public Schedule schedule(Long userId) {
@@ -58,6 +60,13 @@ public class ActivityScheduleServiceImpl implements IActivityScheduleService {
             LocalDateTime overlapEnd = entry.endTime().isBefore(end) ? entry.endTime() : end;
             long seconds = Duration.between(overlapStart, overlapEnd).getSeconds();
             conflicts.add(new Conflict(entry.activityId(), entry.title(), entry.startTime(), entry.endTime(), seconds));
+        }
+        for (var task : agenda.timed(userId,start,end)) {
+            if (!task.blocking()) continue;
+            var left = task.startTime().isAfter(start) ? task.startTime() : start;
+            var right = task.endTime().isBefore(end) ? task.endTime() : end;
+            String title = ("handoff".equals(task.kind()) ? "交接（预留15分钟）· " : "") + task.title();
+            conflicts.add(new Conflict(null,title,task.startTime(),task.endTime(),Duration.between(left,right).getSeconds()));
         }
         return new ConflictCheck(true, conflicts);
     }

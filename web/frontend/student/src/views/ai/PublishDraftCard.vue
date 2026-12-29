@@ -36,7 +36,7 @@
         <el-input v-model="form.description" type="textarea" :rows="3" :maxlength="activity ? 4000 : 2000" />
       </el-form-item>
       <template v-if="activity">
-        <el-form-item label="地点"><el-input v-model.trim="form.location" maxlength="128" required /></el-form-item>
+        <el-form-item label="地点"><PlaceInput v-model="form.location" required /></el-form-item>
         <el-form-item label="人数上限（0 为不限）"><el-input-number v-model="form.maxMembers" :min="0" :max="500" /></el-form-item>
         <el-form-item v-for="[key, label] in dateFields" :key="key" :label="label">
           <el-date-picker v-model="form[key]" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" />
@@ -54,6 +54,7 @@
 </template>
 
 <script setup>
+import PlaceInput from '../../components/PlaceInput.vue'
 import { computed, reactive, ref } from 'vue'
 import AssistantCard from '../../../../shared/assistant/AssistantCard.vue'
 import { confirmActivityDraft, confirmIdleDraft } from '../../api/ai'

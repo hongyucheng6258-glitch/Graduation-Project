@@ -1,6 +1,7 @@
 """Blender entry point. Use build.py from an ordinary Python interpreter."""
 
 import json
+import os
 import struct
 import sys
 from pathlib import Path
@@ -228,7 +229,7 @@ if borders_mode:
 elif atelier_mode:
     import atelier
 
-    SOURCE = HERE / "光影与服饰.blend"
+    SOURCE = Path(os.environ.get("CAMPUS_STUDIO_BLEND", HERE / "光影与服饰.blend"))
     ASSETS = atelier.PACKS
 elif cast_mode:
     import cast_studio

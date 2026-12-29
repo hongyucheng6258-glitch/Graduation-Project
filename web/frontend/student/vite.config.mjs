@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import AutoImport from 'unplugin-auto-import/vite'
-import { elementPlusDeepImport } from '../shared/vite-plugin-element-deep-import.mjs'
+import { elementPlusDeepImport, elementPlusEntries } from '../shared/vite-plugin-element-deep-import.mjs'
 
 // Preserve the browser-facing Host on local proxies. Replacing it with the
 // backend port makes Spring treat same-origin form submissions as cross-origin.
@@ -32,6 +32,8 @@ function unloadPolicyPlugin() {
   }
 }
 
+const frontendDir = fileURLToPath(new URL('.', import.meta.url))
+
 export default defineConfig({
   resolve: { dedupe: ['vue'] },
   plugins: [
@@ -40,10 +42,10 @@ export default defineConfig({
     // Element Plus 按需引入：模板组件与显式 API（ElMessage 等）都只打包用到的部分
     Components({ resolvers: [ElementPlusResolver()], dts: false }),
     AutoImport({ resolvers: [ElementPlusResolver()], dts: false }),
-    elementPlusDeepImport()
+    elementPlusDeepImport(frontendDir)
   ],
   optimizeDeps: {
-    include: ['vue', 'vue-router', 'pinia', 'highlight.js']
+    include: [...elementPlusEntries(frontendDir), 'vue', 'vue-router', 'pinia', 'highlight.js', 'three/addons/loaders/KTX2Loader.js']
   },
   build: {
     rollupOptions: {

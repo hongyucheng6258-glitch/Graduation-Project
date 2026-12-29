@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import AutoImport from 'unplugin-auto-import/vite'
-import { elementPlusDeepImport } from '../shared/vite-plugin-element-deep-import.mjs'
+import { elementPlusDeepImport, elementPlusEntries } from '../shared/vite-plugin-element-deep-import.mjs'
 
 // 允许文档使用 unload/pagehide 事件，避免新版 Chrome 控制台输出
 // "[Violation] Permissions policy violation: unload is not allowed in this document."
@@ -62,6 +62,8 @@ function adminBaseRedirectPlugin() {
 const backend = process.env.CAMPUS_BACKEND_URL || 'http://localhost:8080'
 const changeOrigin = !['localhost', '127.0.0.1', '[::1]'].includes(new URL(backend).hostname)
 
+const frontendDir = fileURLToPath(new URL('.', import.meta.url))
+
 export default defineConfig({
   resolve: { dedupe: ['vue'] },
   base: '/admin/',
@@ -72,10 +74,10 @@ export default defineConfig({
     // Element Plus 按需引入：模板组件与显式 API（ElMessage 等）都只打包用到的部分
     Components({ resolvers: [ElementPlusResolver()], dts: false }),
     AutoImport({ resolvers: [ElementPlusResolver()], dts: false }),
-    elementPlusDeepImport()
+    elementPlusDeepImport(frontendDir)
   ],
   optimizeDeps: {
-    include: ['vue', 'vue-router', 'pinia']
+    include: [...elementPlusEntries(frontendDir), 'vue', 'vue-router', 'pinia']
   },
   build: {
     rollupOptions: {

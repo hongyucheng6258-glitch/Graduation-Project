@@ -5,6 +5,7 @@
       <header class="collection-head">
         <h1 class="campus-heading">失物招领</h1>
         <div class="collection-actions">
+          <RouterLink class="btn" to="/campus-3d?layer=lost">失物地图</RouterLink>
           <button type="button" class="btn primary" @click="goPublish"><el-icon aria-hidden="true"><Plus /></el-icon>登记信息</button>
         </div>
       </header>

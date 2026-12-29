@@ -56,3 +56,10 @@ atelier-student.glb、atelier-denim.glb、atelier-cream.glb 及对应的 -mid.gl
 在第四期人物的基础上，每套骨架制作四种脸型、发型、衣物剪裁和褶皱，加入服饰细节、遮蔽和变形键。
 relief.ktx2 由本项目的 textile.py 烘焙，包含皮肤、针织、斜纹和细棉布的微表面信息。
 源文件位于 design-assets/campus-blender/光影与服饰.blend。
+
+集美校区第三人称漫游
+人物与选择界面头像基于上述 vinish.dev 的三套模型和项目的 atelier 系列，使用 CC BY 4.0 许可。
+另制冬装、雨伞、手表、手机、背包饰片，新增穿搭配色、行走姿态和天气联动。
+服饰和道具脚本位于 design-assets/xmut/walker.py。
+本次细化了面部、眼睑、分层发束、衣物、鞋带和背包，并为三套骨架制作慢走、快走和跑步动作。
+制作及导出脚本位于 design-assets/xmut/stride_studio.py 和 design-assets/xmut/walker_build.py。

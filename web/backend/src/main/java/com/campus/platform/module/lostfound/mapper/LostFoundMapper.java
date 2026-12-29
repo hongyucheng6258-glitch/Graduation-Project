@@ -16,6 +16,30 @@ import org.apache.ibatis.annotations.Update;
  */
 @Mapper
 public interface LostFoundMapper extends BaseMapper<LostFound> {
+    @Select("""
+        SELECT id,user_id,type,title,LEFT(description,300) description,location,happen_time FROM lost_found lf
+        WHERE type=#{type} AND audit_status=1 AND status=0 AND id>#{cursor} AND user_id<>#{uid}
+          AND NOT EXISTS (SELECT 1 FROM user_block b WHERE
+            (b.user_id=#{uid} AND b.blocked_user_id=lf.user_id) OR (b.user_id=lf.user_id AND b.blocked_user_id=#{uid}))
+        ORDER BY id LIMIT 200
+        """)
+    java.util.List<LostFound> candidates(@Param("type") int type,@Param("uid") long uid,@Param("cursor") long cursor);
+    @Select("SELECT resource_url FROM upload_resource WHERE id=#{photo} AND owner_user_id=#{uid} AND resource_type='image'")
+    String ownPhoto(@Param("uid") long uid,@Param("photo") long photo);
+    @Select("SELECT images FROM lost_found WHERE id=#{id} AND audit_status=1 AND status=0")
+    String cover(long id);
+
+    @Update("INSERT INTO lost_match_queue(item_id) VALUES(#{id}) ON DUPLICATE KEY UPDATE attempts=0,queued_at=NOW()")
+    void enqueue(long id);
+    @Select("SELECT item_id FROM lost_match_queue WHERE attempts<5 ORDER BY attempts,queued_at LIMIT 12")
+    java.util.List<Long> nextMatches();
+    @Update("DELETE FROM lost_match_queue WHERE item_id=#{id}")
+    int dequeue(long id);
+    @Update("UPDATE lost_match_queue SET attempts=attempts+1 WHERE item_id=#{id}")
+    int retry(long id);
+    @Update("INSERT IGNORE INTO lost_match_pair(lost_id,found_id,score) VALUES(#{lost},#{found},#{score})")
+    int recordPair(@Param("lost") long lost,@Param("found") long found,@Param("score") int score);
+
     // Return just the cover reference for inline uploads; keep legacy URLs readable.
     @Select("""
             SELECT id,type,title,happen_time,create_time,location,

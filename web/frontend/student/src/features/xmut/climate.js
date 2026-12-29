@@ -1,4 +1,6 @@
+import { advanceWeather, surfaceLabel, weatherTypes } from './weather.js'
 import * as T from 'three'
+import { createFootfalls } from './footfalls.js'
 import { atmosphere } from './climateState.js'
 import { climateScenery } from './climateScenery.js'
 import { clamp } from './grounds.mjs'
@@ -9,16 +11,6 @@ const reference = ((14.5 - 12.25) * Math.PI) / 12
 const east = 78 / Math.sin(reference)
 const zenith = 71 / Math.cos(reference)
 const smooth = (x, a, b) => T.MathUtils.smoothstep(x, a, b)
-const presets = {
-  // cloud cover, precipitation, wet pavement, mist, rainbow
-  clear: [0, 0, 0, 0, 0],
-  cloudy: [0.5, 0, 0, 0.055, 0],
-  overcast: [0.95, 0, 0, 0.14, 0],
-  rain: [0.988, 1, 1, 0.35, 0],
-  fog: [0.66, 0, 0.24, 1, 0],
-  after: [0.19, 0, 0.89, 0.048, 1],
-}
-
 const colors = {
   solar: new T.Color(0xffebce),
   amber: new T.Color(0xff993f),
@@ -32,6 +24,7 @@ const colors = {
   fog: new T.Color(0xd1e0e7),
   mist: new T.Color(0xb9c8cd),
   storm: new T.Color(0x8497a4),
+  ice: new T.Color(0xd7e4ee),
   twilight: new T.Color(0xfba476),
   nightFog: new T.Color(0x243654),
   canopy: new T.Color(1, 1, 1),
@@ -46,56 +39,53 @@ export function solarDirection(hour, target = new T.Vector3()) {
   return target.set(-east * Math.sin(a), zenith * Math.cos(a), 48).normalize()
 }
 
-export function createClimate({ scene, camera, renderer, sun, clock, layout }) {
+export function createClimate({ scene, camera, renderer, sun, clock, layout, maps, mql }) {
   const state = atmosphere(scene)
   const u = state.uniforms
   const weather = u.climateWeather.value
+  const layer = u.climateSurface.value
   const motion = u.climateWind.value
   const bearing = u.towardSun.value
   const key = new T.Vector3()
   const direct = sun.lamps[0]
   const hemi = scene.children.find((o) => o.isHemisphereLight)
   const scenery = climateScenery(scene, u, layout)
+  const footfalls = createFootfalls(u)
+  let covered = false
   const options = { hour: 14.5, weather: 'clear', wind: 0.35, life: true }
   const moving = new T.Vector4(),
-    target = new T.Vector4(),
-    diff = new T.Vector4()
+    lastLayer = new T.Vector4()
   let first = true,
     disposed = false
   let previousHour = NaN,
     lastAngle = -1,
     lastReflection = -1,
     dirty = true
-  let rainbow = 0,
-    lastTime = clock.value,
+  let lastTime = clock.value,
     elapsed = 0
   function set(settings, immediate = false) {
     if (!settings || disposed) return
     if (Number.isFinite(settings.hour)) options.hour = ((settings.hour % 24) + 24) % 24
-    if (Object.hasOwn(presets, settings.weather)) options.weather = settings.weather
+    if (Object.hasOwn(weatherTypes, settings.weather)) options.weather = settings.weather
     if (Number.isFinite(settings.wind)) options.wind = clamp(settings.wind, 0, 1)
     if (typeof settings.life === 'boolean') options.life = settings.life
     if (immediate) first = true
   }
-  function update(dt, level) {
+  function update(dt, level, airborne = false, body) {
     if (disposed) return
     dt = Math.max(0, dt)
     elapsed += dt
     const now = clock.value
     const delta = Math.max(0, now - lastTime)
     lastTime = now
-    const preset = presets[options.weather]
-    target.fromArray(preset)
-    const snap = first || dt === 0
-    const blend = snap ? 1 : 1 - Math.exp(-dt * 2.15)
+    const snap = first
     moving.copy(weather)
-    weather.lerp(target, blend)
-    if (diff.subVectors(weather, target).manhattanLength() < 0.0001) weather.copy(target)
-    rainbow += (preset[4] - rainbow) * blend
-    u.climateRainbow.value = rainbow
-    const changing = !moving.equals(weather)
+    lastLayer.copy(layer)
+    const rainbow = u.climateRainbow.value
+    advanceWeather(u, weatherTypes[options.weather], dt, snap)
+    const changing = !moving.equals(weather) || !lastLayer.equals(layer) || rainbow !== u.climateRainbow.value
     const { hour, wind, life } = options
-    const breeze = life ? wind : 0
+    const breeze = mql?.matches ? 0 : wind
     motion.x = now
     motion.y = breeze
     motion.z += delta * breeze * 0.00142
@@ -110,6 +100,7 @@ export function createClimate({ scene, camera, renderer, sun, clock, layout }) {
       const cloud = weather.x,
         rain = weather.y,
         haze = weather.w
+      const freeze = layer.x
       const gold = glow * (1 - cloud * 0.82)
       u.climateDay.value.set(day, gold, night, lamps)
       direct.color
@@ -124,8 +115,13 @@ export function createClimate({ scene, camera, renderer, sun, clock, layout }) {
           .copy(colors.sky)
           .lerp(colors.hourSky, gold * 0.73)
           .lerp(colors.nightSky, 1 - day)
-        hemi.groundColor.copy(colors.ground).lerp(colors.nightGround, 1 - day)
-        hemi.intensity = (0.36 + 1.32 * day - 0.18 * gold) * (1 + 0.16 * cloud - 0.37 * rain - 0.11 * haze)
+        hemi.groundColor
+          .copy(colors.ground)
+          .lerp(colors.ice, layer.y * 0.71)
+          .lerp(colors.nightGround, 1 - day)
+        hemi.intensity =
+          (0.36 + 1.32 * day - 0.18 * gold) *
+          (1 + 0.16 * cloud - 0.33 * rain - 0.12 * layer.w - 0.11 * haze + 0.11 * freeze)
       }
       u.climateTint.value
         .copy(colors.canopy)
@@ -139,6 +135,7 @@ export function createClimate({ scene, camera, renderer, sun, clock, layout }) {
           .copy(colors.fog)
           .lerp(colors.mist, cloud)
           .lerp(colors.storm, rain)
+          .lerp(colors.ice, freeze)
           .lerp(colors.twilight, gold)
           .lerp(colors.nightFog, 1 - day)
         fog.density = 0.00192 + 0.019 * haze + 0.00098 * night
@@ -147,6 +144,7 @@ export function createClimate({ scene, camera, renderer, sun, clock, layout }) {
         .copy(colors.near)
         .lerp(colors.mist, cloud)
         .lerp(colors.storm, rain)
+        .lerp(colors.ice, freeze)
         .lerp(colors.twilight, gold)
         .lerp(colors.nightFog, 1 - day)
       dirty = true
@@ -172,16 +170,27 @@ export function createClimate({ scene, camera, renderer, sun, clock, layout }) {
       lastReflection = elapsed
       dirty = false
     }
+    if (layer.x || layer.y || weather.y || weather.z) maps?.shelter?.flush()
     scenery.update(camera, level, now, life)
     first = false
     previousHour = hour
+    const p = body?.observer ?? camera.position
+    covered = !airborne && p.y < (maps?.shelter?.heightAt(p.x, p.z) ?? -Infinity)
+    return footfalls.update(dt, p, airborne, covered, mql?.matches, body?.contact)
   }
   return {
     set,
     update,
+    get surface() {
+      return surfaceLabel(u, weatherTypes[options.weather])
+    },
+    get conditions() {
+      return { rain: weather.y, snow: layer.x, pack: layer.y, wet: weather.z, storm: layer.w, covered }
+    },
     dispose() {
       if (disposed) return
       disposed = true
+      footfalls.dispose()
       scenery.dispose()
     },
   }

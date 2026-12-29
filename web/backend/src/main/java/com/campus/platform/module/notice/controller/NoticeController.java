@@ -18,10 +18,10 @@ public class NoticeController {
     private INoticeService noticeService;
 
     @GetMapping("/list")
-    public Result<PageResult<Notice>> list(
+    public Result<PageResult<Notice>> list(@RequestParam(required=false) String keyword,
             @Min(value = 1, message = "页码不能小于1") @RequestParam(defaultValue = "1") Integer pageNum,
             @Min(value = 1, message = "每页条数不能小于1") @Max(value = 100, message = "每页条数不能超过100") @RequestParam(defaultValue = "10") Integer pageSize) {
-        return Result.ok(noticeService.list(pageNum, pageSize));
+        return Result.ok(noticeService.search(keyword,pageNum,pageSize));
     }
 
     @GetMapping("/{id}")

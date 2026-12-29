@@ -85,7 +85,14 @@ export function groundField(layout) {
   return texture
 }
 
+const passthrough = `
+  #ifdef USE_MAP
+    diffuseColor*=texture2D(map,vMapUv);
+  #endif
+`
 const paint = {
+  plain: passthrough,
+  turf: passthrough,
   stone: `
     vec3 aggregate=texture2D(map,vMapUv).rgb;
     float damp=texture2D(roadNoise,siteXZ*.031).g;
@@ -139,6 +146,7 @@ const paint = {
     float spread=texture2D(map,mat2(.92,1.61,-1.61,.92)*vMapUv).g;
     vec3 woodland=mix(vec3(.43,.63,.69),vec3(.77,.89,.83),smoothstep(.04,.29,clearing));
     diffuseColor.rgb*=woodland*(.16+1.26*canopy.g+1.02*spread);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.67,.72),climateSurface.y*.5*smoothstep(.06,.24,clearing));
   `,
 }
 
@@ -154,6 +162,7 @@ export function dressSurface(mat, kind, field, road) {
         '#include <fog_vertex>\n#ifdef USE_FOG\nvFogDepth*=.43;\n#endif\n',
       )
     } else {
+      shader.uniforms.basinField = { value: mat.userData.basins ?? road }
       shader.uniforms.siteField = { value: field }
       shader.uniforms.roadNoise = { value: road }
       shader.vertexShader =
