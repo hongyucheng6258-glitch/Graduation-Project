@@ -39,14 +39,15 @@
             <el-form-item label="找回说明"><el-input v-model.trim="form.explanation" type="textarea" maxlength="500" required /></el-form-item>
             <el-form-item label="人机验证码">
               <div class="captcha-line">
-                <el-input v-model.trim="form.captchaCode" required autocomplete="off" />
-                <button type="button" aria-label="刷新人机验证码" @click="refreshCaptcha">
+                <el-input v-model.trim="form.captchaCode" :disabled="!form.captchaId" required autocomplete="off" />
+                <button type="button" :aria-label="captcha.failed ? '重新加载验证码' : '刷新人机验证码'"
+                        :disabled="captcha.loading" @click="refreshCaptcha">
                   <img v-if="captcha.image" :src="captcha.image" alt="图形验证码" />
-                  <span v-else>{{ captcha.expression || '加载验证码' }}</span>
+                  <span v-else>{{ captcha.failed ? '点击重试' : captcha.expression || '加载中…' }}</span>
                 </button>
               </div>
             </el-form-item>
-            <el-button type="primary" native-type="submit" :loading="busy">提交审核</el-button>
+            <el-button type="primary" native-type="submit" :loading="busy" :disabled="!form.captchaId">提交审核</el-button>
           </el-form>
         </el-tab-pane>
         <el-tab-pane label="查询进度" name="status">
@@ -74,6 +75,7 @@
 </template>
 
 <script setup>
+import { createCaptchaLoader } from '../../../../shared/captcha.mjs'
 import { nextTick, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import PhoneAccountForm from './PhoneAccountForm.vue'
@@ -87,15 +89,11 @@ const tab = ref(receipt.value ? 'status' : 'apply')
 const result = ref(null)
 const password = ref('')
 const busy = ref(false)
-const captcha = ref({})
+const captcha = reactive({})
 const form = reactive({ studentNo: '', name: '', contact: '', explanation: '', captchaId: '', captchaCode: '' })
 const statusLabel = { PENDING: '等待管理员审核', APPROVED: '审核通过，可领取临时密码', REJECTED: '审核未通过', CLAIMED: '临时密码已领取' }
 
-async function refreshCaptcha() {
-  captcha.value = await getCaptcha()
-  form.captchaId = captcha.value.captchaId
-  form.captchaCode = ''
-}
+const refreshCaptcha = createCaptchaLoader(form, captcha, getCaptcha)
 
 watch(receipt, () => {
   result.value = null
@@ -103,7 +101,7 @@ watch(receipt, () => {
 })
 
 async function apply() {
-  if (busy.value) return
+  if (busy.value || !form.captchaId) return
   busy.value = true
   try {
     receipt.value = (await applyRecovery(form)).receipt
@@ -145,7 +143,7 @@ async function resetDone() {
 }
 
 onMounted(() => {
-  refreshCaptcha().catch(() => {})
+  refreshCaptcha()
   phoneOptions().then(options => { phoneEnabled.value = options.enabled }).catch(() => {})
 })
 </script>

@@ -25,18 +25,19 @@
         </el-form-item>
         <el-form-item prop="captchaCode" label="验证码">
           <div class="captcha-row">
-            <el-input v-model="form.captchaCode" aria-label="人机验证码"
-                      :placeholder="captchaMode === 'math' ? '输入运算结果' : '4位验证码'"
-                      :maxlength="captchaMode === 'math' ? 3 : 4" />
-            <button type="button" class="captcha-refresh" :class="captchaMode === 'math' ? 'captcha-math' : 'captcha-img'"
-                    :aria-label="captchaMode === 'math' ? `当前题目：${captchaExpression}。更换验证码` : '刷新图片验证码'"
+            <el-input v-model="form.captchaCode" :disabled="!form.captchaId" aria-label="人机验证码"
+                      :placeholder="captcha.mode === 'math' ? '输入运算结果' : '4位验证码'"
+                      :maxlength="captcha.mode === 'math' ? 3 : 4" />
+            <button type="button" class="captcha-refresh" :disabled="captcha.loading" :class="captcha.mode === 'math' ? 'captcha-math' : 'captcha-img'"
+                    :aria-label="captcha.failed ? '重新加载验证码' : captcha.mode === 'math' ? `当前题目：${captcha.expression}。更换验证码` : '刷新图片验证码'"
                     title="点击刷新验证码" @click="loadCaptcha" @keyup.enter.stop>
-              <span v-if="captchaMode === 'math'">{{ captchaExpression }}</span>
-              <img v-else-if="captchaImage" :src="captchaImage" alt="" />
+              <span v-if="captcha.mode === 'math'">{{ captcha.expression }}</span>
+              <img v-else-if="captcha.image" :src="captcha.image" alt="" />
+              <span v-else>{{ captcha.failed ? '点击重试' : '加载中…' }}</span>
             </button>
           </div>
         </el-form-item>
-        <el-button type="primary" class="submit" :loading="loading" native-type="submit">登 录</el-button>
+        <el-button type="primary" class="submit" :loading="loading" :disabled="!form.captchaId" native-type="submit">登 录</el-button>
       </el-form>
       <div class="login-foot">
         <span>还没有账号？<router-link to="/register">立即注册</router-link></span>
@@ -47,6 +48,7 @@
 </template>
 
 <script setup>
+import { createCaptchaLoader } from '../../../../shared/captcha.mjs'
 import { reactive, ref, onMounted } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { User, Lock } from '@element-plus/icons-vue'
@@ -61,9 +63,7 @@ const route = useRoute()
 const userStore = useUserStore()
 const formRef = ref()
 const loading = ref(false)
-const captchaImage = ref('')
-const captchaMode = ref('image')
-const captchaExpression = ref('')
+const captcha = reactive({})
 const form = reactive({ studentNo: '', password: '', captchaId: '', captchaCode: '' })
 const rules = {
   studentNo: [{ required: true, message: '请输入学号', trigger: 'blur' }],
@@ -71,17 +71,10 @@ const rules = {
   captchaCode: [{ required: true, message: '请输入验证码', trigger: 'blur' }]
 }
 
-async function loadCaptcha() {
-  const data = await getCaptcha()
-  form.captchaId = data.captchaId
-  captchaMode.value = data.mode || 'image'
-  captchaImage.value = data.image
-  captchaExpression.value = data.expression
-  form.captchaCode = ''
-}
+const loadCaptcha = createCaptchaLoader(form, captcha, getCaptcha)
 
 async function submit() {
-  if (loading.value || !await formRef.value.validate().catch(() => false)) return
+  if (!form.captchaId || loading.value || !await formRef.value.validate().catch(() => false)) return
   loading.value = true
   try {
     const res = await login(form)

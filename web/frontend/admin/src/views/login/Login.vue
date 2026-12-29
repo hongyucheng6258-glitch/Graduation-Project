@@ -19,15 +19,16 @@
           </el-form-item>
           <el-form-item label="验证码" label-position="top">
             <div class="captcha-row">
-              <el-input v-model="form.captchaCode"
+              <el-input v-model="form.captchaCode" :disabled="!form.captchaId"
                         aria-label="验证码"
-                        :placeholder="captchaMode === 'math' ? '输入运算结果' : '4位验证码'"
-                        :maxlength="captchaMode === 'math' ? 3 : 4" />
-              <button type="button" class="captcha-refresh" :class="captchaMode === 'math' ? 'captcha-math' : 'captcha-img'"
-                      :aria-label="captchaMode === 'math' ? `当前题目：${captchaExpression}。更换验证码` : '刷新图片验证码'"
+                        :placeholder="captcha.mode === 'math' ? '输入运算结果' : '4位验证码'"
+                        :maxlength="captcha.mode === 'math' ? 3 : 4" />
+              <button type="button" class="captcha-refresh" :disabled="captcha.loading" :class="captcha.mode === 'math' ? 'captcha-math' : 'captcha-img'"
+                      :aria-label="captcha.failed ? '重新加载验证码' : captcha.mode === 'math' ? `当前题目：${captcha.expression}。更换验证码` : '刷新图片验证码'"
                       title="点击刷新验证码" @click="loadCaptcha" @keyup.enter.stop>
-                <span v-if="captchaMode === 'math'">{{ captchaExpression }}</span>
-                <img v-else-if="captchaImage" :src="captchaImage" alt="" />
+                <span v-if="captcha.mode === 'math'">{{ captcha.expression }}</span>
+                <img v-else-if="captcha.image" :src="captcha.image" alt="" />
+                <span v-else>{{ captcha.failed ? '点击重试' : '加载中…' }}</span>
               </button>
             </div>
           </el-form-item>
@@ -41,7 +42,7 @@
           <p v-show="showRecovery" id="admin-password-recovery" class="recovery-tip">
             请联系校园平台运维人员核验身份并重置管理员密码。
           </p>
-          <el-button type="primary" class="submit" :loading="loading" native-type="submit">登 录</el-button>
+          <el-button type="primary" class="submit" :loading="loading" :disabled="!form.captchaId" native-type="submit">登 录</el-button>
         </el-form>
       </div>
     </section>
@@ -49,6 +50,7 @@
 </template>
 
 <script setup>
+import { createCaptchaLoader } from '../../../../shared/captcha.mjs'
 import { reactive, ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { User, Lock } from '@element-plus/icons-vue'
@@ -62,23 +64,14 @@ const route = useRoute()
 const adminStore = useAdminStore()
 const loading = ref(false)
 const showRecovery = ref(false)
-const captchaImage = ref('')
-const captchaMode = ref('image')
-const captchaExpression = ref('')
+const captcha = reactive({})
 const remember = ref(false)
 const form = reactive({ username: '', password: '', captchaId: '', captchaCode: '' })
 
-async function loadCaptcha() {
-  const data = await getCaptcha()
-  form.captchaId = data.captchaId
-  captchaMode.value = data.mode || 'image'
-  captchaImage.value = data.image
-  captchaExpression.value = data.expression
-  form.captchaCode = ''
-}
+const loadCaptcha = createCaptchaLoader(form, captcha, getCaptcha)
 
 async function submit() {
-  if (loading.value) return
+  if (!form.captchaId || loading.value) return
   if (!form.username || !form.password || !form.captchaCode) {
     ElMessage.warning('请输入账号、密码和验证码')
     return
