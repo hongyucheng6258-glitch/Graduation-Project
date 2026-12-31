@@ -758,6 +758,13 @@ export function barkShader(map) {
       float rootShade=.44+.56*smoothstep(.11,.86,barkPos.y);
       float lichen = smoothstep(.17,.36,grain + flakes*.42)*.28;
       vec3 wood=mix(diffuseColor.rgb*vec3(.77,.89,.92),vec3(.21,.23,.129),lichen);
+      if(cinema>.5) {
+        float seam=smoothstep(.16,.38,texture2D(roughBark,grainUV*vec2(13.,2.1)).g);
+        float moss=(1.-smoothstep(.1,1.95,barkPos.y))*smoothstep(.06,.16,flakes+grain*.37);
+        wood=mix(wood*vec3(.89,.96,1.07),vec3(.058,.092,.035),moss*.44);
+        wood*=.89+.29*wear-.26*seam;
+        wash*=1.-.27*seam;
+      }
       vec3 paint=mix(wood,vec3(.57,.56,.53),.47+.47*wear);
       diffuseColor.rgb=mix(wood,paint,wash)*rootShade*mix(.65,1.16,wear)*mix(.67,1.04,creases);
     `,
@@ -815,6 +822,11 @@ export function woodland(group, trees, parts, maps, clock) {
         float translucency = viewSun*viewSun*viewSun*viewSun;
         vec3 light = ambient + directSun*vec3(1.56,1.29,.92)*(1.-climateWeather.x*.79);
         light += vec3(.79,.66,.17)*translucency*(.22+.78*rim)*(1.-climateWeather.x);
+        if(cinema>.5) {
+          float transmitted=translucency*translucency*openSky*(1.-climateWeather.x)*climateDay.x;
+          light*=mix(vec3(.63,.78,.91),vec3(1.05,1.,.94),directSun);
+          light+=vec3(1.56,1.08,.21)*transmitted*(.54+.46*rim);
+        }
         vColor.rgb*=light;
         float sway = smoothstep(2.95,9.,position.y)*climateWind.y*2.86;
         float gust = sin(wind*.98+.36*p.z-.21*p.x);

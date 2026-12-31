@@ -33,6 +33,12 @@ async function read(url, signal) {
   return scene
 }
 
+export async function pedestrianModel(kind, signal) {
+  const root = await read('campus/atelier-' + kind + '-mid', signal)
+  skins(root)
+  return root
+}
+
 function finishes(keep, kind, atlas) {
   const uniforms = {
     topDye: { value: new T.Color() },

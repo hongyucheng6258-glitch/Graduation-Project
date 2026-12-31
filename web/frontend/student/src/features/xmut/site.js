@@ -209,7 +209,7 @@ export function nearby(group, geo, mat, items, distances, cast = false) {
 
 export function buildSite(group, distant, maps, layout) {
   const tile = paving(),
-    field = groundField(layout),
+    field = groundField(layout, maps.contactBake, maps.lightmaps?.terrain),
     basins = basinMap(),
     boxes = []
   maps.basins = basins

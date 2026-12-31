@@ -2,7 +2,7 @@ import * as T from 'three'
 import { createShelter } from './shelter.js'
 import { atmosphere } from './climateState.js'
 import { areaName, clamp, createLayout, move, spawn } from './layout.mjs'
-import { construct, loadLettering, loadMaps, readLayout, readModel } from './architecture.js'
+import { construct, loadLettering, loadMaps, loadStudio, readLayout, readModel } from './architecture.js'
 import { buildSite } from './site.js'
 import { garden, woodland } from './plants.js'
 import { sunlight, useCascades, horizon } from './sunlight.js'
@@ -11,7 +11,7 @@ import { groundSpeed } from './walkerMotion.js'
 import { buildingAt } from './guidance.js'
 import { photographicPass, lensFov, savePhoto } from './photograph.js'
 import { loadMineral } from './mineral.js'
-import { captureCampus } from './finishes.js'
+import { captureCampus, localReflections } from './finishes.js'
 import { createLake } from './lake.js'
 
 export function startWalk(canvas, ui) {
@@ -39,8 +39,8 @@ export function startWalk(canvas, ui) {
     area = ''
   let lastX = Infinity,
     lastZ = Infinity,
-    level = touch ? 1 : 2,
-    mode = 'auto',
+    level = touch && ui.initialQuality !== 'cinema' ? 1 : 2,
+    mode = ui.initialQuality === 'cinema' ? 'cinema' : 'auto',
     density = 1,
     photo = null
   let elapsed = 0,
@@ -61,11 +61,27 @@ export function startWalk(canvas, ui) {
   let drag = null,
     layout,
     showTrees,
+    reflections,
     reflect,
     removeFont
   const buildings = []
   const sun = sunlight(scene)
   const mql = matchMedia('(prefers-reduced-motion: reduce)')
+  let streetLife, loadingLife = false, traffic = true
+  function animateStreets(dt) {
+    const active = mode === 'cinema' && traffic && !mql.matches
+    if (streetLife) streetLife(camera.position, dt, active, !!lens)
+    else if (active && !loadingLife) {
+      loadingLife = true
+      const u = atmosphere(scene).uniforms
+      import('./campusLife.js')
+        .then(({ campusLife }) => campusLife({ scene, u, layout, keep, signal }))
+        .then((update) => { streetLife = update })
+        .catch((error) => {
+          if (!signal.aborted) console.warn('校园动态人物加载失败', error)
+        })
+    }
+  }
   // Leave the upper half free for a live portrait over the phone drawer.
   // Only the frustum shifts. World coordinates and the orbit stay unchanged.
   function frameWalker() {
@@ -78,7 +94,8 @@ export function startWalk(canvas, ui) {
   const resize = () => {
     const w = Math.max(1, canvas.clientWidth),
       h = Math.max(1, canvas.clientHeight)
-    const budget = mode === 'ultra' ? 3050000 : [580000, 1120000, 2350000][level]
+    const budget = mode === 'cinema' ? (touch ? 1150000 : 2800000)
+      : mode === 'ultra' ? 3050000 : [580000, 1120000, 2350000][level]
     const dpr = Math.min(devicePixelRatio, touch ? 1.65 : 1.45, Math.sqrt(budget / (w * h))) * density
     renderer.setSize(Math.round(w * dpr), Math.round(h * dpr), false)
     camera.aspect = w / h
@@ -102,6 +119,7 @@ export function startWalk(canvas, ui) {
       sun.follow(person.x, person.z)
       renderer.shadowMap.needsUpdate = true
       explorer.update(0, level)
+      animateStreets(0)
       // A paused resize or quality switch has no next frame to refresh the lake.
       reflect(renderer, camera, level, performance.now() * 0.001, true)
       if (photo) photo.render(scene, camera, lens)
@@ -151,6 +169,7 @@ export function startWalk(canvas, ui) {
       }
     })
     photo?.dispose()
+    reflections?.dispose()
     sun.dispose()
     for (const value of resources) value.dispose()
     resources.clear()
@@ -163,21 +182,26 @@ export function startWalk(canvas, ui) {
     if (!renderer) return
     density = 1
     applyLens()
-    sun.configure(level, mode === 'ultra')
+    sun.configure(level, mode === 'ultra' || mode === 'cinema')
     lastX = Infinity
     fast = slow = elapsed = count = 0
     drawPaused()
   }
   function applyLens() {
-    if (mode === 'ultra' || lens) photo ??= photographicPass(renderer)
-    else if (photo) {
+    const film = mode === 'cinema'
+    const uniforms = atmosphere(scene).uniforms
+    uniforms.cinema.value = Number(film)
+    renderer.toneMapping = film ? T.AgXToneMapping : T.ACESFilmicToneMapping
+    const needed = film || mode === 'ultra' || !!lens
+    if (photo && (!needed || photo.cinema !== film)) {
       photo.dispose()
       photo = null
     }
+    if (needed) photo ??= photographicPass(renderer, film ? { uniforms, lamps: sun.lamps } : null)
     resize()
   }
   function adjust(dt) {
-    if (mode !== 'auto' && mode !== 'ultra') return
+    if (mode !== 'auto' && mode !== 'ultra' && mode !== 'cinema') return
     elapsed += dt
     count++
     if (elapsed < 1.7) return
@@ -260,6 +284,7 @@ export function startWalk(canvas, ui) {
         ui.area(area)
       }
       explorer.update(dt, level)
+      animateStreets(dt)
       if (!lens) {
         const boost = explorer.flying ? 0 : explorer.walker.sprint * 2.45
         extraFov =
@@ -273,6 +298,7 @@ export function startWalk(canvas, ui) {
         }
       }
       reflect(renderer, camera, level, time * 0.001)
+      reflections.update(camera)
       if (photo) photo.render(scene, camera, lens)
       else renderer.render(scene, camera)
       frame = requestAnimationFrame(update)
@@ -419,11 +445,12 @@ export function startWalk(canvas, ui) {
       if (!signal.aborted) ui.progress(Math.round(12 + (74 * ++loaded) / (initial.length + 1)))
       return [key, parts]
     }
-    const [maps, tree, models, mineral] = await Promise.all([
+    const [maps, tree, models, mineral, studio] = await Promise.all([
       loadMaps(keep),
       model('Tree'),
       Promise.all(initial.map(model)),
       loadMineral(renderer, signal, keep),
+      loadStudio(signal, keep, renderer.capabilities.maxTextureSize, touch),
       loadLettering().then((release) => {
         if (signal.aborted) release()
         else removeFont = release
@@ -433,8 +460,11 @@ export function startWalk(canvas, ui) {
     maps.shelter = createShelter()
     atmosphere(scene).uniforms.shelterMap.value = keep(maps.shelter.texture)
     maps.mineral = mineral
+    Object.assign(maps, studio)
+    atmosphere(scene).lightmaps = studio.lightmaps
     horizon(scene, maps.sky)
     maps.probes = { shore: { value: null }, trees: { value: null }, ready: { value: 0 } }
+    reflections = localReflections(scene, renderer, maps.probes, atmosphere(scene).uniforms)
     buildings.push(buildSite(ground, scene, maps, layout))
     buildings.push(garden(ground, layout, maps))
     showTrees = woodland(scene, layout.trees, tree[1], maps, clock)
@@ -557,9 +587,12 @@ export function startWalk(canvas, ui) {
       Object.assign(person, spawn(canvas.clientWidth < canvas.clientHeight))
       pause(false)
     },
+    traffic(value) {
+      traffic = value
+    },
     quality(value) {
       mode = value
-      setLevel(value === 'auto' ? (touch ? 1 : 2) : value === 'high' || value === 'ultra' ? 2 : 0)
+      setLevel(value === 'auto' ? (touch ? 1 : 2) : value === 'low' ? 0 : 2)
     },
     joystick(x, z) {
       if (!paused && !covered) {

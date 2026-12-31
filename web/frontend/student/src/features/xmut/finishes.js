@@ -87,6 +87,9 @@ export function masonry(maps) {
       groove*=min(vec2(1.),.012/footprint)*nearWall*vertical;
       float pointing=max(groove.x,groove.y);
       float panel=bayRand(floor(courses))-.5;
+      // Narrow darkening under the horizontal return of each cladding panel.
+      float drip=(1.-smoothstep(.006,.047+footprint.y,mod(uvWall.y,moduleSize.y)))
+         *nearWall*vertical*stoneWall*min(1.,.027/footprint.y);
       vec2 st=uvWall*vec2(.47,.42);
       vec3 mineral=texture2D(grit,st).rgb;
       float granules=texture2D(finishMap,uvWall/2.4).r;
@@ -96,7 +99,7 @@ export function masonry(maps) {
       float dust=1.-smoothstep(.13,1.38,heightWall+1.9*streak-.5*patina);
       float rough=clamp((mineral.g-.095)*2.9+aggregate*1.18,-.27,.27);
       vec3 worn=mix(vec3(1.),vec3(.65,.595,.49),dust*vertical);
-      diffuseColor.rgb*=worn*(.998+.52*rough+.056*panel*nearWall*vertical-.23*pointing);
+      diffuseColor.rgb*=worn*(.998+.52*rough+.088*panel*nearWall*vertical-.23*pointing-.071*drip);
       diffuseColor.rgb*=clamp(1.01+.24*(patina-.19)+.31*(streak-.1),.87,1.09);
       // Exposed eaves, roofs and horizontal ledges. Let rain streak down
       // the walls without coating vertical facades or covered floors in snow.
@@ -108,12 +111,19 @@ export function masonry(maps) {
       }
       diffuseColor.rgb*=1.-climateWeather.z*(1.-roofSnow)*(.078+.14*streak);
       float relief=.0016*rough+.0023*aggregate-.0028*pointing;
+      if(cinema>.5){
+        float seep=smoothstep(.095,.23,streak+.36*patina)*vertical;
+        float moisture=seep*(.16+.55*climateWeather.z)+.24*dust;
+        diffuseColor.rgb*=1.-moisture*vec3(.15,.16,.18);
+        relief=relief*1.47+.00084*mineral.b-.0016*seep;
+      }
     `,
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
       roughnessFactor=clamp(.84-.14*stoneWall+.32*rough+.13*pointing-.13*climateWeather.z+.22*roofSnow,.4,.95);
+      roughnessFactor-=cinema*stoneWall*(.064+.14*climateWeather.z)*(1.-roofSnow);
     `,
         )
         .replace(
@@ -173,6 +183,68 @@ export function captureCampus(renderer, scene, keep, quality) {
   }
 }
 
+// A small local cube augments the two campus-wide probes. Work on one face
+// per frame and publish only a complete cube, never the active render target.
+export function localReflections(scene, renderer, probes, u) {
+  probes.local = { value: null }
+  probes.anchor = { value: new T.Vector4() }
+  const eye = new T.Vector3(), source = new T.Vector3(), weather = new T.Vector4()
+  const delta = new T.Vector4()
+  const buffers = []
+  let face = 0, next = 0, lens
+  function dispose() {
+    probes.local.value = null
+    probes.anchor.value.w = 0
+    for (const rt of buffers) rt.dispose()
+    buffers.length = face = next = 0
+    lens = null
+  }
+  function update(camera) {
+    if (!u.cinema.value) {
+      if (lens) dispose()
+      return
+    }
+    const position = camera.position
+    if (position.y > 36) return
+    if (!face) {
+      if (lens && eye.distanceToSquared(position) < 28 ** 2 && source.dot(u.towardSun.value) > .998 &&
+          delta.copy(weather).sub(u.climateWeather.value).lengthSq() < .055) return
+      if (!lens) {
+        for (let i = 0; i < 2; i++)
+          buffers.push(new T.WebGLCubeRenderTarget(160, {
+            type: renderer.extensions.has('EXT_color_buffer_float') ? T.HalfFloatType : T.UnsignedByteType,
+          }))
+        lens = new T.CubeCamera(.85, 590, buffers[0])
+        lens.coordinateSystem = renderer.coordinateSystem
+        lens.updateCoordinateSystem()
+      }
+      eye.copy(position)
+      source.copy(u.towardSun.value)
+      weather.copy(u.climateWeather.value)
+      lens.position.copy(eye)
+      lens.position.y += 2.3
+      lens.updateMatrixWorld(true)
+    }
+    const cached = renderer.shadowMap.needsUpdate
+    const target = renderer.getRenderTarget()
+    try {
+      renderer.shadowMap.needsUpdate = false
+      renderer.setRenderTarget(buffers[next], face)
+      renderer.render(scene, lens.children[face])
+    } finally {
+      renderer.setRenderTarget(target)
+      renderer.shadowMap.needsUpdate = cached
+    }
+    if (++face === 6) {
+      probes.local.value = buffers[next].texture
+      probes.anchor.value.set(lens.position.x, lens.position.y, lens.position.z, 1)
+      next = 1 - next
+      face = 0
+    }
+  }
+  return { update, dispose }
+}
+
 export function glazing(maps) {
   const glass = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.2, metalness: 0.18 })
   glass.onBeforeCompile = (shader) => {
@@ -180,7 +252,10 @@ export function glazing(maps) {
     shader.uniforms.waterfront = maps.probes.shore
     shader.uniforms.greens = maps.probes.trees
     shader.uniforms.loaded = maps.probes.ready
+    shader.uniforms.streetCube = maps.probes.local ?? { value: null }
+    shader.uniforms.streetAnchor = maps.probes.anchor ?? { value: new T.Vector4() }
     shader.fragmentShader =
+      'uniform samplerCube streetCube; uniform vec4 streetAnchor;\n' +
       'uniform samplerCube waterfront; uniform samplerCube greens; uniform float loaded;\n' +
       shader.fragmentShader.replace(
         '#include <opaque_fragment>',
@@ -197,6 +272,16 @@ export function glazing(maps) {
       ray.xz += .003*vec2(sin(13.*pane.x+5.*pane.y),cos(16.*pane.x));
       float garden=smoothstep(116.,217.,campusPoint.z);
       vec3 reflection=mix(textureCube(waterfront,ray,.25).rgb,textureCube(greens,ray,.15).rgb,garden);
+      vec3 offset=campusPoint-streetAnchor.xyz;
+      float localWeight=cinema*streetAnchor.w*(1.-smoothstep(19.,53.,length(offset)));
+      vec3 localLight=vec3(0.);
+      if(localWeight>.001){
+        // Intersect the reflected ray with a street-sized box for parallax.
+        vec3 extent=vec3(55.,42.,55.);
+        vec3 side=(extent-sign(ray)*offset)/max(abs(ray),vec3(.0001));
+        vec3 hit=offset+ray*max(0.,min(side.x,min(side.y,side.z)));
+        localLight=textureCube(streetCube,hit).rgb*vec3(.73,.88,1.);
+      }
       // Separate reflection from the attenuated light behind the window.
       vec2 back=fract(pane-vec2(dot(dir,along),dir.y)*vec2(.17,.095)/max(incidence,.31));
       float distanceFade=1.-smoothstep(26.,99.,length(vViewPosition));
@@ -210,8 +295,14 @@ export function glazing(maps) {
       vec3 coolSky=mix(vec3(.087,.146,.16),vec3(.37,.53,.66),smoothstep(-.24,.56,ray.y));
       vec3 tinted=mix(mix(vec3(grayGlass),reflection,.53)*vec3(.65,.82,.95),coolSky,.38)*(.89+.19*pick);
       vec3 insideGlass=outgoingLight*(.54+.45*pick)+room*roomFade*climateTint;
-      float ratio=clamp(.36+.43*fresnel+.11*smoothstep(1.,6.,campusPoint.y),.0,.86);
-      outgoingLight=mix(insideGlass,tinted*climateTint,loaded*ratio);
+      // Recessed sills and a curtain track stay aligned as the viewpoint moves.
+      float frameDist=min(min(back.x,1.-back.x),min(back.y,1.-back.y)*2.3);
+      float reveal=(1.-smoothstep(.012,.086,frameDist))*distanceFade;
+      insideGlass*=1.-.34*reveal;
+      float ratio=clamp(.29+.53*fresnel+.13*smoothstep(1.,6.,campusPoint.y)
+        +.095*(pick-.5)-.06*curtain,.18,.88);
+      vec3 surroundings=mix(tinted*climateTint,localLight,.83*localWeight);
+      outgoingLight=mix(insideGlass,surroundings,loaded*ratio);
       if (climateDay.w>.001) {
         // Light adjacent panes as one room, with stochastic occupancy and
         // warm or cool interiors behind curtains. Preserve silhouettes.
@@ -221,7 +312,8 @@ export function glazing(maps) {
         float strip=.83+.32*smoothstep(.42,.87,back.y);
         outgoingLight+=lit*glow*(.23+.32*pick)*strip*(1.-.67*curtain)*(1.-.84*fresnel);
       }
-      #include <opaque_fragment>`,
+      #include <opaque_fragment>
+      gl_FragColor.a=1.-cinema*loaded*(.064+.17*fresnel)*(1.-.75*climateDay.w);`,
       )
   }
   return glass

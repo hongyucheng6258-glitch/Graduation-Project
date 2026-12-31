@@ -57,6 +57,8 @@
       :walk="walk"
       :frame="frame"
       :area="area"
+      :quality="quality"
+      @quality="setQuality"
       @moving="hint = false"
       @message="notice"
       @hide="hidden = $event"
@@ -175,6 +177,7 @@ const choices = [
   { value: 'low', title: '流畅' },
   { value: 'high', title: '高清' },
   { value: 'ultra', title: '极致' },
+  { value: 'cinema', title: '电影级' },
 ]
 const stickX = ref(0),
   stickY = ref(0)
@@ -246,11 +249,12 @@ async function boot() {
   hidden.value = false
   state.value = 'loading'
   progress.value = 5
-  quality.value = 'auto'
+  quality.value = route.query.quality === 'cinema' ? 'cinema' : 'auto'
   attempt.value++
   await nextTick()
   if (!surface.value) return
   walk = startWalk(surface.value, {
+    initialQuality: quality.value,
     sample(value) {
       frame.value = value
     },
@@ -551,6 +555,9 @@ h1 {
 }
 .options button:first-child {
   flex: 1.55;
+}
+.options button:last-child {
+  flex: 1.3;
 }
 .options button[aria-pressed='true'] {
   background: var(--surface);

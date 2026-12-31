@@ -1,8 +1,30 @@
 import * as T from 'three'
 import { atmosphere, applyAtmosphere, skyInputs } from './climateState.js'
+import { applyDaylight, lightingMode } from './lightmaps.js'
 
 // The two light projections surround the walker, not the centre of the map.
 // A turn in place thus does not need to redraw either shadow atlas.
+// The near cascade spans 66 m and 315 m of depth. Estimate blocker distance
+// in metres, then project the solar disc onto the receiver for the PCF taps.
+const blockerSearch = `
+  #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS == 2
+  float solarRadius(sampler2D atlas, vec3 uvz, float size, float bias) {
+    vec2 ring=vec2(.71,.36);
+    float total=0., blockers=0.;
+    for(int tap=0;tap<8;tap++) {
+      vec2 off=ring*(1.+.91*float(tap))/size;
+      float d=unpackRGBAToDepth(texture2D(atlas,uvz.xy+off));
+      float behind=(uvz.z+bias-d)*315.;
+      float w=smoothstep(.085,.32,behind);
+      blockers+=w;
+      total+=w*behind;
+      ring=mat2(-.737369,.67549,-.67549,-.737369)*ring;
+    }
+    float separation=total/max(1.,blockers);
+    return clamp(.9+separation*.00465*size/66.,.9,4.6);
+  }
+  #endif
+`
 const atlasShader = T.ShaderChunk.lights_fragment_begin.replace(
   /directLight\.color \*= [^;]*getShadow\( directionalShadowMap\[ i \][^;]*;/,
   `#if NUM_DIR_LIGHT_SHADOWS == 2
@@ -13,8 +35,13 @@ const atlasShader = T.ShaderChunk.lights_fragment_begin.replace(
         float fadeCascade=smoothstep(.405,.485,edgeCascade);
         float closeShade=1.;
         float farShade=1.;
-        if(fadeCascade<1.) closeShade=getShadow(directionalShadowMap[0],directionalLightShadow.shadowMapSize,
-          directionalLightShadow.shadowBias,directionalLightShadow.shadowRadius,vDirectionalShadowCoord[0]);
+        if(fadeCascade<1.) {
+          float radius=directionalLightShadow.shadowRadius;
+          if(cinema>.5) radius=solarRadius(directionalShadowMap[0],uvShadow,
+            directionalLightShadow.shadowMapSize.x,directionalLightShadow.shadowBias);
+          closeShade=getShadow(directionalShadowMap[0],directionalLightShadow.shadowMapSize,
+            directionalLightShadow.shadowBias,radius,vDirectionalShadowCoord[0]);
+        }
         if(fadeCascade>0.) farShade=getShadow(directionalShadowMap[1],directionalLightShadows[1].shadowMapSize,
           directionalLightShadows[1].shadowBias,directionalLightShadows[1].shadowRadius,vDirectionalShadowCoord[1]);
         directLight.color*=mix(closeShade,farShade,fadeCascade);
@@ -29,7 +56,7 @@ const atlasShader = T.ShaderChunk.lights_fragment_begin.replace(
 // global chunks, as the student app can mount other scenes on the same page.
 export function useCascades(scene, root = scene) {
   const state = atmosphere(scene)
-  root.traverse(({ material: m, name, geometry }) => {
+  root.traverse(({ material: m, name, geometry, isInstancedMesh }) => {
     // Blender exports quantized palm levels and bicycle rims on the same
     // material. Normalize a radial bend mask separately for each geometry.
     if (m?.userData?.windFrond && geometry && !geometry.attributes.frondWeight) {
@@ -58,12 +85,16 @@ export function useCascades(scene, root = scene) {
       return
     const key = m.customProgramCacheKey()
     const original = m.onBeforeCompile
-    m.customProgramCacheKey = () => key + '-campus-sun'
+    const mode = lightingMode(state.lightmaps, geometry, key, isInstancedMesh)
+    m.customProgramCacheKey = () => key + '-campus-sun-' + mode
     m.onBeforeCompile = function (shader, renderer) {
       original.call(this, shader, renderer)
       if (!unlit)
-        shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', atlasShader)
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <shadowmap_pars_fragment>', '#include <shadowmap_pars_fragment>\n' + blockerSearch)
+          .replace('#include <lights_fragment_begin>', atlasShader)
       applyAtmosphere(shader, state, key, unlit)
+      applyDaylight(shader, state.lightmaps, mode, unlit)
     }
     m.userData.cascades = true
   })
@@ -205,6 +236,16 @@ export function horizon(scene, sky) {
         vec3 duskSky=mix(vec3(.122,.168,.34),vec3(.98,.375,.122),pow(1.-height,2.7));
         duskSky+=vec3(.62,.255,.094)*cloud*(1.-height);
         sky=mix(sky,duskSky,dusk*(1.-cover)*.84);
+        if(cinema>.5) {
+          // Keep the upper sky cool while lower clouds catch the setting sun.
+          float edge=4.*cloud*(1.-cloud);
+          float glow=dusk*(1.-cover);
+          float air=exp(-height*3.8);
+          sky*=mix(vec3(1.),vec3(.69,.84,.98),smoothstep(.08,.71,height)*(1.-cloud)*(1.-cover));
+          sky+=vec3(.69,.215,.027)*glow*air*(.66+.58*cloud+alignment);
+          sky+=vec3(.44,.224,.084)*edge*glow*(.17+.83*alignment);
+          sky+=vec3(7.,4.96,2.8)*smoothstep(.999958,.999988,alignment)*(1.-cover);
+        }
         vec3 midnight=mix(vec3(.019,.041,.105),vec3(.0016,.0042,.015),smoothstep(0.,.81,height));
         midnight+=vec3(.007,.012,.021)*cloud*(.4+.6*cover);
         sky=mix(midnight,sky,day);

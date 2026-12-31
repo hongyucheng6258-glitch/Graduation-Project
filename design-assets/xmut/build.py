@@ -416,7 +416,7 @@ def ornate():
 
 # Survey coordinates use Y up on the web, and Z up in the editable scene.
 
-survey = json.loads((OUT.parents[1].parent / "src/features/xmut/survey.json").read_text())
+survey = json.loads((OUT.parents[1].parent / "src/features/xmut/survey.json").read_text(encoding="utf-8"))
 places = []
 origins = {}
 radii = {}
@@ -2008,7 +2008,7 @@ tower()
 landmarks()
 extras()
 feature_dir = OUT.parents[1].parent / "src/features/xmut"
-sixth = json.loads((feature_dir / "phaseSix.json").read_text())
+sixth = json.loads((feature_dir / "phaseSix.json").read_text(encoding="utf-8"))
 phase_six(sixth)
 # Two mapped roads cross building outlines at ground level. Subtract a prism
 # from the generated facade faces, keeping the upper floors and per-vertex AO.
@@ -2258,7 +2258,7 @@ places.extend(
         ("Shuttle", -68, -484, 0.21),
         ("PhaseSix", sixth["x"], sixth["z"], sixth["a"]),
         ("Apartments", 312, -259, 0.76),
-        *json.loads((feature_dir / "residence.json").read_text()),
+        *json.loads((feature_dir / "residence.json").read_text(encoding="utf-8")),
         ("Stop", -109, -498, pi),
         ("Shuttle", -146, 376, -0.04),
     ]
@@ -2307,30 +2307,34 @@ if sum(counts.values()) > 300000 or any(not n.startswith("SM_") or count < 1 for
 if any(k not in templates for k, *_ in places):
     raise ValueError("Missing placement kit")
 
-# Use a sibling script without changing the Blender module search path.
-runpy.run_path(str(ROOT / "daylight.py"))["bake_daylight"](scene, templates, places)
-OUT.mkdir(exist_ok=True, parents=True)
-# Keep per-kit files so that the walking client can load details by proximity.
-with tempfile.TemporaryDirectory() as temp:
-    for key, obs in templates.items():
-        bpy.ops.object.select_all(action="DESELECT")
-        for ob in obs:
-            ob.select_set(True)
-        path = Path(temp) / (key + ".glb")
-        bpy.ops.export_scene.gltf(
-            filepath=str(path),
-            export_format="GLB",
-            use_selection=True,
-            export_vertex_color="ACTIVE",
-            export_all_vertex_colors=False,
-            export_materials="EXPORT",
-            export_animations=False,
-            export_yup=True,
-            export_extras=False,
-        )
-        subprocess.run(
-            [PACK, "-i", str(path), "-o", str(OUT / path.name), "-cc", "-kn", "-km", "-vp", "14"], check=True
-        )
+# The still-image studio uses raw albedo, without the web lighting pass.
+# It reuses geometry in memory and must never replace assets in public/.
+studio = globals().get("XMUT_STUDIO", False)
+if not studio:
+    # Use a sibling script without changing the Blender module search path.
+    runpy.run_path(str(ROOT / "daylight.py"))["bake_daylight"](scene, templates, places)
+    OUT.mkdir(exist_ok=True, parents=True)
+    # Keep per-kit files so that the walking client can load details by proximity.
+    with tempfile.TemporaryDirectory() as temp:
+        for key, obs in templates.items():
+            bpy.ops.object.select_all(action="DESELECT")
+            for ob in obs:
+                ob.select_set(True)
+            path = Path(temp) / (key + ".glb")
+            bpy.ops.export_scene.gltf(
+                filepath=str(path),
+                export_format="GLB",
+                use_selection=True,
+                export_vertex_color="ACTIVE",
+                export_all_vertex_colors=False,
+                export_materials="EXPORT",
+                export_animations=False,
+                export_yup=True,
+                export_extras=False,
+            )
+            subprocess.run(
+                [PACK, "-i", str(path), "-o", str(OUT / path.name), "-cc", "-kn", "-km", "-vp", "14"], check=True
+            )
 
 
 # Recompute clearance after each rebuild. Capture every transformed vertex
@@ -2594,7 +2598,7 @@ sun.data.color = color(0xFFEBCE)
 sun.data.angle = 0.028
 # The same pinhole projection is used by compare.mjs. Camera local -Z
 # is forward, with Three Y-up transformed to Blender Z-up.
-pose = json.loads((ROOT / "cameras.json").read_text())["match"]
+pose = json.loads((ROOT / "cameras.json").read_text(encoding="utf-8"))["match"]
 x, z, yaw, pitch, height, fov, width, frame_height = pose
 bpy.ops.object.camera_add(location=(x, -z, height), rotation=(pi / 2 + pitch, 0, yaw))
 scene.camera = bpy.context.object
@@ -2606,6 +2610,7 @@ scene.render.resolution_x = width
 scene.render.resolution_y = frame_height
 scene.render.resolution_percentage = 100
 bpy.context.preferences.filepaths.save_version = 0
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "厦门理工学院.blend"), compress=True)
-(OUT / "layout.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+if not studio:
+    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "厦门理工学院.blend"), compress=True)
+    (OUT / "layout.json").write_text(json.dumps(payload, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
 print("XMUT", len(places), "placements,", sum(counts.values()), "triangles")

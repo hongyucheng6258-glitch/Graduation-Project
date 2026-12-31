@@ -134,6 +134,7 @@ export function pavement(shader, kind) {
       .replace(
         '#include <opaque_fragment>',
         `
+      float screenGloss=0.;
       vec2 streetUV=(siteXZ+vec2(384.,710.))/vec2(819.2,1228.8);
       if (climateDay.w>.001) {
         float spill=texture2D(streetField,streetUV).r;
@@ -153,6 +154,7 @@ export function pavement(shader, kind) {
         float depth=smoothstep(.763,.816,flood)*flatGround*smoothstep(.015,.44,waterLevel)*${retention};
         float grazing=pow(clamp(1.+ray.y,0.,1.),3.);
         float fresnel=.12+.83*grazing;
+        screenGloss=cinema*film*close*(.044+.24*depth)*fresnel;
         vec3 skyLight=climateHorizon*(.38+.46*contact.r);
         vec3 reflected=skyLight;
         float impact=0.;
@@ -202,6 +204,7 @@ export function pavement(shader, kind) {
       }
       `
       }
-      #include <opaque_fragment>`,
+      #include <opaque_fragment>
+      gl_FragColor.a=1.-screenGloss;`,
       )
 }

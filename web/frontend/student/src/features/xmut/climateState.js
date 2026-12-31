@@ -13,7 +13,9 @@ export function atmosphere(scene) {
     revision: 0,
     walkerVisible: false,
     uniforms: {
+      cinema: { value: 0 },
       towardSun: { value: sun },
+      solarMix: { value: new T.Vector3(0, 0, 1) },
       climateTint: { value: new T.Color(1, 1, 1) },
       climateHorizon: { value: new T.Color(0.57, 0.704, 0.798) },
       // day, golden hour, full night, lamps
@@ -42,6 +44,7 @@ export function atmosphere(scene) {
 }
 
 export const skyInputs = `
+  uniform float cinema;
   uniform vec3 towardSun;
   uniform vec3 climateTint;
   uniform vec3 climateHorizon;

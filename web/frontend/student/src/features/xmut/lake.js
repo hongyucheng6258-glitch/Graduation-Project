@@ -1,6 +1,7 @@
 import { rippleShader } from './precipitation.js'
 import * as T from 'three'
 import { atmosphere, skyInputs } from './climateState.js'
+import { terrainUv } from './lightmaps.js'
 import { bridges, clamp, segment, survey, TAU } from './grounds.mjs'
 
 const rings = [survey.lake, survey.pool]
@@ -110,6 +111,7 @@ export function createLake(scene, ground, noise, clock, keep) {
       noiseMap: { value: noise },
       slopes: { value: keep(microWaves()) },
       shore: { value: keep(bank.map) },
+      bankLight: { value: state.lightmaps?.terrain ?? null },
       shoreUv: { value: bank.uv },
       clock,
       reflection: { value: 0 },
@@ -127,6 +129,7 @@ export function createLake(scene, ground, noise, clock, keep) {
       uniform sampler2D noiseMap;
       uniform sampler2D slopes;
       uniform sampler2D shore;
+      uniform sampler2D bankLight;
       uniform vec4 shoreUv;
       uniform mat4 projection;
       uniform float reflection;
@@ -143,8 +146,16 @@ export function createLake(scene, ground, noise, clock, keep) {
         vec2 broad=texture2D(slopes,p*.079+clock*vec2(.003,-.026)).rg-.502;
         vec2 fine=texture2D(slopes,mat2(.134,.104,-.104,.134)*p+clock*vec2(-.024,-.055)).rg-.502;
         vec2 swell=texture2D(slopes,p*.021+clock*vec2(-.002,-.009)).rg-.502;
-        vec2 slope=(broad+.43*fine+.42*swell)*mix(.51,1.,depth);
+        // Local gusts break up repeated ripple bands, especially along the shallow bank.
+        float fetchWave=smoothstep(-.27,.32,swell.x+.32*broad.y);
+        float glintDetail=1.-smoothstep(19.,94.,dist);
+        vec2 slope=(broad+mix(.18,.46,glintDetail)*fine+.38*swell)
+          *mix(.39,1.,depth)*mix(.71,1.08,fetchWave);
         slope*=.51+1.4*climateWind.y+.12*climateWeather.y;
+        if(cinema>.5) {
+          vec2 capillary=texture2D(slopes,p*.52+fine*.08+clock*vec2(.046,-.081)).rg-.502;
+          slope+=capillary*glintDetail*(.074+.23*climateWind.y);
+        }
         if (climateWeather.y>.001 && dist<43.) {
           vec2 crest=rainRing(p*1.26,clock*1.53).xy;
           if(climateSurface.w>.01)crest+=climateSurface.w*rainRing(p.yx*1.94,clock*1.75).yx;
@@ -152,7 +163,7 @@ export function createLake(scene, ground, noise, clock, keep) {
         }
         vec3 n=normalize(vec3(slope.x*.13,1.,slope.y*.16));
         float grazing=1.-clamp(dot(n,view),0.,1.);
-        float fresnel=.082+.60*pow(grazing,3.45);
+        float fresnel=.042+.77*pow(grazing,4.2);
         // The cached mirror is wider than the player camera. Project the
         // distorted ray into it, fading uncovered edges during fast pans.
         vec4 pos=projection*vec4(surface,1.);
@@ -166,11 +177,26 @@ export function createLake(scene, ground, noise, clock, keep) {
         // the lake must stay hidden even when the viewer looks straight down.
         float grit=texture2D(noiseMap,p*.8+slope*.025).r;
         vec3 bed=vec3(.115,.134,.068)*(.65+min(.65,grit*4.2));
-        vec3 water=mix(bed,vec3(.026,.097,.087),depth);
+        vec3 silt=mix(bed,vec3(.052,.146,.114),smoothstep(.01,.33,depth));
+        vec3 water=mix(silt,vec3(.019,.082,.075),smoothstep(.09,.97,depth));
+        if(cinema>.5){
+          // Optical distance increases at grazing angles. Red attenuates first.
+          float path=(.055+2.2*depth)*inversesqrt(1.-.56*grazing*(2.-grazing));
+          vec3 through=exp(-vec3(1.86,.83,.67)*path);
+          float focus=pow(max(0.,1.-abs(broad.x+fine.y+swell.x)*3.7),4.);
+          float shafts=focus*climateDay.x*(1.-climateWeather.x)*glintDetail;
+          water=mix(vec3(.009,.066,.064),bed*(1.+.79*shafts),through);
+          fresnel=.026+.91*pow(grazing,4.35);
+        }
         water*=1.+.21*swell.x+.11*broad.y;
         water*=climateTint;
+        ${state.lightmaps?.terrain ? `
+          vec2 siteXZ=surface.xz;
+          water*=mix(vec3(1.),texture2D(bankLight,${terrainUv}).rgb,.64*climateDay.x);
+        ` : ''}
         vec3 sun=towardSun.y<-.06?-towardSun:towardSun;
         float glitter=pow(max(0.,dot(n,normalize(sun+view))),480.);
+        glitter+=cinema*climateDay.x*pow(max(0.,dot(n,normalize(sun+view))),3200.)*4.2;
         vec3 col=mix(water,sky*vec3(.81,.9,.92),fresnel)+mix(vec3(.11,.19,.32),vec3(1.,.84,.59),climateDay.x)*glitter*.92*(1.-climateWeather.x);
         col=mix(col,climateHorizon,climateWeather.w*smoothstep(6.,90.,dist));
         gl_FragColor=vec4(col*shade,1.);

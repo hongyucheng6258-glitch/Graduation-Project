@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { cinematicPass } from './cinema.js'
 
 const { clamp, radToDeg } = T.MathUtils
 const number = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback)
@@ -13,7 +14,7 @@ export function lensFov(focal, aspect) {
 
 // Optional full-resolution contact shadows. The automatic and mobile paths
 // keep the native MSAA canvas and never allocate this depth/colour pair.
-export function photographicPass(renderer) {
+export function photographicPass(renderer, cinema = null) {
   const floating = renderer.extensions.has('EXT_color_buffer_float')
   const buffer = new T.WebGLRenderTarget(1, 1, {
     type: floating ? T.HalfFloatType : T.UnsignedByteType,
@@ -34,7 +35,9 @@ export function photographicPass(renderer) {
     focalPlane: { value: 18 },
     aperture: { value: 0 },
   }
+  const film = cinema && floating ? cinematicPass(renderer, buffer, settings, cinema, geometry, screen) : null
   const mat = new T.ShaderMaterial({
+    defines: { ...(cinema && { FILM_GRADE: 1 }), ...(film && { FILM_HDR: 1 }) },
     depthTest: false,
     depthWrite: false,
     uniforms: settings,
@@ -53,6 +56,10 @@ export function photographicPass(renderer) {
       uniform vec4 frameRect;
       uniform float focalPlane;
       uniform float aperture;
+      #ifdef FILM_HDR
+        uniform sampler2D halo, metered;
+        uniform vec3 sunColour;
+      #endif
 
       vec3 positionAt(vec2 uv) {
         float z=texture2D(zMap,uv).r;
@@ -67,7 +74,14 @@ export function photographicPass(renderer) {
         vec2 dir=vec2(.9428,.3333);
         float sum=0.;
         float radius=clamp(.42/(-p.z*perspective.y*pixel.y),3.,33.);
-        for(int k=0;k<6;k++){
+        #ifdef FILM_HDR
+          const int sectors=8;
+          const mat2 turn=mat2(.7071068,.7071068,-.7071068,.7071068);
+        #else
+          const int sectors=6;
+          const mat2 turn=mat2(.5,.866025,-.866025,.5);
+        #endif
+        for(int k=0;k<sectors;k++){
           float horizon=0.;
           for(int j=1;j<=3;j++) {
             vec2 v=st+pixel*dir*(1.+float(j*j)*radius/9.);
@@ -77,9 +91,9 @@ export function photographicPass(renderer) {
             horizon=max(horizon,angle*(1.-smoothstep(.08,1.2,len)));
           }
           sum+=horizon;
-          dir=mat2(.5,.866025,-.866025,.5)*dir;
+          dir=turn*dir;
         }
-        return 1.-min(.38,.19*sum)*(1.-smoothstep(38.,76.,-p.z));
+        return 1.-min(.38,1.14*sum/float(sectors))*(1.-smoothstep(38.,76.,-p.z));
       }
 
       // Depth-weighted disk samples keep foreground leaves and distant
@@ -116,20 +130,41 @@ export function photographicPass(renderer) {
         float contrast=length(edge);
         vec2 stepUV=pixel*edge/max(contrast,.0001)*.67;
         vec3 aa=.5*(texture2D(frame,st+stepUV).rgb+texture2D(frame,st-stepUV).rgb);
-        vec3 colour=mix(center,aa,.68*smoothstep(.034,.18,contrast));
+        #ifdef FILM_HDR
+          vec3 colour=mix(center,aa,.32*smoothstep(.07,.24,contrast));
+        #else
+          vec3 colour=mix(center,aa,.68*smoothstep(.034,.18,contrast));
+        #endif
         if(aperture>0.) colour=defocus(colour,-p.z);
         colour*=contact(p,n);
-        // Subtle lens falloff. No bloom, camera jitter or temporal history.
+        #ifdef FILM_HDR
+          vec4 mist=texture2D(halo,st);
+          colour+=mist.rgb*.048+mist.a*sunColour;
+          colour*=exp2(texture2D(metered,vec2(.5)).r);
+        #endif
+        // Use full-image coordinates even on the edges of a capture tile.
         vec2 centre=frameRect.xy+st*frameRect.zw-.5;
         colour*=1.035-.255*dot(centre,centre);
         gl_FragColor=vec4(colour,1.);
         #include <tonemapping_fragment>
+        #ifdef FILM_GRADE
+          vec3 rgb=max(gl_FragColor.rgb,vec3(0.));
+          float l=dot(rgb,lum);
+          float shadows=1.-smoothstep(.025,.27,l);
+          float highlights=smoothstep(.32,.87,l);
+          rgb=mix(vec3(l),rgb,1.19);
+          rgb*=vec3(1.)+shadows*vec3(-.063,.017,.081)+highlights*vec3(.048,.013,-.037);
+          // Shape luminance without clipping dim parts of the night scene.
+          float gain=mix(.77,1.18,smoothstep(.038,.47,l))+.22*(1.-smoothstep(.002,.055,l));
+          gl_FragColor.rgb=clamp(rgb*gain+.0011,0.,1.);
+        #endif
         #include <colorspace_fragment>
       }
     `,
   })
   scene.add(new T.Mesh(geometry, mat))
   return {
+    cinema: !!cinema,
     render(world, view, lens) {
       const { width, height } = renderer.domElement
       buffer.setSize(width, height)
@@ -137,7 +172,6 @@ export function photographicPass(renderer) {
       settings.clip.value.set(view.near, view.far)
       const m = view.projectionMatrix.elements
       settings.perspective.value.set(1 / m[0], 1 / m[5])
-      settings.principal.value.set(m[8], m[9])
       const v = view.view?.enabled ? view.view : null
       if (v)
         settings.frameRect.value.set(
@@ -153,17 +187,22 @@ export function photographicPass(renderer) {
       const exposure = renderer.toneMappingExposure
       const target = renderer.getRenderTarget?.() ?? null
       try {
+        film?.begin(view)
+        settings.principal.value.set(m[8], m[9])
         renderer.setRenderTarget(buffer)
         renderer.render(world, view)
+        film?.process(view)
         renderer.setRenderTarget(target)
         if (lens) renderer.toneMappingExposure = exposure * 2 ** clamp(number(lens.ev, 0), -2, 2)
         renderer.render(scene, screen)
       } finally {
+        film?.restore(view)
         renderer.toneMappingExposure = exposure
         if ((renderer.getRenderTarget?.() ?? buffer) !== target) renderer.setRenderTarget(target)
       }
     },
     dispose() {
+      film?.dispose()
       buffer.dispose()
       geometry.dispose()
       mat.dispose()

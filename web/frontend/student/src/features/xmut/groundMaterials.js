@@ -3,7 +3,7 @@ import { roads, survey, randomSequence, elevation } from './grounds.mjs'
 
 // R = contact shade, G = undisturbed turf, B = distance from road edges.
 // Bake a metre-scale field once. No per-frame projections or extra shadow passes.
-export function groundField(layout) {
+export function groundField(layout, baked = null, terrain = null) {
   const canvas = document.createElement('canvas')
   canvas.width = 1024
   canvas.height = 1536
@@ -46,7 +46,19 @@ export function groundField(layout) {
     ctx.stroke()
   }
   ctx.globalCompositeOperation = 'multiply'
-  for (const { outline, holes } of survey.sites) {
+  // The baked image stores hemispherical visibility in R, with neutral G/B.
+  // Incorporate it once here so paving needs no extra texture or render pass.
+  const hasBake = !terrain && baked?.width === canvas.width && baked?.height === canvas.height
+  if (hasBake) {
+    ctx.save()
+    ctx.resetTransform()
+    ctx.drawImage(baked, 0, 0)
+    ctx.restore()
+    ctx.globalAlpha = 0.36
+  }
+  // With RGB irradiance in use, keep red neutral and paint only the two
+  // landscape masks. Shadows on the direct sun are handled by the cascades.
+  for (const { outline, holes } of terrain ? [] : survey.sites) {
     for (const loop of [outline, ...holes]) {
       path(loop, true)
       for (const [width, value] of [
@@ -66,10 +78,9 @@ export function groundField(layout) {
   stamp.width = stamp.height = 32
   const brush = stamp.getContext('2d')
   const shade = brush.createRadialGradient(16, 16, 0, 16, 16, 16)
-  shade.addColorStop(0, '#60cfff')
-  shade.addColorStop(0.32, 'rgba(96,207,255,.39)')
-  shade.addColorStop(0.64, 'rgba(96,207,255,.16)')
-  shade.addColorStop(1, 'rgba(96,207,255,0)')
+  const red = terrain ? 255 : 96
+  for (const [stop, alpha] of [[0, 1], [0.32, 0.39], [0.64, 0.16], [1, 0]])
+    shade.addColorStop(stop, `rgba(${red},207,255,${alpha})`)
   brush.fillStyle = shade
   brush.fillRect(0, 0, 32, 32)
   // Shade within the footprint, not a second directional sun shadow.
@@ -79,9 +90,10 @@ export function groundField(layout) {
   for (const { x, z, banyan, scale, outer } of layout.trees)
     if (!outer) dab(x, z, scale * (banyan ? 6.2 : 4.3))
   for (const [type, x, z, , scale] of layout.placements) if (type === 'Palm') dab(x, z, 3.1 * (scale ?? 1))
+  ctx.globalAlpha = 1
   const texture = new T.CanvasTexture(canvas)
   texture.flipY = false
-  texture.name = 'XMUT ground contact'
+  texture.name = hasBake ? 'XMUT Cycles ground contact' : 'XMUT ground contact'
   return texture
 }
 
@@ -98,7 +110,11 @@ const paint = {
     float damp=texture2D(roadNoise,siteXZ*.031).g;
     float grain=texture2D(roadNoise,siteXZ*.68).r;
     float tint=clamp(.84+grain*1.42+damp*.74,.74,1.13);
-    diffuseColor.rgb*=aggregate*tint*contact.r;
+    // Break up the four metre repetition across the open entrance square.
+    float patchTone=texture2D(roadNoise,mat2(.083,.036,-.036,.083)*siteXZ).r;
+    float weathering=smoothstep(.025,.185,patchTone);
+    vec3 slabs=mix(vec3(.86,.85,.81),vec3(1.05,1.04,1.02),weathering);
+    diffuseColor.rgb*=aggregate*tint*contact.r*slabs;
   `,
   road: `
     vec2 uv=vMapUv;
@@ -150,6 +166,14 @@ const paint = {
   `,
 }
 
+// Use the same weathered aggregate and bevels for colour and relief. Heights
+// are in metres, so shadows stay attached as the viewer changes focal length.
+const relief = {
+  stone: '.0042*aggregate.g+.0028*grain',
+  road: '.009*grain.r+.006*wear.g',
+  planks: '.0015*fibres-.0026*bevel+.004*bands',
+}
+
 // Every strip mesh is in world coordinates. Separate program keys keep
 // Three from sharing the first compiled shader across different surfaces.
 export function dressSurface(mat, kind, field, road) {
@@ -176,6 +200,21 @@ export function dressSurface(mat, kind, field, road) {
       ? ''
       : 'vec3 contact=texture2D(siteField,(siteXZ+vec2(384.,710.))/vec2(819.2,1228.8)).rgb;\n'
     shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', lookup + paint[kind])
+    if (relief[kind])
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        if(cinema>.5) {
+          float heightSample=${relief[kind]};
+          vec3 dx=dFdx(-vViewPosition), dy=dFdy(-vViewPosition);
+          vec3 tangentX=cross(dy,normal), tangentY=cross(normal,dx);
+          float det=dot(dx,tangentX);
+          vec3 gradient=dFdx(heightSample)*tangentX+dFdy(heightSample)*tangentY;
+          gradient*=sign(det)/max(.0000001,abs(det));
+          float detail=(1.-smoothstep(5.,24.,length(vViewPosition)))*(1.-.85*snowMask);
+          normal=normalize(normal-detail*clamp(gradient,vec3(-.19),vec3(.19)));
+        }`,
+      )
     if (kind === 'lawn')
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <fog_fragment>',

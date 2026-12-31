@@ -5,6 +5,7 @@ import { kitPart, visibilityRange } from './detail.mjs'
 import { masonry, glazing } from './finishes.js'
 import { barkShader, smoothStemNormals, tunePalmFronds } from './plants.js'
 import { elevation } from './layout.mjs'
+import { bindCoordinates, loadDaylight } from './lightmaps.js'
 
 const path = '/models/xmut/'
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
@@ -15,6 +16,17 @@ export async function readLayout(signal) {
   const response = await fetch(path + 'layout.json', { signal, cache: 'no-cache' })
   if (!response.ok) throw new Error('布局读取失败')
   return response.json()
+}
+
+export async function loadStudio(signal, keep, limit, touch) {
+  const [lightmaps, gateTitle] = await Promise.all([
+    loadDaylight(signal, keep, limit, touch),
+    readModel('cycles/gate-title', signal, keep).catch(() => null),
+  ])
+  const contactBake = lightmaps.terrain || signal.aborted
+    ? null
+    : await new T.ImageLoader().loadAsync(path + 'cycles/ground-ao.png').catch(() => null)
+  return { lightmaps, gateTitle, contactBake }
 }
 
 export async function loadMaps(keep) {
@@ -143,9 +155,43 @@ function lettering(text, style, ratio) {
   })
 }
 
+// Origin is the same as the old sign plane. The letters are separate solids
+// in its local XY plane, including their original extrusion and bevel.
+export function raisedTitle(parts, sky) {
+  if (!parts?.length) return null
+  const group = new T.Group()
+  group.name = '厦门理工学院 · 立体校名'
+  for (const part of parts) {
+    let name = part.name
+    for (let p = part.parent; p; p = p.parent) name += ' ' + p.name
+    const bronze = name.includes('GateBronze')
+    const material = new T.MeshStandardMaterial({
+      color: bronze ? 0x995226 : 0xe9ae49,
+      roughness: bronze ? 0.37 : 0.28,
+      metalness: bronze ? 0.46 : 0.68,
+      envMap: sky || null,
+      envMapIntensity: 0.52,
+    })
+    // Maintain legibility at night under the entrance lights.
+    material.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `outgoingLight *= mix(vec3(.42,.47,.58),vec3(1.),climateDay.x);
+        outgoingLight += diffuseColor.rgb * climateDay.w * vec3(.62,.40,.16);
+        #include <opaque_fragment>`,
+      )
+    }
+    const mesh = new T.Mesh(part.geometry, material)
+    mesh.applyMatrix4(part.matrixWorld)
+    mesh.castShadow = mesh.receiveShadow = true
+    group.add(mesh)
+  }
+  return group
+}
+
 export function construct(scene, models, manifest, layout, maps) {
-  const wall = masonry(maps)
-  const glass = glazing(maps)
+  // A shader with atlas attributes cannot be shared by a prop or a stale GLB.
+  const walls = [], windows = []
   const frond = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   tunePalmFronds(frond)
   const roots = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
@@ -165,17 +211,18 @@ export function construct(scene, models, manifest, layout, maps) {
     })
     for (const part of parts) {
       const type = part.material.name
+      const baked = Number(bindCoordinates(part, places, maps.lightmaps?.facades))
       const mat =
         type === 'MAT_frond'
           ? frond
           : type === 'MAT_glass'
-            ? glass
+            ? (windows[baked] ??= glazing(maps))
             : key === 'Banyan' || key === 'Palm'
               ? roots
-              : wall
+              : (walls[baked] ??= masonry(maps))
       if (mat === roots) smoothStemNormals(part.geometry)
       const mesh = new T.InstancedMesh(part.geometry, mat, placements.length)
-      mesh.castShadow = mat !== glass && !part.name.endsWith('LOD1') && !part.name.endsWith('LOD2')
+      mesh.castShadow = type !== 'MAT_glass' && !part.name.endsWith('LOD1') && !part.name.endsWith('LOD2')
       mesh.receiveShadow = mat !== frond
       mesh.name = part.name
       scene.add(mesh)
@@ -201,10 +248,11 @@ export function construct(scene, models, manifest, layout, maps) {
     }
     for (const [name, text, x, y, z, w, h, a, style] of manifest.signs) {
       if (name !== key) continue
-      const mat = lettering(text, style, w / h)
-      const plane = new T.PlaneGeometry(w, h)
+      const relief = name === 'Gate' && style === 'gold' ? raisedTitle(maps.gateTitle, maps.sky) : null
+      const mat = relief ? null : lettering(text, style, w / h)
+      const plane = relief ? null : new T.PlaneGeometry(w, h)
       for (const p of placements) {
-        const obj = new T.Mesh(plane, mat)
+        const obj = relief || new T.Mesh(plane, mat)
         obj.position.set(x, y, z).applyMatrix4(p.matrix)
         obj.rotation.y = a + p.rotation.y
         scene.add(obj)
@@ -218,6 +266,7 @@ export function construct(scene, models, manifest, layout, maps) {
   return (person, level) => {
     for (const { mesh, placements, matrices, key, places, ranges, active } of batches) {
       const [min, max] = ranges[level]
+      const site = mesh.geometry.attributes.campusSite
       let n = 0,
         changed = false
       for (let i = 0; i < placements.length; i++) {
@@ -229,6 +278,7 @@ export function construct(scene, models, manifest, layout, maps) {
             if (mesh.material === roots)
               mesh.setColorAt(n, key === 'Banyan' && places[i][5] ? painted : natural)
             mesh.setMatrixAt(n, matrices[i])
+            site?.setX(n, i)
             active[n] = i
             changed = true
           }
@@ -239,7 +289,7 @@ export function construct(scene, models, manifest, layout, maps) {
       mesh.count = n
       mesh.visible = n > 0
       if (!n) continue
-      for (const attr of [mesh.instanceMatrix, mesh.instanceColor]) {
+      for (const attr of [mesh.instanceMatrix, mesh.instanceColor, site]) {
         if (!attr) continue
         attr.clearUpdateRanges()
         attr.addUpdateRange(0, n * attr.itemSize)

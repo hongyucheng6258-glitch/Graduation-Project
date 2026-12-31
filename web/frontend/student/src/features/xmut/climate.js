@@ -2,6 +2,7 @@ import { advanceWeather, surfaceLabel, weatherTypes } from './weather.js'
 import * as T from 'three'
 import { createFootfalls } from './footfalls.js'
 import { atmosphere } from './climateState.js'
+import { solarWeights } from './lightmaps.js'
 import { climateScenery } from './climateScenery.js'
 import { clamp } from './grounds.mjs'
 
@@ -58,6 +59,7 @@ export function createClimate({ scene, camera, renderer, sun, clock, layout, map
   let first = true,
     disposed = false
   let previousHour = NaN,
+    previousCinema = false,
     lastAngle = -1,
     lastReflection = -1,
     dirty = true
@@ -90,7 +92,9 @@ export function createClimate({ scene, camera, renderer, sun, clock, layout, map
     motion.y = breeze
     motion.z += delta * breeze * 0.00142
     motion.w = life ? 1 : 0
-    if (first || changing || previousHour !== hour) {
+    const film = u.cinema.value > 0
+    if (first || changing || previousHour !== hour || previousCinema !== film) {
+      previousCinema = film
       solarDirection(hour, bearing)
       const altitude = bearing.y
       const day = smooth(altitude, -0.34, 0.23)
@@ -110,17 +114,21 @@ export function createClimate({ scene, camera, renderer, sun, clock, layout, map
         .lerp(colors.moon, night)
       const power = 3.36 * smooth(altitude, -0.055, 0.48) + night * 0.26
       direct.intensity = power * (1 - 0.927 * cloud) * (1 - 0.56 * haze)
+      // A clearer key and a cooler skylight separate warm stone from open shade.
+      const clear = film ? day * (1 - cloud) : 0
+      direct.intensity *= 1 + clear * (.21 + .51 * gold)
+      solarWeights(u.solarMix.value, hour, day * (1 - night) * direct.intensity / 3.36)
       if (hemi) {
         hemi.color
           .copy(colors.sky)
-          .lerp(colors.hourSky, gold * 0.73)
+          .lerp(colors.hourSky, gold * (film ? .17 : .73))
           .lerp(colors.nightSky, 1 - day)
         hemi.groundColor
           .copy(colors.ground)
           .lerp(colors.ice, layer.y * 0.71)
           .lerp(colors.nightGround, 1 - day)
         hemi.intensity =
-          (0.36 + 1.32 * day - 0.18 * gold) *
+          (0.36 + 1.32 * day - 0.18 * gold) * (1 - clear * .21) *
           (1 + 0.16 * cloud - 0.33 * rain - 0.12 * layer.w - 0.11 * haze + 0.11 * freeze)
       }
       u.climateTint.value

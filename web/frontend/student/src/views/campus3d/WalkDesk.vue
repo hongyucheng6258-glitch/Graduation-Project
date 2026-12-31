@@ -17,8 +17,8 @@ import MapBase from './MapBase.vue'
 import Icon from './WalkIcon.vue'
 import CampusAtlas from './CampusAtlas.vue'
 const route = useRoute()
-const props = defineProps({ walk: Object, frame: Object, area: String })
-const emit = defineEmits(['hide', 'message', 'moving'])
+const props = defineProps({ walk: Object, frame: Object, area: String, quality: String })
+const emit = defineEmits(['hide', 'message', 'moving', 'quality'])
 const nav = props.walk.explorer
 const walker = computed(() => props.frame.walker ?? initialWalker)
 function changeWalker(value) {
@@ -37,12 +37,30 @@ const panel = ref(''),
   grid = ref(true)
 const weather = reactive({ ...defaults }),
   sound = reactive({ ...audioDefaults })
+const traffic = ref(true)
+watch(traffic, (value) => props.walk.traffic(value))
 const photo = ref(false),
   lens = reactive({ focal: 24, ev: 0, focus: 18, blur: 0 }),
   size = ref(3840),
   saving = ref(false)
 const climates = Object.fromEntries(Object.entries(weatherTypes).map(([key, entry]) => [key, entry.name]))
 const clockLabels = { fixed: '固定时刻', cycle: '自动流逝', local: '北京时间' }
+const looks = [
+  { id: 'morning', title: '清晨薄雾', hour: 7.4, weather: 'fog', wind: 0.13, sky: '#90aab4, #fee4c7' },
+  { id: 'summer', title: '厦门盛夏', hour: 13, weather: 'clear', wind: 0.47, sky: '#1979b4, #b3e9ff' },
+  { id: 'golden', title: '金色黄昏', hour: 16.6, weather: 'clear', wind: 0.21, sky: '#bf6843, #ffda87' },
+  { id: 'rain', title: '雨后校园', hour: 15.6, weather: 'after', wind: 0.32, sky: '#456981, #b3decf' },
+  { id: 'blue', title: '蓝调时刻', hour: 19.25, weather: 'clear', wind: 0.17, sky: '#344b99, #f2a986' },
+  { id: 'night', title: '校园夜景', hour: 20.5, weather: 'clear', wind: 0.14, sky: '#101b38, #5273a9' },
+]
+function applyLook({ hour, weather: sky, wind }) {
+  if (props.quality !== 'cinema') emit('quality', 'cinema')
+  Object.assign(weather, { clockMode: 'fixed', hour, weather: sky, wind })
+}
+const activeLook = computed(() =>
+  props.quality === 'cinema' && weather.clockMode === 'fixed' &&
+  looks.find((item) => item.hour === weather.hour && item.weather === weather.weather && item.wind === weather.wind),
+)
 const presets = [
   [6.1, '清晨'],
   [9, '上午'],
@@ -122,6 +140,8 @@ const notify = (text) => emit('message', text)
 async function share() {
   const url = new URL('/campus-3d',location.origin)
   url.searchParams.set('view',encodeView(nav.pose(),lens))
+  if (props.quality === 'cinema') url.searchParams.set('quality', 'cinema')
+  if (activeLook.value) url.searchParams.set('look', activeLook.value.id)
   try {
     await navigator.clipboard.writeText(url.href)
     notify('机位链接已复制，好友可还原视角和镜头')
@@ -130,6 +150,8 @@ async function share() {
   }
 }
 onMounted(() => {
+  const look = looks.find((item) => item.id === route.query.look)
+  if (look) applyLook(look)
   if (route.query.view) {
     const pose = decodeView(route.query.view)
     if (!pose || !validPose(pose)) return notify('机位信息无效，请重新分享')
@@ -179,6 +201,21 @@ function open(value, p = null, focus = false) {
   panel.value = value
   props.walk.cover(value === 'map' || value === 'tour')
   if (!value) nextTick(() => document.querySelector('.walk>canvas')?.focus({ preventScroll: true }))
+}
+// Mobile browsers can suppress the compatibility click just after dragging the scene.
+// Handle a single stationary tap here and leave mouse and keyboard clicks unchanged.
+let dockStart
+function dockTouchStart(e) {
+  dockStart = e.touches.length === 1 ? e.touches[0] : null
+}
+function dockTouchEnd(e, value) {
+  const start = dockStart
+  dockStart = null
+  if (!e.cancelable || !start || e.touches.length) return
+  const end = e.changedTouches[0]
+  if (start.identifier !== end.identifier) return
+  e.preventDefault()
+  if (Math.hypot(start.clientX - end.clientX, start.clientY - end.clientY) < 10) toggle(value)
 }
 function toggle(k) {
   open(panel.value === k ? '' : k)
@@ -319,7 +356,7 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
     <div v-if="photo && grid" class="guides" />
     <template v-if="panel !== 'map'">
       <div class="skybar frosted">
-        <button aria-label="时间与天气" @click="toggle('sun')">
+        <button aria-label="时间与天气" title="时间、天气与电影光影" @click="toggle('sun')">
           <Icon
             :name="
               weather.weather !== 'clear'
@@ -411,6 +448,9 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
                 (value === 'fly' && frame.air) ||
                 (value === 'tour' && autoTour)))
           "
+          @touchstart.passive="dockTouchStart"
+          @touchend="dockTouchEnd($event, value)"
+          @touchcancel="dockStart = null"
           @click="toggle(value)"
         >
           <Icon :name="value" />{{ label }}
@@ -603,6 +643,20 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
             <button v-for="[v, name] in presets" :key="name" @click="hour(v)">{{ name }}</button>
           </div>
           <h3 class="weather-heading">
+            电影光影
+            <button class="film-switch" role="switch" :aria-checked="quality === 'cinema'"
+              @click="emit('quality', quality === 'cinema' ? 'auto' : 'cinema')">
+              电影级画质 {{ quality === 'cinema' ? '开' : '关' }}
+            </button>
+          </h3>
+          <div class="looks">
+            <button v-for="item in looks" :key="item.id" :aria-pressed="activeLook === item"
+              @click="applyLook(item)">
+              <i :style="{ background: 'linear-gradient(160deg, ' + item.sky + ')' }"></i>
+              {{ item.title }}
+            </button>
+          </div>
+          <h3 class="weather-heading">
             天气<small>{{ frame.surface }}</small>
           </h3>
           <div class="weather">
@@ -626,6 +680,10 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
             @click="weather.life = !weather.life"
           >
             飞鸟、落叶与蝴蝶<i />
+          </button>
+          <button v-if="quality === 'cinema'" role="switch" :aria-checked="traffic" class="switch"
+            @click="traffic = !traffic">
+            行人、骑行与校车<i />
           </button>
           <div class="two weather-actions">
             <button class="light" @click="open('noise')"><Icon name="noise" />环境音设置</button>
@@ -1167,6 +1225,41 @@ defineExpose({ shortcut, tap, reset, audioError, place: (p) => open('map', p) })
   display: flex;
   align-items: center;
   justify-content: space-between;
+}
+.desk .film-switch {
+  color: var(--sea);
+  font-size: 12px;
+  padding: 4px 8px;
+  border-radius: 12px;
+}
+.desk .film-switch[aria-checked='true'] {
+  background: #d6eee1;
+}
+.desk .looks {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+}
+.desk .looks button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 0;
+  border-radius: 9px;
+  font-size: 12px;
+  background: #edf2f0;
+  color: #26413c;
+}
+.desk .looks button[aria-pressed='true'] {
+  background: var(--sea);
+  color: white;
+}
+.desk .looks i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #192e3710;
 }
 .desk .weather-heading small {
   font-weight: 500;
