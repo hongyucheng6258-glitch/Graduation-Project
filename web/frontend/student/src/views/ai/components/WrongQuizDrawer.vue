@@ -35,7 +35,7 @@
         <span v-if="practice.options.length" class="q-type">选择题</span>
         <span v-else class="q-type">作答练习</span>
       </div>
-      <div class="q-text">{{ practice.question }}</div>
+      <div class="q-text md-body" v-html="renderMarkdown(practice.question)" />
 
       <!-- 选项作答 -->
       <div v-if="practice.options.length" class="options">
@@ -61,7 +61,7 @@
         v-model="myAnswer"
         type="textarea"
         :rows="3"
-        placeholder="输入你的答案…"
+        placeholder="输入答案，可将最终结果写为“答案为…”"
         :disabled="submitted"
       />
 
@@ -74,7 +74,7 @@
         class="judge-alert"
       >
         <template #title>
-          {{ judged ? '答对了，很棒！' : '答错了，看看解析再巩固一下' }}
+          {{ judged ? '答案正确，请结合解析核对步骤' : '答错了，看看解析再巩固一下' }}
         </template>
         <p v-if="!judged" class="correct-ans">正确答案：{{ practice.answer }}</p>
       </el-alert>
@@ -84,8 +84,10 @@
         :closable="false"
         show-icon
         class="judge-alert"
-        title="AI 未提供标准答案，请结合下方解析自行核对"
-      />
+        title="这道题需要对照解析自行核对"
+      >
+        <div v-if="practice.answer" class="md-body" v-html="renderMarkdown('参考答案：' + practice.answer)" />
+      </el-alert>
 
       <!-- 解析 -->
       <div v-if="showAnalysis && practice.analysis" class="analysis">
@@ -119,7 +121,7 @@ import StudyProgress from './StudyProgress.vue'
 import { computed, ref, watch } from 'vue'
 import { generatePractice, savePractice } from '../../../api/wrong'
 import { renderMarkdown } from '../../../utils/markdown'
-import { aiErrorInfo } from '../../../utils/wrongbook'
+import { aiErrorInfo, gradePractice } from '../../../utils/wrongbook'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -179,26 +181,14 @@ function optionKey(opt) {
   return m ? m[1].toUpperCase() : (opt || '').trim()
 }
 
-/** 判对错归一化：纯字母答案取字母；"A. 内容" 提取字母；文本答案全文比较 */
-function normalizeAnswer(s) {
-  const t = (s || '').trim().toUpperCase().replace(/\.+$/, '')
-  const m = /^([A-H])\s*[.、:：)]/.exec(t)
-  return m ? m[1] : t
-}
-
 function submit() {
   if (!myAnswer.value.trim()) {
     ElMessage.warning('请先作答')
     return
   }
-  if (!practice.value.answer) {
-    // AI 未给标准答案：不判对错，直接展示解析
-    submitted.value = true
-    judged.value = null
-    showAnalysis.value = true
-    return
-  }
-  judged.value = normalizeAnswer(myAnswer.value) === normalizeAnswer(practice.value.answer)
+  const { answer, options } = practice.value
+  judged.value = gradePractice(myAnswer.value, answer, options.length > 0)
+  showAnalysis.value = judged.value === null || (!options.length && !!practice.value.analysis)
   submitted.value = true
 }
 

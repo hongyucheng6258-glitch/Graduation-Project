@@ -118,6 +118,7 @@ import CampusAgenda from '../../components/CampusAgenda.vue'
 import CampusRail from '../../components/CampusRail.vue'
 import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import { useListState } from '../../utils/list-state'
+import { scheduleTransition } from '../../../../shared/activity-time.mjs'
 import { ref, watch } from 'vue'
 import dayjs from 'dayjs'
 import 'dayjs/locale/zh-cn'
@@ -194,6 +195,10 @@ function switchScope(next) {
     q: keyword.value || undefined
   } })
 }
+
+watch(list, (items, _, cleanup) => {
+  cleanup(scheduleTransition(items, load))
+})
 
 async function load() {
   const sequence = ++loadSequence

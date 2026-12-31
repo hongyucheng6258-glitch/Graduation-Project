@@ -14,6 +14,11 @@ import com.campus.platform.common.PageResult;
 import com.campus.platform.common.ResultCode;
 import com.campus.platform.module.activity.entity.Activity;
 import com.campus.platform.module.activity.mapper.ActivityMapper;
+import com.campus.platform.module.activity.mapper.ActivityMemberMapper;
+import com.campus.platform.module.activity.service.ActivityWaitlist;
+import com.campus.platform.module.activity.service.IActivityScheduleService;
+import com.campus.platform.module.activity.service.impl.ActivityServiceImpl;
+import java.time.LocalDateTime;
 import com.campus.platform.module.idle.entity.IdleItem;
 import com.campus.platform.module.idle.mapper.IdleItemMapper;
 import com.campus.platform.module.lostfound.entity.LostFound;
@@ -50,6 +55,10 @@ public class AuditServiceImpl implements IAuditService {
     private IdleItemMapper idleItemMapper;
     @Resource
     private ActivityMapper activityMapper;
+    @Resource
+    private ActivityMemberMapper activityMemberMapper;
+    @Resource
+    private ActivityWaitlist activityWaitlist;
     @Resource
     private LostFoundMapper lostFoundMapper;
     @Resource
@@ -147,9 +156,25 @@ public class AuditServiceImpl implements IAuditService {
         List<Long> ids = page.getRecords().stream().map(userIdGetter).filter(Objects::nonNull).distinct().toList();
         Map<Long, User> users = ids.isEmpty() ? Map.of() : userMapper.selectBatchIds(ids).stream()
                 .collect(Collectors.toMap(User::getId, u -> u, (a, b) -> a));
+        // 保留上下架所需的原始 status，展示口径与学生端统一。仅在本页含活动时查询占位。
+        List<Long> activities = page.getRecords().stream().filter(Activity.class::isInstance)
+                .map(Activity.class::cast).map(Activity::getId).toList();
+        LocalDateTime now = LocalDateTime.now(IActivityScheduleService.CAMPUS_ZONE).withNano(0);
+        Map<Long, ActivityMemberMapper.ActivityCapacity> capacity = activities.isEmpty()
+                ? Map.of() : activityMemberMapper.capacityByActivities(activities);
+        Map<Long, Long> holds = activities.isEmpty() ? Map.of() : activityWaitlist.activeOffersByActivity(activities, now);
         return PageResult.of(page, item -> {
             User author = users.get(userIdGetter.apply(item));
             Map<String, Object> row = objectMapper.convertValue(item, new TypeReference<Map<String, Object>>() {});
+            if (item instanceof Activity activity) {
+                var count = capacity.get(activity.getId());
+                long occupied = (count == null ? 0 : count.approved() + count.pending())
+                        + holds.getOrDefault(activity.getId(), 0L);
+                var display = ActivityServiceImpl.resolveDisplayStatus(activity, now, occupied);
+                row.put("displayStatusText", display.text);
+                row.put("displayStatus", display.status);
+                row.put("occupiedSeats", occupied);
+            }
             row.put("authorName", author == null ? "—"
                     : StrUtil.blankToDefault(author.getNickname(), StrUtil.blankToDefault(author.getStudentNo(), "—")));
             row.put("authorNo", author == null ? "" : StrUtil.nullToEmpty(author.getStudentNo()));

@@ -37,10 +37,12 @@
 </template>
 
 <script setup>
+import { useVisibleRefresh } from '../../utils/publication.mjs'
 import { useRoute } from 'vue-router'
-const keyword = String(useRoute().query.q || '')
+const route = useRoute()
+const keyword = computed(() => String(route.query.q || ''))
 import { useListState } from '../../utils/list-state'
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ArrowRight } from '@element-plus/icons-vue'
 import { listNotice } from '../../api/notice'
 import { formatDate } from '../../utils/date'
@@ -53,21 +55,27 @@ const loading = ref(false)
 const loadError = ref('')
 useListState('notice', { pageNum })
 
-async function load() {
-  loading.value = true
+let version = 0
+async function load(background = false) {
+  const request = ++version
+  if (background !== true) loading.value = true
   loadError.value = ''
   try {
-    const res = await listNotice({ keyword: keyword || undefined, pageNum: pageNum.value, pageSize: 10 })
+    const res = await listNotice({ keyword: keyword.value || undefined, pageNum: pageNum.value, pageSize: 10 }, { silent: background === true })
+    if (request !== version) return
     list.value = res.list
     total.value = res.total
   } catch (error) {
+    if (request !== version || background === true) return
     loadError.value = error.message || '内容加载失败，请重试'
   } finally {
-    loading.value = false
+    if (request === version) loading.value = false
   }
 }
 
 onMounted(load)
+watch(keyword, () => { pageNum.value = 1; load() })
+useVisibleRefresh(() => !loading.value && !loadError.value && load(true))
 </script>
 
 <style scoped>

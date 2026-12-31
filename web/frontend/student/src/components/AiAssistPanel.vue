@@ -28,6 +28,9 @@
         </div>
 
         <div v-if="draft" class="ai-result">
+          <p role="status" class="ai-sub">{{ draft.needsReview
+            ? '生成内容包含未提供的安排，已保留原始信息。请核对后再填入。'
+            : '草稿仅供参考。请核对时间、地点、费用及参与要求。' }}</p>
           <div class="ai-result-title"><b>标题：</b>{{ draft.title || '（未生成标题）' }}</div>
           <div class="ai-result-content">{{ draft.content }}</div>
           <div v-if="draft.tags && draft.tags.length" class="ai-tags">

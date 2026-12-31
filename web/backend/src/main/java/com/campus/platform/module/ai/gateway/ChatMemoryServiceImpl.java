@@ -6,6 +6,7 @@ import jakarta.annotation.Resource;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.module.ai.entity.AiMessage;
 import com.campus.platform.module.ai.mapper.AiMessageMapper;
+import com.campus.platform.module.ai.mapper.AiSessionMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,8 @@ public class ChatMemoryServiceImpl implements IChatMemoryService {
 
     @Resource
     private AiMessageMapper aiMessageMapper;
+    @Resource
+    private AiSessionMapper aiSessionMapper;
 
     /** 保存一条消息 */
     @Override
@@ -31,6 +34,11 @@ public class ChatMemoryServiceImpl implements IChatMemoryService {
         msg.setContent(content);
         msg.setTokens(tokens);
         aiMessageMapper.insert(msg);
+        if ("user".equals(role) && content != null && !content.isBlank()) {
+            String question = content.strip().replaceAll("\\s+", " ");
+            int end = question.offsetByCodePoints(0, Math.min(32, question.codePointCount(0, question.length())));
+            aiSessionMapper.titleFromFirstQuestion(sessionId, msg.getId(), question.substring(0, end));
+        }
         return msg.getId();
     }
 

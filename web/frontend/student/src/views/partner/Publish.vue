@@ -60,6 +60,7 @@
 </template>
 
 <script setup>
+import { publicationMessage } from '../../utils/publication.mjs'
 import { reactive, ref } from 'vue'
 import StudyPage from '../ai/StudyPage.vue'
 import { useRouter } from 'vue-router'
@@ -79,14 +80,14 @@ async function submit() {
   }
   submitting.value = true
   try {
-    await publishPartner({
+    const published = await publishPartner({
       subject: form.subject.trim(),
       goal: form.goal.trim(),
       schedule: form.schedule.trim(),
       intro: form.intro.trim(),
       contact: form.contact.trim()
     })
-    ElMessage.success('已提交，待管理员审核')
+    ElMessage.success(publicationMessage(published))
     router.push('/partner')
   } finally {
     submitting.value = false

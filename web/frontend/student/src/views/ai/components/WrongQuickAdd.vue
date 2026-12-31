@@ -30,6 +30,10 @@
           <span v-if="ocrState === 'running'" class="hint">正在识别题目文字（首次加载模型较慢）…</span>
           <span v-else-if="ocrState === 'failed'" class="hint warn">图片识别失败，可手动输入题目</span>
         </div>
+        <div v-if="form.questionImage && ocrState === 'idle'" class="hint">
+          请核对原图中的指数、分数及符号。
+          <el-button v-if="powerSuggestion(form.question)" type="primary" link @click="form.question = powerSuggestion(form.question)">将疑似平方项改为上标 ²</el-button>
+        </div>
         <img v-if="form.questionImage" :src="form.questionImage" class="q-img" alt="题目图片" decoding="async" />
       </el-form-item>
       <el-form-item label="学科">
@@ -95,7 +99,7 @@ import { computed, reactive, ref, watch } from 'vue'
 import { createWrong, analyzeWrong } from '../../../api/wrong'
 import { MAX_IMAGE_BYTES } from '../../../utils/imageUpload.mjs'
 import { uploadImage } from '../../../api/user'
-import { ERROR_REASONS, QUESTION_TYPES, DIFFICULTIES } from '../../../utils/wrongbook'
+import { cleanOcr, powerSuggestion, ERROR_REASONS, QUESTION_TYPES, DIFFICULTIES } from '../../../utils/wrongbook'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -173,7 +177,7 @@ async function onFileChange(e) {
   try {
     // tesseract.js 体积较大，首次 OCR 时才加载，避免进入首屏主包
     const { ocrImage } = await import('../../../utils/ocr')
-    const text = await ocrImage(file)
+    const text = cleanOcr(await ocrImage(file))
     if (text) {
       if (!form.question.trim()) {
         form.question = text

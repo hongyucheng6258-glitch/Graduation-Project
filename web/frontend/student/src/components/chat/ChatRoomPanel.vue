@@ -78,6 +78,7 @@ const router = useRouter(), chatStore = useChatStore(), userStore = useUserStore
 const props = defineProps({ conversationId: { type: Number, required: true } })
 const id = props.conversationId
 let active = true
+let leaving = false
 const conversation = ref(null), loading = ref(false), historyLoading = ref(false), scroller = ref(null), notFound = ref('')
 const state = reactive({ missing: true, title: '', description: '', retryable: false })
 const messages = computed(() => {
@@ -125,9 +126,9 @@ async function loadMembers() {
   if (membersLoading.value) return
   membersLoading.value = true
   try {
-    members.value = await listGroupMembers(id)
+    members.value = await listGroupMembers(id, { silent: true })
   } catch (error) {
-    ElMessage.error(error.message || '群成员加载失败')
+    if (active && !leaving) ElMessage.error(error.message || '群成员加载失败')
   } finally {
     membersLoading.value = false
   }
@@ -150,9 +151,17 @@ async function command(value) {
       await chatStore.loadConversations()
     } else if (value === 'leave') {
       await ElMessageBox.confirm('退出后将无法查看此群消息。群主退出后由下一位成员接任。', '退出群聊', { type: 'warning' })
-      await leaveGroup(id)
+      leaving = true
+      try {
+        await leaveGroup(id)
+      } catch (error) {
+        leaving = false
+        throw error
+      }
       delete chatStore.messagesByConversation[id]
-      await router.push('/chat')
+      await router.replace('/chat')
+      ElMessage.success('已退出群聊')
+      await chatStore.loadConversations()
     } else if (value === 'hide') {
       await hideConversation(id)
       await router.push('/chat')
@@ -222,11 +231,14 @@ function report(message) {
   })
 }
 watch(() => chatStore.conversationRevision, async () => {
+  if (!active || leaving) return
   try {
-    conversation.value = await getConversation(id)
-    if (active && group.value) await loadMembers()
+    const data = await getConversation(id, { silent: true })
+    if (!active || leaving) return
+    conversation.value = data
+    if (group.value) await loadMembers()
   } catch (error) {
-    if (!active) return
+    if (!active || leaving) return
     if (error.code === 403 || error.code === 404) {
       delete chatStore.messagesByConversation[id]
       await router.replace('/chat')
@@ -257,7 +269,9 @@ async function open() {
     if (!active) return
     // 会话被删除/隐藏时留在原地给一个明确空态，不再弹提示 + 跳走（那会连弹两次同样的提示）
     conversation.value = null
-    Object.assign(state, detailState(error, '会话不存在', '它可能已被隐藏或删除，或者链接不完整。'))
+    Object.assign(state, Number(error.code) === 403
+      ? { missing: true, title: '无法访问该会话', description: '你已不在这个群聊中，重新加入后可查看新消息。', retryable: false }
+      : detailState(error, '会话不存在', '它可能已被隐藏或删除，或者链接不完整。'))
     notFound.value = state.description
   } finally { loading.value = false }
 }

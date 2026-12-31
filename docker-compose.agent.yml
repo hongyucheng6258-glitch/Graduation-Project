@@ -41,6 +41,7 @@ services:
       - ./web/backend/src/main/resources/db/2026-12-07-faq.sql:/migrations/22-faq.sql:ro
       - ./web/backend/src/main/resources/db/2026-12-07-faq-seed.sql:/migrations/23-faq-seed.sql:ro
       - ./web/backend/src/main/resources/db/2026-12-21-perf-indexes.sql:/migrations/24-perf-indexes.sql:ro
+      - ./web/backend/src/main/resources/db/2026-12-31-repair-campus-copy.sql:/migrations/25-repair-campus-copy.sql:ro
       - ./docker/mysql/run-migrations.sh:/usr/local/bin/campus-migrate:ro
     command: ["/bin/sh", "/usr/local/bin/campus-migrate"]
 

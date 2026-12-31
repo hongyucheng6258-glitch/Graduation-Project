@@ -15,10 +15,13 @@ const SHOT_DIR = process.env.E2E_SHOT_DIR || path.join(os.tmpdir(), 'ai-campus-e
 // 测试账号；管理员密码从本机环境变量读取，不写入仓库。
 const TEST_PASSWORD = process.env.E2E_TEST_PASSWORD;
 if (!TEST_PASSWORD) throw new Error('Set E2E_TEST_PASSWORD to the password used by the seeded browser-test accounts.');
+// Run against an isolated stack with earlier acceptance data without reusing its credentials.
+const runId = process.env.E2E_RUN_ID || '';
+if (!/^\d{0,6}$/.test(runId)) throw new Error('E2E_RUN_ID must contain at most six digits.');
 const TEST_ACCOUNTS = {
-  seller: { studentNo: 'E2E_2201', password: TEST_PASSWORD, nickname: 'E2E卖家' },
-  buyer:  { studentNo: 'E2E_2202', password: TEST_PASSWORD, nickname: 'E2E买家' },
-  third:  { studentNo: 'E2E_2203', password: TEST_PASSWORD, nickname: 'E2E第三方' },
+  seller: { studentNo: 'E2E_2201' + runId, password: TEST_PASSWORD, nickname: 'E2E卖家' },
+  buyer:  { studentNo: 'E2E_2202' + runId, password: TEST_PASSWORD, nickname: 'E2E买家' },
+  third:  { studentNo: 'E2E_2203' + runId, password: TEST_PASSWORD, nickname: 'E2E第三方' },
 };
 const ADMIN = {
   username: process.env.E2E_ADMIN_USERNAME || 'admin',

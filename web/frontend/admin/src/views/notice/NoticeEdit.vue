@@ -170,7 +170,7 @@ async function save(andPublish) {
     }
     if (andPublish) {
       await publishNotice(noticeId)
-      ElMessage.success('已发布，三端即时可见')
+      ElMessage.success('公告已发布，学生端可查看')
     } else {
       ElMessage.success('草稿已保存')
     }

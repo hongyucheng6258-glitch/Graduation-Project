@@ -41,8 +41,9 @@
       </template>
     </el-table-column>
   </RecordTable>
-  <el-pagination class="admin-list-pagination" v-model:current-page="pageNum" :total="total" :page-size="10"
-                 layout="total, prev, pager, next" @current-change="load" />
+  <p class="section-sub" role="status">本页显示 {{ filtered.length }} / {{ list.length }} 条，全部账号共 {{ total }} 条</p>
+  <el-pagination v-if="total > 10" class="admin-list-pagination" v-model:current-page="pageNum" :total="total" :page-size="10"
+                 layout="prev, pager, next" @current-change="load" />
 
   </section>
   <el-dialog class="account-edit-dialog" v-model="editVisible" :title="editForm.id ? '编辑管理员' : '新建管理员'" width="min(440px, calc(100vw - 32px))">

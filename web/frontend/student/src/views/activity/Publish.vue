@@ -48,6 +48,7 @@
 </template>
 
 <script setup>
+import { publicationMessage } from '../../utils/publication.mjs'
 import PlaceInput from '../../components/PlaceInput.vue'
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import CampusPublishDesk from '../../components/CampusPublishDesk.vue'
@@ -148,15 +149,15 @@ async function submit() {
       return
     }
     if (currentEdit) {
-      await updateActivity(currentEdit, { ...form })
+      const updated = await updateActivity(currentEdit, { ...form })
       if (version !== loadVersion) return
-      ElMessage.success('已保存，重新进入审核')
+      ElMessage.success(publicationMessage(updated, true))
     } else {
-      await publishActivity({ ...form })
+      const published = await publishActivity({ ...form })
       if (version !== loadVersion) return
-      ElMessage.success('已提交，待管理员审核')
+      ElMessage.success(publicationMessage(published))
     }
-    router.push('/activity/my-signup')
+    router.push({ name: 'MySignup', query: { tab: 'published' } })
   } catch (e) {
     if (currentDraft && version === loadVersion) ElMessage.error(e.message || '活动提交失败')
   } finally {

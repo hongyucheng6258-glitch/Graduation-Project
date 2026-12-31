@@ -18,7 +18,8 @@
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from 'vue'
+import { useVisibleRefresh } from '../../utils/publication.mjs'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { noticeDetail } from '../../api/notice'
 import { formatTime } from '../../utils/date'
@@ -32,21 +33,27 @@ const loading = ref(false)
 const loadError = ref('')
 const state = reactive({ missing: true, title: '', description: '', retryable: false })
 
-async function load() {
-  loading.value = true
+let version = 0
+async function load(background = false) {
+  const request = ++version
+  if (background !== true) loading.value = true
   loadError.value = ''
   try {
-    notice.value = await noticeDetail(Number(route.params.id), { silent: true })
+    const data = await noticeDetail(Number(route.params.id), { silent: true })
+    if (request === version) notice.value = data
   } catch (error) {
+    if (request !== version || (background === true && Number(error.code) !== 404)) return
     notice.value = null
     Object.assign(state, detailState(error, '公告不存在或未发布', '它可能已被撤下，或者链接不完整。'))
     loadError.value = state.description
   } finally {
-    loading.value = false
+    if (request === version) loading.value = false
   }
 }
 
 onMounted(load)
+watch(() => route.params.id, () => load())
+useVisibleRefresh(() => !loading.value && notice.value && load(true))
 </script>
 
 <style scoped>

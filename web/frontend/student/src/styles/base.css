@@ -230,3 +230,7 @@ html { scroll-padding-top: calc(var(--campus-header-height) + 12px); }
 @media(max-width:369px) {
   :root { --campus-width: calc(100% - 24px); }
 }
+
+/* Long equations scroll inside a chat bubble or a study dialog. */
+.katex-display, .katex-block { max-width: 100%; overflow-x: auto; overflow-y: hidden; padding-block: .2em; }
+.md-body .katex, .ai-box .katex { font-size: 1.08em; }

@@ -85,6 +85,9 @@ class AdminExportServiceImplTest {
                 .contains("filename*=UTF-8''");
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()))) {
             Sheet sheet = workbook.getSheet("报名名单");
+            assertThat(sheet.getColumnWidth(2)).isGreaterThanOrEqualTo(18 * 256);
+            assertThat(sheet.getColumnWidth(4)).isGreaterThanOrEqualTo(32 * 256);
+            assertThat(sheet.getColumnWidth(6)).isGreaterThanOrEqualTo(21 * 256);
             assertThat(sheet).isNotNull();
             Row header = sheet.getRow(0);
             assertThat(header.getCell(0).getStringCellValue()).isEqualTo("序号");
@@ -124,6 +127,8 @@ class AdminExportServiceImplTest {
 
         try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(response.getContentAsByteArray()))) {
             Sheet sheet = workbook.getSheet("签到名单");
+            assertThat(sheet.getColumnWidth(2)).isGreaterThanOrEqualTo(18 * 256);
+            assertThat(sheet.getColumnWidth(3)).isGreaterThanOrEqualTo(21 * 256);
             assertThat(sheet.getRow(0).getCell(0).getStringCellValue()).isEqualTo("序号");
             assertThat(sheet.getRow(0).getCell(3).getStringCellValue()).isEqualTo("签到时间");
             Row row = sheet.getRow(1);

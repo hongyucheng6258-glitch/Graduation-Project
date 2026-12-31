@@ -97,12 +97,12 @@
             <div v-else-if="room.status === 'FINISHED' && !room.strokes?.length" class="canvas-empty-hint">
               <img src="./sketch.svg" alt="" />
               <b>本局结束，辛苦各位画手！</b>
-              <small>回到大厅，在校园画廊查看已保存的画作。</small>
+              <small>{{ room.privateRoom ? '私密房画作仅供自己保存，不展示在公共画廊。' : '回到大厅，在校园画廊查看已保存的画作。' }}</small>
             </div>
           </div>
           <div class="board-footer">
             <span v-if="room.status === 'PLAYING'">{{ room.isDrawer ? '请用画笔表达，别写答案。' : '在「猜词」里发送答案。' }}</span>
-            <span v-else>{{ room.status === 'FINISHED' ? '保存画作后可在大厅查看。' : '每人轮流作画，猜对一起得分。' }}</span>
+            <span v-else>{{ room.status === 'FINISHED' ? (room.privateRoom ? '私密房画作不会公开。' : '保存画作后可在大厅查看。') : '每人轮流作画，猜对一起得分。' }}</span>
             <button v-if="room.status === 'PLAYING'" type="button" @click="copyRoomCode">房间码 {{ room.roomCode }} <el-icon><CopyDocument /></el-icon></button>
             <span v-else-if="room.roundsPerPlayer">每人 {{ room.roundsPerPlayer }} 轮</span>
           </div>
@@ -163,6 +163,7 @@
 </template>
 
 <script setup>
+import { savedDrawingMessage } from '../../utils/publication.mjs'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { Back, CopyDocument, EditPen, Timer } from '@element-plus/icons-vue'
@@ -497,7 +498,14 @@ async function saveSnapshot(roundId) {
     await uploadDrawGuessSnapshot(room.value.id, roundId, file)
     savedRoundIds.value = new Set([...savedRoundIds.value, String(roundId)])
     pendingCompletedArtworks.value = pendingCompletedArtworks.value.filter(item => String(item.roundId) !== String(roundId))
-    ElMessage.success('作品已保存到校园画廊。')
+    if (room.value.privateRoom) {
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(file)
+      link.download = file.name
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    }
+    ElMessage.success(savedDrawingMessage(room.value.privateRoom))
   } catch (error) {
     ElMessage.error(error.message || '作品保存失败。')
   } finally {

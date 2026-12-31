@@ -295,6 +295,13 @@ const searchRoutes = {
   lost: '/lostfound',
   post: '/social'
 }
+watch([() => route.path, () => route.query.q], ([path, q]) => {
+  const match = Object.entries(searchRoutes).find(([, value]) => value === path)
+  if (match) {
+    searchType.value = match[0]
+    keyword.value = String(q || '').trim()
+  }
+}, { immediate: true })
 const searchLabels = {
   all: '校园内容',
   activity: '校园活动',

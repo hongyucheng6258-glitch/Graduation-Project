@@ -10,11 +10,11 @@ async function run(browser, request) {
   // 1. 注册新测试账号 E2E_2201（如果已存在则忽略）
   let reg1 = await h.apiRegisterStudent(request, h.TEST_ACCOUNTS.seller.studentNo, h.TEST_ACCOUNTS.seller.password, h.TEST_ACCOUNTS.seller.nickname);
   if (reg1.code === 200) {
-    h.record(C, '注册 E2E_2201', 'PASS', '新账号注册成功');
+    h.record(C, '注册 ' + h.TEST_ACCOUNTS.seller.studentNo, 'PASS', '新账号注册成功');
   } else if (reg1.message && /已存在|已注册|duplicate|学号/.test(reg1.message)) {
-    h.record(C, '注册 E2E_2201', 'PASS', '账号已存在（幂等）');
+    h.record(C, '注册 ' + h.TEST_ACCOUNTS.seller.studentNo, 'PASS', '账号已存在（幂等）');
   } else {
-    h.record(C, '注册 E2E_2201', 'FAIL', `code=${reg1.code} msg=${reg1.message}`);
+    h.record(C, '注册 ' + h.TEST_ACCOUNTS.seller.studentNo, 'FAIL', `code=${reg1.code} msg=${reg1.message}`);
   }
 
   // 注册 E2E_2202, E2E_2203
@@ -31,9 +31,9 @@ async function run(browser, request) {
   let sellerLogin;
   try {
     sellerLogin = await h.apiLoginStudent(request, h.TEST_ACCOUNTS.seller.studentNo, h.TEST_ACCOUNTS.seller.password);
-    h.record(C, 'API 登录 E2E_2201', 'PASS', `user id=${sellerLogin.userInfo.id}`);
+    h.record(C, 'API 登录 ' + h.TEST_ACCOUNTS.seller.studentNo, 'PASS', `user id=${sellerLogin.userInfo.id}`);
   } catch (e) {
-    h.record(C, 'API 登录 E2E_2201', 'FAIL', e.message);
+    h.record(C, 'API 登录 ' + h.TEST_ACCOUNTS.seller.studentNo, 'FAIL', e.message);
   }
 
   // 错误密码登录应失败

@@ -1,6 +1,8 @@
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 // —— 梧桐校园设计系统：在 element-plus 之后引入，确保主题覆盖生效 ——
+import 'highlight.js/styles/github.css'
+import 'katex/dist/katex.min.css'
 import './styles/tokens.css'
 import './styles/base.css'
 import './styles/element-theme.css'

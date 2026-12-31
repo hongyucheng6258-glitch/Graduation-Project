@@ -44,6 +44,10 @@ function adminSearch(browser, width) {
     const id = new URL(await result.getAttribute('href'), admin).searchParams.get('record')
     await result.click()
     await page.waitForURL(/\/admin\/audit\/post/)
+    const detail = page.getByRole('dialog', { name: '审核详情' })
+    await detail.locator('.meta').filter({ hasText: new RegExp(`#${id}\\b`) }).waitFor()
+    await detail.locator('.el-drawer__close-btn').click()
+    await detail.waitFor({ state: 'hidden' })
     await page.getByRole('navigation', { name: '面包屑' }).getByRole('link', { name: '全局搜索', exact: true }).click()
     await page.waitForURL(/\/admin\/search/)
     await group.getByText('第 2 页', { exact: true }).waitFor()
@@ -125,7 +129,8 @@ function timelineImages(browser) {
     const legacy = await (await context.request.get(student + '/api/post/list?pageSize=10&compactImages=false')).text()
     const compact = await (await context.request.get(student + '/api/post/list?pageSize=10&compactImages=true')).text()
     assert.ok(compact.length < legacy.length * 0.2, '列表仍携带完整图片')
-    const post = JSON.parse(compact).data.list.find(row => row.imageList.some(url => url.startsWith('/api/post/')))
+    const posts = JSON.parse(compact).data.list
+    const post = posts.find(row => row.imageList.some(url => url.startsWith('/api/post/')))
     assert.ok(post, '缺少带图片的演示动态')
     const index = post.imageList.findIndex(url => url.startsWith('/api/post/'))
     const image = await context.request.get(student + post.imageList[index])
@@ -133,9 +138,12 @@ function timelineImages(browser) {
     const original = JSON.parse(legacy).data.list.find(row => row.id === post.id).imageList[index]
     assert.deepEqual(await image.body(), Buffer.from(original.split(',')[1], 'base64'))
     await page.goto(student + '/social')
-    await page.waitForFunction(() => [...document.querySelectorAll('.post-card img')].some(
-      img => img.complete && img.naturalWidth > 0 && img.getAttribute('src')?.startsWith('/api/post/')
-    ))
+    // Newer uploads can push the legacy photo below the fold. Its image is mounted on intersection.
+    const target = page.locator('.post-card').nth(posts.indexOf(post)).locator('.post-img').nth(index)
+    await target.scrollIntoViewIfNeeded()
+    await page.waitForFunction(src => [...document.querySelectorAll('.post-card img')].some(
+      img => img.complete && img.naturalWidth > 0 && img.getAttribute('src') === src
+    ), post.imageList[index])
     console.log('PASS 动态按需加载图片，原图字节一致')
   })
 }

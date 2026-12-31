@@ -1,8 +1,8 @@
 import request from './request'
 
 /** 公告与首页聚合 API */
-export function listNotice(params) {
-  return request.get('/notice/list', { params })
+export function listNotice(params, config = {}) {
+  return request.get('/notice/list', { ...config, params })
 }
 
 export function noticeDetail(id, config) {

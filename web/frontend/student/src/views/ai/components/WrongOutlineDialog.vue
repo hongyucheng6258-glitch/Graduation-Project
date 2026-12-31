@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="AI 生成复习提纲" width="680px" class="wrong-ui-dialog" append-to-body>
+  <el-dialog v-model="visible" :title="autoMode === 'all' ? '薄弱点报告' : '复习提纲'" width="680px" class="wrong-ui-dialog" append-to-body>
     <!-- 三种生成方式 -->
     <div v-if="!loading && !error && !result" class="modes">
       <button
@@ -65,7 +65,7 @@ import StudyProgress from './StudyProgress.vue'
 import { computed, ref, watch } from 'vue'
 import { generateOutline } from '../../../api/ai'
 import { renderMarkdown } from '../../../utils/markdown'
-import { aiErrorInfo } from '../../../utils/wrongbook'
+import { aiErrorInfo, outlineText } from '../../../utils/wrongbook'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
@@ -107,11 +107,12 @@ async function run(payload) {
   result.value = ''
   try {
     const res = await generateOutline(payload)
-    if (typeof res?.answer !== 'string' || !res.answer.trim()) {
+    const text = outlineText(res)
+    if (!text) {
       error.value = aiErrorInfo({ code: 1006, message: '没有收到复习提纲，请稍后重试。' })
       return
     }
-    result.value = res.answer
+    result.value = text
   } catch (err) {
     error.value = aiErrorInfo(err)
   } finally {

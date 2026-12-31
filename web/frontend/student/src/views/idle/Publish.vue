@@ -1,6 +1,6 @@
 <template>
   <CampusPublishDesk :title="editId ? '编辑闲置' : '发布闲置'" kind="idle" :form="form" :ready="!draftBlocked">
-    <el-alert v-if="!draftId" type="info" :closable="false" title="管理员审核通过后，其他同学就能看到了。" style="margin-bottom: 16px" />
+    <el-alert v-if="!draftId" type="info" :closable="false" title="审核通过后，其他同学就能看到了。" style="margin-bottom: 16px" />
     <el-alert v-if="draftId && draftNotice" :type="draftBlocked ? 'warning' : 'info'" :closable="false"
       :title="draftNotice" style="margin-bottom: 16px" />
     <RouterLink v-if="draftId && draftBlocked" to="/ai/chat">返回校园向导</RouterLink>
@@ -62,6 +62,7 @@
 </template>
 
 <script setup>
+import { publicationMessage } from '../../utils/publication.mjs'
 import { reactive, ref, onMounted } from 'vue'
 import CampusPublishDesk from '../../components/CampusPublishDesk.vue'
 import { useRouter, useRoute } from 'vue-router'
@@ -156,15 +157,15 @@ async function submit() {
   submitting.value = true
   try {
     if (editId) {
-      await updateIdle(editId, form)
-      ElMessage.success('已保存，重新进入审核')
+      const updated = await updateIdle(editId, form)
+      ElMessage.success(publicationMessage(updated, true))
     } else if (draftId) {
       const { images, ...fields } = form
       await confirmIdleDraft(draftId, { ...fields, imageIds: images.map(url => imageIds.get(url)) })
       ElMessage.success('已提交，可在我的闲置查看审核进度')
     } else {
-      await publishIdle(form)
-      ElMessage.success('已提交，待管理员审核')
+      const published = await publishIdle(form)
+      ElMessage.success(publicationMessage(published))
     }
     router.push('/profile')
   } catch (e) {

@@ -10,7 +10,7 @@
 
       <div class="event-detail-layout detail-sheet">
         <div class="detail-cover gallery">
-          <el-image v-if="detailImages.length" :src="detailImages[0]" fit="cover" class="detail-cover-img"
+          <el-image v-if="detailImages.length" :src="detailImages[0]" fit="contain" class="detail-cover-img"
             :alt="act.title" :preview-src-list="detailImages" preview-teleported />
           <WtEventArt v-else :item="act" large aria-hidden="true" />
           <span v-if="detailImages.length" class="gallery-label">{{ detailImages.length > 1 ? `共 ${detailImages.length} 张` : '查看原图' }}</span>
@@ -220,7 +220,8 @@ import PlaceLink from '../../components/PlaceLink.vue'
 import SigninScanner from './components/SigninScanner.vue'
 import CampusIcon from '../../components/wt/CampusIcon.vue'
 import WtAvatar from '../../components/wt/WtAvatar.vue'
-import { computed, onMounted, reactive, ref } from 'vue'
+import { scheduleTransition } from '../../../../shared/activity-time.mjs'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import QRCode from 'qrcode'
 import dayjs from 'dayjs'
 import WtEventArt from '../../components/wt/WtEventArt.vue'
@@ -446,12 +447,17 @@ async function doReport() {
   reportVisible.value = false
 }
 
+watch(act, (item, _, cleanup) => {
+  if (item) cleanup(scheduleTransition([item], load))
+})
 onMounted(load)
 </script>
 
 <style scoped src="../../styles/campus-detail.css"></style>
 
 <style scoped>
+.detail-cover .detail-cover-img { bottom: 42px; height: calc(100% - 42px); }
+.detail-cover .gallery-label { bottom: 7px; }
 .event-end { margin-inline-start: 5px; }
 .event-description h2 { margin: 0 0 6px; font-size: 16px; }
 .event-ticket { padding-top: 18px; border-top: 1px dashed var(--line-strong); }

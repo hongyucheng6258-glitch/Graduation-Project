@@ -98,6 +98,7 @@
 </template>
 
 <script setup>
+import { useVisibleRefresh } from '../../utils/publication.mjs'
 import { onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import EmptyBox from '../../components/EmptyBox.vue'
@@ -127,25 +128,31 @@ const memberTotal = ref(0)
 const memberPage = ref(1)
 const memberPageSize = 10
 
-async function loadSignups() {
-  loading.value = true
+let versionSignups = 0
+async function loadSignups(background = false) {
+  const request = ++versionSignups
+  if (background !== true) loading.value = true
   try {
-    const res = await mySignups({ pageNum: signupPage.value, pageSize: 10 })
+    const res = await mySignups({ pageNum: signupPage.value, pageSize: 10 }, { silent: background === true })
+    if (request !== versionSignups) return
     signups.value = res.list
     signupTotal.value = res.total
   } finally {
-    loading.value = false
+    if (background !== true) loading.value = false
   }
 }
 
-async function loadPublished() {
-  loading.value = true
+let versionPublished = 0
+async function loadPublished(background = false) {
+  const request = ++versionPublished
+  if (background !== true) loading.value = true
   try {
-    const res = await myActivities({ pageNum: pubPage.value, pageSize: 10 })
+    const res = await myActivities({ pageNum: pubPage.value, pageSize: 10 }, { silent: background === true })
+    if (request !== versionPublished) return
     published.value = res.list
     pubTotal.value = res.total
   } finally {
-    loading.value = false
+    if (background !== true) loading.value = false
   }
 }
 
@@ -187,10 +194,13 @@ async function handleMember(row, approve) {
   }
 }
 
-onMounted(() => {
-  loadSignups()
-  loadPublished()
-})
+function refreshTab(background = false) {
+  if (tab.value === 'published') return loadPublished(background)
+  if (tab.value === 'signup') return loadSignups(background)
+}
+onMounted(() => refreshTab())
+watch(tab, () => refreshTab())
+useVisibleRefresh(() => !memberDialog.value && !loading.value && refreshTab(true))
 </script>
 
 <style scoped src="../../styles/records.css" />

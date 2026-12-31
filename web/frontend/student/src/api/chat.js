@@ -14,7 +14,7 @@ export const unblockChatUser = (userId) => request.delete(`/chat/block/${userId}
 export const reportChatMessage = (id, data) => request.post(`/chat/messages/${id}/report`, data)
 
 export const createGroup = (data) => request.post('/chat/groups', data)
-export const listGroupMembers = (id) => request.get(`/chat/groups/${id}/members`)
+export const listGroupMembers = (id, config = {}) => request.get(`/chat/groups/${id}/members`, config)
 export const searchChatUsers = (keyword) => request.get('/chat/users', { params: { keyword } })
 
 export const listGroupInvitations = () => request.get('/chat/group-invitations')

@@ -118,7 +118,8 @@ async function apply() {
 }
 
 async function query() {
-  if (busy.value || !receipt.value) return
+  if (busy.value) return
+  if (!receipt.value) return ElMessage.warning('请输入申请回执')
   busy.value = true
   try {
     result.value = await recoveryStatus(receipt.value)

@@ -58,7 +58,7 @@
       <h2>AI 参考回答</h2>
       <p>想先看看解题思路？重要结论请向老师核实。</p>
       <el-button type="primary" plain :loading="aiLoading" @click="askAi">{{ aiText ? '重新生成' : '让 AI 参考回答' }}</el-button>
-      <div v-if="aiText" class="ai-box" aria-live="polite">{{ aiText }}</div>
+      <div v-if="aiText" class="ai-box md-body" aria-live="polite" v-html="renderMarkdown(aiText)" />
     </template>
   </StudyPage>
 </template>
@@ -66,6 +66,7 @@
 <script setup>
 import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { renderMarkdown } from '../../utils/markdown'
 import { questionDetail, answerQuestion, acceptAnswer, aiAnswer } from '../../api/qa'
 import { isLoggedIn } from '../../utils/auth'
 import { formatTime } from '../../utils/date'

@@ -114,6 +114,7 @@
 <script setup>
 import RecordTable from '../../components/wt/RecordTable.vue'
 import { useAdminStore } from '../../store/admin'
+import { scheduleTransition } from '../../../../shared/activity-time.mjs'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import WtPageHeader from '../../components/wt/WtPageHeader.vue'
@@ -194,7 +195,7 @@ const titleOf = (row) => {
   return row.title || row.content || ''
 }
 const statusText = (row) => {
-  if (type.value === 'activity') return ['报名中', '已报满', '已结束', '已下架'][row.status] ?? ''
+  if (type.value === 'activity') return row.displayStatusText ?? ['报名中', '已满员', '已结束', '已下架'][row.status] ?? ''
   if (type.value === 'idle') return ['在架', '已预约', '已完成', '已下架'][row.status] ?? ''
   if (type.value === 'partner') return ['匹配中', '已找到', '', '', '', '', '', '', '', '已下架'][row.status] ?? ''
   if (type.value === 'qa') return QA_STATUS[row.status] ?? ''
@@ -254,6 +255,9 @@ async function openReport(row) {
 watch([() => route.query.type, record], ([value]) => {
   type.value = readType(value)
   resetType()
+})
+watch(list, (items, _, cleanup) => {
+  if (type.value === 'activity') cleanup(scheduleTransition(items, load))
 })
 watch([type, pageNum, record], load, { immediate: true })
 </script>

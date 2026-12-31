@@ -81,13 +81,58 @@ export function aiErrorInfo(err) {
 }
 
 /** 格式化下次复习时间（null → 尽快） */
-export function formatDue(time) {
+export function formatDue(time, now = new Date()) {
   if (!time) return '尽快复习'
-  const diff = new Date(time).getTime() - Date.now()
-  const days = Math.ceil(diff / 86400000)
+  // 数据库存储北京时间的 LocalDateTime，按自然日而非剩余 24 小时分组。
+  const day = d => Math.floor((d.getTime() + 8 * 3600000) / 86400000)
+  const local = String(time).replace(' ', 'T')
+  const date = new Date(/^\d{4}-\d\d-\d\dT[\d:.]+$/.test(local) ? local + '+08:00' : time)
+  const days = day(date) - day(now)
+  if (!Number.isFinite(days)) return '尽快复习'
   if (days <= 0) return '今天复习'
   if (days === 1) return '明天复习'
-  return `${days} 天后复习`
+  return days + ' 天后复习'
+}
+
+export function outlineText(value) {
+  const text = typeof value === 'string' ? value : value?.answer
+  return typeof text === 'string' ? text.trim() : ''
+}
+
+export function cleanOcr(text) {
+  return (text || '').replace(/(\p{Script=Han})[ \t]+(?=\p{Script=Han})/gu, '$1').trim()
+}
+
+export function powerSuggestion(text) {
+  const fixed = text.replace(/([xyz])\s*2(?=\s*[+−\-])/gi, '$1²')
+  return fixed === text ? '' : fixed
+}
+
+// 只解析完整数值和有明确结论的末句。分数交叉相乘，避免浮点舍入和执行任意表达式。
+function numericConclusion(text) {
+  const raw = text.replaceAll('−', '-').replaceAll('－','-').replace(/[。.]$/, '')
+    .replace(/\$/g, '').replace(/\\(?:d|t)?frac\{(-?\d+)\}\{(\d+)\}/g, '$1/$2')
+  const last = raw.split(/(?:最[大小]值|答案|结果|结论)\s*(?:为|是|=|：|:)/).at(-1).trim()
+  const match = /^([+-]?\d{1,40})(?:\.(\d{1,40})|\s*\/\s*(\d{1,40}))?$/.exec(last)
+  if (!match) return null
+  const [, integer, decimal = '', denominator] = match
+  const divisor = denominator ? BigInt(denominator) : 10n ** BigInt(decimal.length)
+  return divisor === 0n ? null : [BigInt(integer + decimal), divisor]
+}
+
+/** true/false 仅判断可核验的结果，null 表示需要学生对照解析。 */
+export function gradePractice(input, answer, choice) {
+  const expected = String(answer ?? '').trim()
+  const actual = input.trim()
+  if (!expected || !actual) return null
+  if (choice) {
+    const key = text => text.match(/^([A-H])(?:$|[.、:：)）])/i)?.[1].toUpperCase()
+    return key(actual) && key(expected) ? key(actual) === key(expected) : actual === expected
+  }
+  const a = numericConclusion(actual)
+  const b = numericConclusion(expected)
+  if (a && b) return a[0] * b[1] === b[0] * a[1]
+  return actual === expected ? true : null
 }
 
 /** 难度 → 排序权重（卡片徽标） */

@@ -154,6 +154,7 @@
 </template>
 
 <script setup>
+import { publicationMessage } from '../../utils/publication.mjs'
 import { campusAvatar } from '../../utils/campusAvatar.mjs'
 import { useListState } from '../../utils/list-state'
 import { computed, nextTick, ref, watch } from 'vue'
@@ -298,11 +299,15 @@ async function publish() {
   }
   publishing.value = true
   try {
-    await publishPost({ content: newPost.value, images: newImages.value })
-    ElMessage.success('已提交，待管理员审核后公开')
+    const published = await publishPost({ content: newPost.value, images: newImages.value })
+    ElMessage.success(publicationMessage(published))
     newPost.value = ''
     newImages.value = []
     composerOpen.value = false
+    if (published?.auditStatus === 1) {
+      pageNum.value = 1
+      await load()
+    }
   } finally {
     publishing.value = false
   }

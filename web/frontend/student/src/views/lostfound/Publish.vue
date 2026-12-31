@@ -1,6 +1,6 @@
 <template>
   <CampusPublishDesk :title="editId ? '编辑信息' : '发布招领'" kind="lostfound" :form="form">
-    <el-alert type="info" :closable="false" title="管理员审核通过后，其他同学就能看到了。" style="margin-bottom: 16px" />
+    <el-alert type="info" :closable="false" title="审核通过后，其他同学就能看到了。" style="margin-bottom: 16px" />
     <el-form :model="form" label-position="top">
       <el-form-item label="类型" required>
         <el-radio-group v-model="form.type">
@@ -70,6 +70,7 @@
 </template>
 
 <script setup>
+import { publicationMessage } from '../../utils/publication.mjs'
 import { pictureId } from '../../../../shared/image.mjs'
 import PlaceInput from '../../components/PlaceInput.vue'
 import { reactive, ref, onMounted } from 'vue'
@@ -139,11 +140,11 @@ async function submit() {
   submitting.value = true
   try {
     if (editId) {
-      await updateLostFound(editId, form)
-      ElMessage.success('已保存，重新进入审核')
+      const updated = await updateLostFound(editId, form)
+      ElMessage.success(publicationMessage(updated, true))
     } else {
-      await publishLostFound(form)
-      ElMessage.success('已提交，待管理员审核')
+      const published = await publishLostFound(form)
+      ElMessage.success(publicationMessage(published))
     }
     router.push('/lostfound')
   } finally {

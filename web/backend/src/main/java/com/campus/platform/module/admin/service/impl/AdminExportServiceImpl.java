@@ -2,6 +2,7 @@ package com.campus.platform.module.admin.service.impl;
 
 import cn.idev.excel.FastExcel;
 import cn.idev.excel.annotation.ExcelProperty;
+import cn.idev.excel.annotation.write.style.ColumnWidth;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.campus.platform.common.BizException;
 import com.campus.platform.common.Constants;
@@ -170,30 +171,41 @@ public class AdminExportServiceImpl implements IAdminExportService {
 
     @Data
     public static class MemberRow {
+        @ColumnWidth(9)
         @ExcelProperty("序号")
         private Integer seq;
+        @ColumnWidth(18)
         @ExcelProperty("姓名")
         private String nickname;
+        @ColumnWidth(22)
         @ExcelProperty("学号")
         private String studentNo;
+        @ColumnWidth(18)
         @ExcelProperty("手机号")
         private String phone;
+        @ColumnWidth(48)
         @ExcelProperty("报名说明")
         private String remark;
+        @ColumnWidth(14)
         @ExcelProperty("状态")
         private String status;
+        @ColumnWidth(24)
         @ExcelProperty("报名时间")
         private String createTime;
     }
 
     @Data
     public static class SigninRow {
+        @ColumnWidth(9)
         @ExcelProperty("序号")
         private Integer seq;
+        @ColumnWidth(18)
         @ExcelProperty("姓名")
         private String nickname;
+        @ColumnWidth(22)
         @ExcelProperty("学号")
         private String studentNo;
+        @ColumnWidth(24)
         @ExcelProperty("签到时间")
         private String signTime;
     }

@@ -41,12 +41,12 @@ export function signinActivity(activityId, token) {
   return request.post('/activity/signin', { activityId, token })
 }
 
-export function myActivities(params) {
-  return request.get('/activity/my', { params })
+export function myActivities(params, config = {}) {
+  return request.get('/activity/my', { ...config, params })
 }
 
-export function mySignups(params) {
-  return request.get('/activity/my/signup', { params })
+export function mySignups(params, config = {}) {
+  return request.get('/activity/my/signup', { ...config, params })
 }
 
 export function myActivitySchedule() {

@@ -90,7 +90,7 @@
     </el-dialog>
 
     <!-- 认领申请管理弹窗（发布者） -->
-    <el-dialog v-model="claimsVisible" title="认领申请管理" width="min(680px, calc(100vw - 24px))" class="campus-detail-dialog" destroy-on-close>
+    <el-dialog v-model="claimsVisible" title="认领申请管理" width="min(880px, calc(100vw - 24px))" class="campus-detail-dialog" destroy-on-close>
       <el-table :data="claims" v-loading="claimsLoading" size="small">
         <el-table-column prop="claimNickname" label="申请人" width="100" />
         <el-table-column prop="message" label="认领说明" min-width="160" show-overflow-tooltip />
@@ -103,7 +103,7 @@
             <el-tag :type="['warning','success','danger','info'][row.status]">{{ claimStatusText(row.status) }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="150">
+        <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ row }">
             <template v-if="row.status === 0">
               <el-button size="small" type="success" @click="doHandleClaim(row, true)">同意</el-button>
